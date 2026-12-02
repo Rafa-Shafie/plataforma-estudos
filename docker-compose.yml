@@ -1,0 +1,25 @@
+# Banco para desenvolvimento local. Em produção o Postgres é o do Neon (ADR 0016).
+# O usuário e a senha abaixo são só para a sua máquina: a porta fica presa ao localhost.
+#
+#   docker compose up -d banco
+#   $env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@localhost:5432/estudos"
+#   uv run alembic upgrade head
+services:
+  banco:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: estudos
+      POSTGRES_PASSWORD: estudos
+      POSTGRES_DB: estudos
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dados-do-banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U estudos -d estudos"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dados-do-banco:

@@ -76,7 +76,7 @@ class RepositorioDeCardsEmMemoria:
             for card in self._cards.values()
             if card.esta_vencido(agora=agora, fim_do_dia_de_estudo=fim_do_dia_de_estudo)
         ]
-        return sorted(vencidos, key=_vence_em)
+        return sorted(vencidos, key=lambda card: (_vence_em(card), card.id))
 
     def listar_novos(self, *, limite: int) -> Sequence[Card]:
         novos = [card for card in self._cards.values() if card.e_novo]
