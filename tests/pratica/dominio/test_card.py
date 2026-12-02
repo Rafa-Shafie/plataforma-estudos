@@ -1,0 +1,229 @@
+"""Regras do agregado Card."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
+
+import pytest
+
+from estudos.compartilhado.instante import InstanteSemFuso
+from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.dominio.agenda import EstadoDeAgenda
+from estudos.pratica.dominio.card import Card, OrigemDoCard, SituacaoDoCard
+from estudos.pratica.dominio.conteudo import PerguntaResposta, TipoDeCard
+from estudos.pratica.dominio.erros import (
+    CardNaoEstaAtivo,
+    ConteudoDeCardInvalido,
+    TransicaoDeCardInvalida,
+)
+
+AGORA = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
+DIA = date(2026, 12, 2)
+
+
+def _card_proposto() -> Card:
+    return Card.propor(
+        id=CardId(UUID(int=1)),
+        conceito_id=ConceitoId(UUID(int=2)),
+        conteudo=PerguntaResposta(
+            frente="O que é um heap?", verso="Árvore com a propriedade de heap."
+        ),
+        origem=OrigemDoCard.DESPEJO,
+        criado_em=AGORA,
+    )
+
+
+def _card_ativo() -> Card:
+    card = _card_proposto()
+    card.aprovar()
+    return card
+
+
+def _agenda(*, dias: int = 1) -> EstadoDeAgenda:
+    return EstadoDeAgenda(vence_em=AGORA + timedelta(days=dias), dados_do_algoritmo="v1")
+
+
+def _responder(card: Card, nota: Nota = Nota.BOM, *, id_da_revisao: int = 10) -> None:
+    card.responder(
+        revisao_id=RevisaoId(UUID(int=id_da_revisao)),
+        nota=nota,
+        nova_agenda=_agenda(),
+        instante=AGORA,
+        dia_de_estudo=DIA,
+    )
+
+
+def test_card_nasce_proposto_e_sem_agenda() -> None:
+    card = _card_proposto()
+
+    assert card.situacao is SituacaoDoCard.PROPOSTO
+    assert card.agenda is None
+    assert card.tipo is TipoDeCard.PERGUNTA_RESPOSTA
+    assert card.origem is OrigemDoCard.DESPEJO
+
+
+def test_card_proposto_nao_e_novo_nem_vencido() -> None:
+    card = _card_proposto()
+
+    assert not card.e_novo
+    assert not card.esta_vencido(AGORA + timedelta(days=365))
+
+
+@pytest.mark.parametrize(("frente", "verso"), [("", "r"), ("   ", "r"), ("p", ""), ("p", " \n")])
+def test_frente_e_verso_nao_podem_ser_vazios(frente: str, verso: str) -> None:
+    with pytest.raises(ConteudoDeCardInvalido):
+        PerguntaResposta(frente=frente, verso=verso)
+
+
+def test_instante_de_criacao_precisa_de_fuso() -> None:
+    with pytest.raises(InstanteSemFuso):
+        Card.propor(
+            id=CardId(UUID(int=1)),
+            conceito_id=ConceitoId(UUID(int=2)),
+            conteudo=PerguntaResposta(frente="p", verso="r"),
+            origem=OrigemDoCard.MANUAL,
+            criado_em=datetime(2026, 12, 2, 12, 0),
+        )
+
+
+def test_aprovar_deixa_o_card_ativo_e_novo() -> None:
+    card = _card_proposto()
+
+    card.aprovar()
+
+    assert card.situacao is SituacaoDoCard.ATIVO
+    assert card.e_novo
+
+
+def test_descartar_proposto() -> None:
+    card = _card_proposto()
+
+    card.descartar()
+
+    assert card.situacao is SituacaoDoCard.DESCARTADO
+    assert not card.e_novo
+
+
+def test_card_ativo_nao_pode_ser_descartado_nem_aprovado_de_novo() -> None:
+    card = _card_ativo()
+
+    with pytest.raises(TransicaoDeCardInvalida):
+        card.descartar()
+    with pytest.raises(TransicaoDeCardInvalida):
+        card.aprovar()
+
+
+def test_card_descartado_nao_volta() -> None:
+    card = _card_proposto()
+    card.descartar()
+
+    with pytest.raises(TransicaoDeCardInvalida):
+        card.aprovar()
+
+
+def test_card_proposto_nao_pode_ser_respondido() -> None:
+    card = _card_proposto()
+
+    with pytest.raises(CardNaoEstaAtivo):
+        _responder(card)
+
+    assert card.agenda is None
+    assert card.retirar_eventos() == ()
+
+
+def test_card_descartado_nao_pode_ser_respondido() -> None:
+    card = _card_proposto()
+    card.descartar()
+
+    with pytest.raises(CardNaoEstaAtivo):
+        _responder(card)
+
+    assert card.agenda is None
+    assert card.retirar_eventos() == ()
+
+
+def test_responder_atualiza_a_agenda_e_devolve_a_revisao() -> None:
+    card = _card_ativo()
+
+    revisao = card.responder(
+        revisao_id=RevisaoId(UUID(int=10)),
+        nota=Nota.DIFICIL,
+        nova_agenda=_agenda(dias=2),
+        instante=AGORA,
+        dia_de_estudo=DIA,
+    )
+
+    assert card.agenda == _agenda(dias=2)
+    assert revisao.card_id == card.id
+    assert revisao.conceito_id == card.conceito_id
+    assert revisao.nota is Nota.DIFICIL
+    assert revisao.revisada_em == AGORA
+    assert revisao.dia_de_estudo == DIA
+
+
+def test_primeira_resposta_e_nova_e_as_seguintes_nao() -> None:
+    card = _card_ativo()
+
+    primeira = card.responder(
+        revisao_id=RevisaoId(UUID(int=10)),
+        nota=Nota.BOM,
+        nova_agenda=_agenda(),
+        instante=AGORA,
+        dia_de_estudo=DIA,
+    )
+    segunda = card.responder(
+        revisao_id=RevisaoId(UUID(int=11)),
+        nota=Nota.BOM,
+        nova_agenda=_agenda(dias=3),
+        instante=AGORA,
+        dia_de_estudo=DIA,
+    )
+
+    assert primeira.era_nova
+    assert not segunda.era_nova
+    assert not card.e_novo
+
+
+def test_responder_registra_o_evento_revisao_registrada() -> None:
+    card = _card_ativo()
+
+    _responder(card, Nota.ERREI)
+    eventos = card.retirar_eventos()
+
+    assert eventos == (
+        RevisaoRegistrada(
+            ocorreu_em=AGORA,
+            card_id=card.id,
+            conceito_id=card.conceito_id,
+            nota=Nota.ERREI,
+            dia_de_estudo=DIA,
+            era_nova=True,
+        ),
+    )
+
+
+def test_retirar_eventos_zera_a_lista() -> None:
+    card = _card_ativo()
+    _responder(card)
+
+    assert len(card.retirar_eventos()) == 1
+    assert card.retirar_eventos() == ()
+
+
+def test_card_vence_quando_a_agenda_vence() -> None:
+    card = _card_ativo()
+    _responder(card)
+    vence_em = AGORA + timedelta(days=1)
+
+    assert not card.esta_vencido(vence_em - timedelta(seconds=1))
+    assert card.esta_vencido(vence_em)
+    assert card.esta_vencido(vence_em + timedelta(days=30))
+
+
+def test_agenda_sem_fuso_e_recusada() -> None:
+    with pytest.raises(InstanteSemFuso):
+        EstadoDeAgenda(vence_em=datetime(2026, 12, 3, 12, 0), dados_do_algoritmo="v1")

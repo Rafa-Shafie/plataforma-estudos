@@ -1,0 +1,182 @@
+"""IniciarSessao: vencidos primeiro, novos até o limite do dia, virada às 03:00 (ADR 0018)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.nota import Nota
+from tests.pratica.aplicacao.cenario import SAO_PAULO, Cenario
+
+
+def test_sem_cards_a_sessao_e_vazia() -> None:
+    sessao = Cenario().iniciar_sessao().executar()
+
+    assert sessao.cards == ()
+
+
+def test_card_ativo_nunca_respondido_aparece_como_novo() -> None:
+    cenario = Cenario()
+    card_id = cenario.card_ativo(cenario.conceito(), frente="O que é um heap?")
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    [card] = sessao.novos
+    assert card.card_id == card_id
+    assert card.frente == "O que é um heap?"
+    assert card.verso == "resposta"
+    assert card.e_novo
+    assert sessao.vencidos == ()
+
+
+def test_novos_respeitam_o_limite_diario() -> None:
+    cenario = Cenario(limite_de_novos=3)
+    conceito_id = cenario.conceito()
+    criados = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(5)]
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert [card.card_id for card in sessao.novos] == criados[:3]
+
+
+def test_novos_saem_na_ordem_de_criacao() -> None:
+    cenario = Cenario()
+    conceito_id = cenario.conceito()
+    primeiro = cenario.card_ativo(conceito_id, frente="primeiro")
+    cenario.relogio.avancar(timedelta(minutes=5))
+    segundo = cenario.card_ativo(conceito_id, frente="segundo")
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert [card.card_id for card in sessao.novos] == [primeiro, segundo]
+
+
+def test_card_respondido_deixa_de_ser_novo_e_nao_vence_ate_a_data() -> None:
+    cenario = Cenario()
+    card_id = cenario.card_ativo(cenario.conceito())
+    cenario.responder_card().executar(card_id=card_id, nota=Nota.BOM)  # volta em 3 dias
+
+    assert cenario.iniciar_sessao().executar().cards == ()
+
+    cenario.relogio.avancar(timedelta(days=3))
+    sessao = cenario.iniciar_sessao().executar()
+
+    [card] = sessao.vencidos
+    assert card.card_id == card_id
+    assert not card.e_novo
+
+
+def test_vencidos_vem_antes_dos_novos_e_do_mais_antigo_ao_mais_novo() -> None:
+    cenario = Cenario()
+    conceito_id = cenario.conceito()
+    vence_depois = cenario.card_ativo(conceito_id, frente="vence depois")
+    vence_antes = cenario.card_ativo(conceito_id, frente="vence antes")
+    novo = cenario.card_ativo(conceito_id, frente="novo")
+    cenario.responder_card().executar(card_id=vence_depois, nota=Nota.FACIL)  # +7 dias
+    cenario.responder_card().executar(card_id=vence_antes, nota=Nota.DIFICIL)  # +1 dia
+    cenario.relogio.avancar(timedelta(days=8))
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert [card.card_id for card in sessao.cards] == [vence_antes, vence_depois, novo]
+
+
+def test_limite_de_novos_nunca_corta_cards_vencidos() -> None:
+    cenario = Cenario(limite_de_novos=10)
+    conceito_id = cenario.conceito()
+    cards = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(4)]
+    for card_id in cards:
+        cenario.responder_card().executar(card_id=card_id, nota=Nota.DIFICIL)
+    cenario.relogio.avancar(timedelta(days=2))
+    cenario.mudar_limite_de_novos(0)
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert len(sessao.vencidos) == 4
+    assert sessao.novos == ()
+
+
+def test_responder_um_novo_consome_o_limite_do_dia() -> None:
+    cenario = Cenario(limite_de_novos=2)
+    conceito_id = cenario.conceito()
+    primeiro, _, terceiro = (cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(3))
+
+    cenario.responder_card().executar(card_id=primeiro, nota=Nota.BOM)
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert len(sessao.novos) == 1
+    assert terceiro not in [card.card_id for card in sessao.novos]
+
+
+def test_rever_um_card_ja_conhecido_nao_consome_o_limite() -> None:
+    cenario = Cenario(limite_de_novos=1)
+    conceito_id = cenario.conceito()
+    conhecido = cenario.card_ativo(conceito_id, frente="conhecido")
+    cenario.responder_card().executar(card_id=conhecido, nota=Nota.ERREI)  # volta em 10 min
+    cenario.relogio.avancar(timedelta(days=1))
+    cenario.card_ativo(conceito_id, frente="novo de hoje")
+
+    cenario.responder_card().executar(card_id=conhecido, nota=Nota.BOM)  # revisão, não é nova
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert len(sessao.novos) == 1
+
+
+def test_limite_zero_nao_libera_novos() -> None:
+    cenario = Cenario(limite_de_novos=0)
+    cenario.card_ativo(cenario.conceito())
+
+    assert cenario.iniciar_sessao().executar().novos == ()
+
+
+def test_o_limite_renova_na_virada_das_03h() -> None:
+    cenario = Cenario(
+        limite_de_novos=1,
+        inicio=datetime(2026, 12, 3, 2, 50, tzinfo=SAO_PAULO),
+    )
+    conceito_id = cenario.conceito()
+    primeiro = cenario.card_ativo(conceito_id, frente="p1")
+    segundo = cenario.card_ativo(conceito_id, frente="p2")
+
+    cenario.responder_card().executar(card_id=primeiro, nota=Nota.DIFICIL)  # 02:50, dia 2
+
+    cenario.relogio.definir(datetime(2026, 12, 3, 2, 59, tzinfo=SAO_PAULO))
+    assert cenario.iniciar_sessao().executar().novos == ()  # ainda é o mesmo dia de estudo
+
+    cenario.relogio.definir(datetime(2026, 12, 3, 3, 0, tzinfo=SAO_PAULO))
+    sessao = cenario.iniciar_sessao().executar()  # dia novo: o limite voltou
+
+    assert [card.card_id for card in sessao.novos] == [segundo]
+
+
+def test_sessao_informa_o_dia_de_estudo() -> None:
+    cenario = Cenario(inicio=datetime(2026, 12, 3, 1, 0, tzinfo=SAO_PAULO))
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert sessao.dia_de_estudo == datetime(2026, 12, 2, tzinfo=SAO_PAULO).date()
+
+
+@settings(max_examples=60, deadline=None)
+@given(
+    limite=st.integers(min_value=0, max_value=12),
+    total=st.integers(min_value=0, max_value=12),
+    respondidos=st.integers(min_value=0, max_value=12),
+)
+def test_novos_oferecidos_nunca_passam_do_que_resta_do_limite(
+    limite: int, total: int, respondidos: int
+) -> None:
+    respondidos = min(respondidos, total)
+    cenario = Cenario(limite_de_novos=limite)
+    conceito_id = cenario.conceito()
+    cards: list[CardId] = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(total)]
+    for card_id in cards[:respondidos]:
+        cenario.responder_card().executar(card_id=card_id, nota=Nota.BOM)
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    esperado = min(total - respondidos, max(0, limite - respondidos))
+    assert len(sessao.novos) == esperado

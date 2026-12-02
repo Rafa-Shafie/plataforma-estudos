@@ -1,0 +1,21 @@
+"""Regras violadas no domínio de Prática."""
+
+from __future__ import annotations
+
+from estudos.compartilhado.erros import ErroDeDominio
+
+
+class ConteudoDeCardInvalido(ErroDeDominio):
+    """A frente ou o verso do card está vazio."""
+
+
+class TransicaoDeCardInvalida(ErroDeDominio):
+    """A situação atual do card não permite a mudança pedida."""
+
+
+class CardNaoEstaAtivo(ErroDeDominio):
+    """Só um card aprovado (ativo) pode ser respondido."""
+
+
+class ParametrosDeRevisaoInvalidos(ErroDeDominio):
+    """Os parâmetros de revisão não fazem sentido."""

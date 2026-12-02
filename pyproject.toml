@@ -4,7 +4,9 @@ version = "0.0.0"
 description = "Plataforma de Estudos (nome a definir): monólito modular com 4 contextos."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "tzdata>=2024.1",
+]
 
 [dependency-groups]
 dev = [
@@ -30,6 +32,9 @@ src = ["src", "tests", "scripts"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "PT", "RUF", "TID"]
+# N818: a linguagem ubíqua é em português; exceções levam o nome da regra violada
+# (ex.: NomeDeConceitoInvalido), sem o sufixo "Error" em inglês.
+ignore = ["N818"]
 
 # Relógio e acaso entram por porta (ADR 0004 e CLAUDE.md). Liberado só onde a
 # porta é implementada (adaptadores e plataforma) e nos testes.
@@ -40,6 +45,7 @@ select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "PT", "RUF", "TID"]
 "datetime.date.today".msg = "Use a porta Relogio (estudos.compartilhado.relogio)."
 "time.time".msg = "Use a porta Relogio (estudos.compartilhado.relogio)."
 "random".msg = "Acaso entra por porta, para o domínio continuar determinístico."
+"uuid.uuid4".msg = "Identificadores entram pela porta GeradorDeIds (estudos.compartilhado.identificador)."
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["TID251"]
@@ -58,6 +64,7 @@ files = ["src", "tests", "scripts"]
 # -------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra --strict-markers --import-mode=importlib -m 'not integracao'"
 markers = [
     "integracao: usa banco real (Testcontainers); roda em job próprio, fora do CI padrão",

@@ -1,0 +1,94 @@
+"""Fakes das portas de Prática e da consulta de Conhecimento."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import date, datetime, timedelta
+
+from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.dominio.agenda import EstadoDeAgenda
+from estudos.pratica.dominio.card import Card
+from estudos.pratica.dominio.revisao import Revisao
+
+INTERVALOS = {
+    Nota.ERREI: timedelta(minutes=10),
+    Nota.DIFICIL: timedelta(days=1),
+    Nota.BOM: timedelta(days=3),
+    Nota.FACIL: timedelta(days=7),
+}
+
+
+class AgendadorDeTeste:
+    """Agendador simples e previsível. Guarda as chamadas para o teste conferir."""
+
+    def __init__(self) -> None:
+        self.chamadas: list[tuple[EstadoDeAgenda | None, Nota, datetime]] = []
+
+    def agendar(
+        self,
+        estado: EstadoDeAgenda | None,
+        nota: Nota,
+        instante: datetime,
+    ) -> EstadoDeAgenda:
+        self.chamadas.append((estado, nota, instante))
+        return EstadoDeAgenda(
+            vence_em=instante + INTERVALOS[nota],
+            dados_do_algoritmo=f"teste:{nota.value}",
+        )
+
+
+class ConsultaDeConceitosFalsa:
+    """Cumpre `ConsultaDeConceitos`. O teste decide a situação de cada conceito."""
+
+    def __init__(self) -> None:
+        self._situacoes: dict[ConceitoId, SituacaoDeAprovacao] = {}
+
+    def definir(self, conceito_id: ConceitoId, situacao: SituacaoDeAprovacao) -> None:
+        self._situacoes[conceito_id] = situacao
+
+    def situacao_do(self, conceito_id: ConceitoId) -> SituacaoDeAprovacao | None:
+        return self._situacoes.get(conceito_id)
+
+
+class RepositorioDeCardsEmMemoria:
+    def __init__(self) -> None:
+        self._cards: dict[CardId, Card] = {}
+
+    def obter(self, card_id: CardId) -> Card | None:
+        return self._cards.get(card_id)
+
+    def salvar(self, card: Card) -> None:
+        self._cards[card.id] = card
+
+    def todos(self) -> Sequence[Card]:
+        return list(self._cards.values())
+
+    def listar_vencidos(self, *, ate: datetime) -> Sequence[Card]:
+        vencidos = [card for card in self._cards.values() if card.esta_vencido(ate)]
+        return sorted(vencidos, key=_vence_em)
+
+    def listar_novos(self, *, limite: int) -> Sequence[Card]:
+        novos = [card for card in self._cards.values() if card.e_novo]
+        return sorted(novos, key=lambda card: (card.criado_em, card.id))[:limite]
+
+
+def _vence_em(card: Card) -> datetime:
+    assert card.agenda is not None
+    return card.agenda.vence_em
+
+
+class RepositorioDeRevisoesEmMemoria:
+    def __init__(self) -> None:
+        self.revisoes: list[Revisao] = []
+
+    def registrar(self, revisao: Revisao) -> None:
+        self.revisoes.append(revisao)
+
+    def contar_novas_no_dia(self, dia_de_estudo: date) -> int:
+        return sum(
+            1
+            for revisao in self.revisoes
+            if revisao.era_nova and revisao.dia_de_estudo == dia_de_estudo
+        )

@@ -1,0 +1,96 @@
+"""Monta os casos de uso de Prática com fakes, para os testes ficarem curtos."""
+
+from __future__ import annotations
+
+from datetime import datetime, time
+from zoneinfo import ZoneInfo
+
+from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
+from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
+from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
+from estudos.pratica.aplicacao.responder_card import ResponderCard
+from estudos.pratica.contratos.card import CardId
+from estudos.pratica.dominio.card import OrigemDoCard
+from estudos.pratica.dominio.parametros import ParametrosDeRevisao
+from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, RelogioFixo
+from tests.pratica.aplicacao.fakes import (
+    AgendadorDeTeste,
+    ConsultaDeConceitosFalsa,
+    RepositorioDeCardsEmMemoria,
+    RepositorioDeRevisoesEmMemoria,
+)
+
+SAO_PAULO = ZoneInfo("America/Sao_Paulo")
+MEIO_DIA = datetime(2026, 12, 2, 12, 0, tzinfo=SAO_PAULO)
+
+
+class Cenario:
+    def __init__(self, *, limite_de_novos: int = 10, inicio: datetime = MEIO_DIA) -> None:
+        self.relogio = RelogioFixo(inicio)
+        self.ids = GeradorDeIdsSequencial()
+        self.cards = RepositorioDeCardsEmMemoria()
+        self.revisoes = RepositorioDeRevisoesEmMemoria()
+        self.agendador = AgendadorDeTeste()
+        self.conceitos = ConsultaDeConceitosFalsa()
+        self.publicador = PublicadorEmMemoria()
+        self.parametros = ParametrosDeRevisao(
+            limite_de_novos_por_dia=limite_de_novos,
+            fuso=SAO_PAULO,
+            virada_do_dia=time(3, 0),
+        )
+
+    def mudar_limite_de_novos(self, limite: int) -> None:
+        """Os casos de uso são montados a cada chamada, então já enxergam o novo limite."""
+        self.parametros = ParametrosDeRevisao(
+            limite_de_novos_por_dia=limite,
+            fuso=self.parametros.fuso,
+            virada_do_dia=self.parametros.virada_do_dia,
+        )
+
+    # Casos de uso ligados aos fakes.
+    def propor_cards(self) -> ProporCards:
+        return ProporCards(
+            cards=self.cards, conceitos=self.conceitos, ids=self.ids, relogio=self.relogio
+        )
+
+    def aprovar_card(self) -> AprovarCard:
+        return AprovarCard(cards=self.cards, conceitos=self.conceitos)
+
+    def descartar_card(self) -> DescartarCard:
+        return DescartarCard(cards=self.cards)
+
+    def responder_card(self) -> ResponderCard:
+        return ResponderCard(
+            cards=self.cards,
+            revisoes=self.revisoes,
+            agendador=self.agendador,
+            publicador=self.publicador,
+            ids=self.ids,
+            relogio=self.relogio,
+            parametros=self.parametros,
+        )
+
+    def iniciar_sessao(self) -> IniciarSessao:
+        return IniciarSessao(
+            cards=self.cards,
+            revisoes=self.revisoes,
+            relogio=self.relogio,
+            parametros=self.parametros,
+        )
+
+    # Atalhos para montar o ponto de partida do teste.
+    def conceito(self, situacao: SituacaoDeAprovacao = SituacaoDeAprovacao.APROVADO) -> ConceitoId:
+        conceito_id = ConceitoId(self.ids.novo())
+        self.conceitos.definir(conceito_id, situacao)
+        return conceito_id
+
+    def card_ativo(self, conceito_id: ConceitoId, frente: str = "pergunta?") -> CardId:
+        """Propõe e aprova um card, como o Rafael faria na tela de aprovação."""
+        [card_id] = self.propor_cards().executar(
+            conceito_id=conceito_id,
+            cards=[CardProposto(frente=frente, verso="resposta")],
+            origem=OrigemDoCard.MANUAL,
+        )
+        self.aprovar_card().executar(card_id=card_id)
+        return card_id
