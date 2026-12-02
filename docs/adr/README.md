@@ -21,6 +21,6 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0011](0011-conceito-fino-e-area.md) | Conceito fino agrupado em área; nó fino nunca é apagado | Aceita |
 | [0012](0012-estados-do-conceito-e-zoom.md) | Estados do conceito e zoom automático | Aceita |
 | [0013](0013-divida-de-revisao.md) | Dívida de revisão: aquecimento, trava leve, orçamento, metas | Aceita |
-| [0014](0014-politica-de-avaliacao.md) | Política de avaliação como estratégia por instituição | Proposta |
+| [0014](0014-politica-de-avaliacao.md) | Política de avaliação como estratégia por instituição | Aceita |
 | [0015](0015-previsao-de-nota-em-faixa.md) | Previsão de nota em faixa, validada contra a nota real | Aceita |
 | [0016](0016-hospedagem-opcao-a.md) | Hospedagem opção A com plano de saída | Aceita |
