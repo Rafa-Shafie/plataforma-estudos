@@ -27,3 +27,5 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0017](0017-pwa-em-react-vite.md) | PWA em React + Vite | Aceita |
 | [0018](0018-notas-de-revisao-e-limite-de-novos.md) | Notas de revisão (4) e limite de 10 cards novos por dia | Aceita |
 | [0019](0019-origem-e-aprovacao-de-cards-e-conceitos.md) | Origem e aprovação de cards e conceitos propostos | Aceita |
+| [0020](0020-vencimento-por-dia-como-no-anki.md) | Vencimento por dia, como no Anki | Aceita |
+| [0021](0021-agendador-fsrs.md) | Agendador FSRS: configuração e dados guardados | Aceita |

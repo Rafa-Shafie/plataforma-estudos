@@ -21,3 +21,9 @@ def dia_de_estudo(instante: datetime, *, fuso: tzinfo, virada: time) -> date:
         microseconds=virada.microsecond,
     )
     return (local - deslocamento).date()
+
+
+def fim_do_dia_de_estudo(instante: datetime, *, fuso: tzinfo, virada: time) -> datetime:
+    """O instante em que o dia de estudo de `instante` termina (a virada do dia seguinte)."""
+    proximo_dia = dia_de_estudo(instante, fuso=fuso, virada=virada) + timedelta(days=1)
+    return datetime.combine(proximo_dia, virada, tzinfo=fuso)

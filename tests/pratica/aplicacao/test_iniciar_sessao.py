@@ -69,6 +69,31 @@ def test_card_respondido_deixa_de_ser_novo_e_nao_vence_ate_a_data() -> None:
     assert not card.e_novo
 
 
+def test_card_de_dias_ja_aparece_de_manha_no_dia_em_que_vence() -> None:
+    """Como no Anki (ADR 0020): vence a partir da virada do dia, não da hora exata."""
+    cenario = Cenario()  # 2 dez, 12:00
+    card_id = cenario.card_ativo(cenario.conceito())
+    cenario.responder_card().executar(card_id=card_id, nota=Nota.BOM)  # vence 5 dez, 12:00
+
+    cenario.relogio.definir(datetime(2026, 12, 5, 2, 59, tzinfo=SAO_PAULO))  # ainda dia 4
+    assert cenario.iniciar_sessao().executar().cards == ()
+
+    cenario.relogio.definir(datetime(2026, 12, 5, 3, 0, tzinfo=SAO_PAULO))  # virou o dia 5
+    assert [card.card_id for card in cenario.iniciar_sessao().executar().vencidos] == [card_id]
+
+
+def test_card_de_minutos_so_aparece_na_hora_exata() -> None:
+    cenario = Cenario()
+    card_id = cenario.card_ativo(cenario.conceito())
+    cenario.responder_card().executar(card_id=card_id, nota=Nota.ERREI)  # volta em 10 min
+
+    cenario.relogio.avancar(timedelta(minutes=9, seconds=59))
+    assert cenario.iniciar_sessao().executar().cards == ()
+
+    cenario.relogio.avancar(timedelta(seconds=1))
+    assert [card.card_id for card in cenario.iniciar_sessao().executar().vencidos] == [card_id]
+
+
 def test_vencidos_vem_antes_dos_novos_e_do_mais_antigo_ao_mais_novo() -> None:
     cenario = Cenario()
     conceito_id = cenario.conceito()

@@ -77,6 +77,12 @@ VIOLACOES = [
         id="aplicacao-importa-framework-web",
     ),
     pytest.param(
+        "pratica/aplicacao/violacao.py",
+        "import fsrs\n",
+        "Dominio, aplicacao e contratos nao importam framework",
+        id="aplicacao-importa-fsrs",
+    ),
+    pytest.param(
         "pratica/adaptadores/saida/violacao.py",
         "import neo4j\n",
         "Neo4j so entra em adaptadores de saida",
@@ -116,6 +122,11 @@ PERMITIDOS = [
         "ingestao/adaptadores/saida/permitido.py",
         "import anthropic\n",
         id="embeddings-importa-sdk-de-llm",
+    ),
+    pytest.param(
+        "pratica/adaptadores/saida/permitido_fsrs.py",
+        "import fsrs\n",
+        id="agendador-importa-fsrs",
     ),
     pytest.param(
         "plataforma/permitido.py",
@@ -166,7 +177,8 @@ def _ruff(pasta: Path) -> subprocess.CompletedProcess[str]:
         cwd=pasta,
         env={**os.environ, "PYTHONUTF8": "1"},
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
 
@@ -182,7 +194,8 @@ def _lint_imports(pasta: Path) -> subprocess.CompletedProcess[str]:
         cwd=pasta,
         env=ambiente,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
 

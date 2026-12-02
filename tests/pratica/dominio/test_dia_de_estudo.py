@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from estudos.compartilhado.instante import InstanteSemFuso
-from estudos.pratica.dominio.dia_de_estudo import dia_de_estudo
+from estudos.pratica.dominio.dia_de_estudo import dia_de_estudo, fim_do_dia_de_estudo
 
 SAO_PAULO = ZoneInfo("America/Sao_Paulo")
 TRES_DA_MANHA = time(3, 0)
@@ -37,6 +37,22 @@ def test_o_fuso_do_rafael_manda_e_nao_o_do_instante() -> None:
     assert _dia(datetime(2026, 12, 3, 5, 30, tzinfo=UTC)) == date(2026, 12, 2)
     # 06:00 UTC é 03:00 em São Paulo: dia novo.
     assert _dia(datetime(2026, 12, 3, 6, 0, tzinfo=UTC)) == date(2026, 12, 3)
+
+
+def test_o_dia_de_estudo_termina_na_proxima_virada() -> None:
+    fim = fim_do_dia_de_estudo(
+        datetime(2026, 12, 2, 14, 0, tzinfo=SAO_PAULO), fuso=SAO_PAULO, virada=TRES_DA_MANHA
+    )
+
+    assert fim == datetime(2026, 12, 3, 3, 0, tzinfo=SAO_PAULO)
+
+
+def test_de_madrugada_o_dia_de_estudo_termina_na_virada_de_hoje() -> None:
+    fim = fim_do_dia_de_estudo(
+        datetime(2026, 12, 3, 1, 0, tzinfo=SAO_PAULO), fuso=SAO_PAULO, virada=TRES_DA_MANHA
+    )
+
+    assert fim == datetime(2026, 12, 3, 3, 0, tzinfo=SAO_PAULO)
 
 
 def test_instante_sem_fuso_e_recusado() -> None:
@@ -67,6 +83,21 @@ def test_o_tempo_nunca_volta_o_dia(instante: datetime, segundos: int, virada: ti
     depois = dia_de_estudo(instante + timedelta(seconds=segundos), fuso=FUSO_FIXO, virada=virada)
 
     assert depois >= antes
+
+
+@given(INSTANTES, VIRADAS)
+def test_o_fim_do_dia_fica_no_futuro_a_menos_de_24h_e_abre_o_dia_seguinte(
+    instante: datetime, virada: time
+) -> None:
+    fim = fim_do_dia_de_estudo(instante, fuso=FUSO_FIXO, virada=virada)
+
+    assert instante < fim <= instante + timedelta(days=1)
+    assert dia_de_estudo(fim, fuso=FUSO_FIXO, virada=virada) == (
+        dia_de_estudo(instante, fuso=FUSO_FIXO, virada=virada) + timedelta(days=1)
+    )
+    assert dia_de_estudo(fim - timedelta(microseconds=1), fuso=FUSO_FIXO, virada=virada) == (
+        dia_de_estudo(instante, fuso=FUSO_FIXO, virada=virada)
+    )
 
 
 @given(INSTANTES, VIRADAS)

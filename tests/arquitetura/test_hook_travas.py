@@ -159,7 +159,8 @@ def _rodar(evento: object) -> subprocess.CompletedProcess[str]:
         input=json.dumps(evento),
         env={**os.environ, "CLAUDE_PROJECT_DIR": str(RAIZ_DO_PROJETO), "PYTHONUTF8": "1"},
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
 

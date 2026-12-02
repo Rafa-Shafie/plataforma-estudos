@@ -43,8 +43,14 @@ def _card_ativo() -> Card:
     return card
 
 
-def _agenda(*, dias: int = 1) -> EstadoDeAgenda:
-    return EstadoDeAgenda(vence_em=AGORA + timedelta(days=dias), dados_do_algoritmo="v1")
+def _agenda(*, dias: int = 1, por_dia: bool = True) -> EstadoDeAgenda:
+    return EstadoDeAgenda(
+        vence_em=AGORA + timedelta(days=dias), por_dia=por_dia, dados_do_algoritmo="v1"
+    )
+
+
+def _vencido(card: Card, *, agora: datetime, fim_do_dia: datetime) -> bool:
+    return card.esta_vencido(agora=agora, fim_do_dia_de_estudo=fim_do_dia)
 
 
 def _responder(card: Card, nota: Nota = Nota.BOM, *, id_da_revisao: int = 10) -> None:
@@ -70,7 +76,8 @@ def test_card_proposto_nao_e_novo_nem_vencido() -> None:
     card = _card_proposto()
 
     assert not card.e_novo
-    assert not card.esta_vencido(AGORA + timedelta(days=365))
+    depois = AGORA + timedelta(days=365)
+    assert not _vencido(card, agora=depois, fim_do_dia=depois)
 
 
 @pytest.mark.parametrize(("frente", "verso"), [("", "r"), ("   ", "r"), ("p", ""), ("p", " \n")])
@@ -214,16 +221,54 @@ def test_retirar_eventos_zera_a_lista() -> None:
     assert card.retirar_eventos() == ()
 
 
-def test_card_vence_quando_a_agenda_vence() -> None:
+def _card_respondido(*, por_dia: bool) -> Card:
     card = _card_ativo()
-    _responder(card)
-    vence_em = AGORA + timedelta(days=1)
+    card.responder(
+        revisao_id=RevisaoId(UUID(int=10)),
+        nota=Nota.BOM,
+        nova_agenda=_agenda(dias=1, por_dia=por_dia),
+        instante=AGORA,
+        dia_de_estudo=DIA,
+    )
+    return card
 
-    assert not card.esta_vencido(vence_em - timedelta(seconds=1))
-    assert card.esta_vencido(vence_em)
-    assert card.esta_vencido(vence_em + timedelta(days=30))
+
+def test_agenda_por_hora_vence_na_hora_exata() -> None:
+    card = _card_respondido(por_dia=False)
+    vence_em = AGORA + timedelta(days=1)
+    fim_do_dia_distante = vence_em + timedelta(days=30)  # o fim do dia não importa aqui
+
+    assert not _vencido(card, agora=vence_em - timedelta(seconds=1), fim_do_dia=fim_do_dia_distante)
+    assert _vencido(card, agora=vence_em, fim_do_dia=fim_do_dia_distante)
+    assert _vencido(card, agora=vence_em + timedelta(days=30), fim_do_dia=fim_do_dia_distante)
+
+
+def test_agenda_por_dia_vence_desde_a_virada_do_dia_em_que_cai() -> None:
+    """Como no Anki: o card que vence hoje às 18h já aparece de manhã (ADR 0020)."""
+    card = _card_respondido(por_dia=True)  # vence em 3 dez, 12:00 UTC
+    inicio_do_dia = datetime(2026, 12, 3, 6, 0, tzinfo=UTC)  # começo do dia de estudo
+    fim_do_dia = datetime(2026, 12, 4, 6, 0, tzinfo=UTC)
+    dia_anterior = datetime(2026, 12, 3, 5, 59, tzinfo=UTC)
+    fim_do_dia_anterior = datetime(2026, 12, 3, 6, 0, tzinfo=UTC)
+
+    assert _vencido(card, agora=inicio_do_dia, fim_do_dia=fim_do_dia)
+    assert not _vencido(card, agora=dia_anterior, fim_do_dia=fim_do_dia_anterior)
+
+
+def test_agenda_por_dia_vencida_ha_dias_continua_vencida() -> None:
+    card = _card_respondido(por_dia=True)
+    agora = AGORA + timedelta(days=40)
+
+    assert _vencido(card, agora=agora, fim_do_dia=agora + timedelta(hours=10))
 
 
 def test_agenda_sem_fuso_e_recusada() -> None:
     with pytest.raises(InstanteSemFuso):
-        EstadoDeAgenda(vence_em=datetime(2026, 12, 3, 12, 0), dados_do_algoritmo="v1")
+        EstadoDeAgenda(vence_em=datetime(2026, 12, 3, 12, 0), por_dia=True, dados_do_algoritmo="v1")
+
+
+def test_vencimento_exige_instantes_com_fuso() -> None:
+    card = _card_respondido(por_dia=True)
+
+    with pytest.raises(InstanteSemFuso):
+        card.esta_vencido(agora=datetime(2026, 12, 3, 12, 0), fim_do_dia_de_estudo=AGORA)
