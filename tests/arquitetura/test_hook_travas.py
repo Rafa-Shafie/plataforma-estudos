@@ -118,6 +118,41 @@ def test_push_de_branch_e_liberado(comando: str) -> None:
     assert hook.bloquear(evento) is None
 
 
+PROTECAO = "repos/Rafa-Shafie/plataforma-estudos/branches/main/protection"
+
+
+@pytest.mark.parametrize(
+    "comando",
+    [
+        f"gh api -X DELETE {PROTECAO}",
+        f"gh api --method PUT {PROTECAO} --input .github/protecao-main.json",
+        f"gh api {PROTECAO}/enforce_admins -X DELETE",
+        f"gh api --method=PATCH {PROTECAO}/required_status_checks -F strict=false",
+        f"gh api {PROTECAO}/required_status_checks -f strict=false",
+        "gh api repos/Rafa-Shafie/plataforma-estudos/rulesets -f name=livre",
+        f"git status; gh api -X delete {PROTECAO}",
+    ],
+)
+@pytest.mark.parametrize("ferramenta", ["Bash", "PowerShell"])
+def test_alterar_protecao_da_main_e_negado(ferramenta: str, comando: str) -> None:
+    evento = {"tool_name": ferramenta, "tool_input": {"command": comando}}
+    assert hook.bloquear(evento) is not None
+
+
+@pytest.mark.parametrize(
+    "comando",
+    [
+        f"gh api {PROTECAO}",
+        f"gh api -X GET {PROTECAO} --jq .enforce_admins.enabled",
+        "gh api repos/Rafa-Shafie/plataforma-estudos/rulesets",
+        "gh api repos/Rafa-Shafie/plataforma-estudos/pulls -f title=x",
+    ],
+)
+def test_consultar_protecao_e_liberado(comando: str) -> None:
+    evento = {"tool_name": "Bash", "tool_input": {"command": comando}}
+    assert hook.bloquear(evento) is None
+
+
 def _rodar(evento: object) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT)],

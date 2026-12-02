@@ -15,4 +15,4 @@ Quem escreve o código é um agente e quem aprova não lê código. Confiança n
 ## Consequências
 - O import-linter só enxerga imports. "LLM não calcula métrica" e "Neo4j não é a verdade" são protegidos em parte por imports proibidos e em parte por revisão (ADRs 0006 e 0008). Não prometemos mais que isso.
 - **Hook do Claude Code** (`.claude/settings.json` → `scripts/hooks/proteger_travas.py`): antes de o agente editar `.importlinter`, `.github/`, `docs/adr/`, `.claude/settings.json` ou o próprio hook, o Rafael precisa confirmar. Testado em `tests/arquitetura/test_hook_travas.py`.
-- **Proteção da `main`** no GitHub exigindo o CI verde, quando o plano do repositório permitir.
+- **Proteção da `main`** no GitHub (ativada em 2026-12-02, configuração em `.github/protecao-main.json`): só entra por PR com o CI verde e atualizado, vale também para administradores, sem push forçado nem exclusão. O hook nega alterá-la pela API; mudanças só pela tela do GitHub, pelo Rafael.

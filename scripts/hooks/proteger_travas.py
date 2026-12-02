@@ -39,6 +39,11 @@ TRECHOS_EM_COMANDO = (
 # Tudo entra na main por PR aprovado pelo Rafael: push direto nela ou forçado é negado.
 _GIT_PUSH = re.compile(r"\bgit\s+push\b(?P<resto>[^;&|\n]*)")
 _ALVO_MAIN = re.compile(r"(?:^|[\s:])main(?=\s|$)")
+# A proteção da main no GitHub (.github/protecao-main.json) só muda pela tela, pelo Rafael.
+_GH_API = re.compile(r"\bgh\s+api\b(?P<resto>[^;&|\n]*)")
+_ALVO_PROTECAO = re.compile(r"/protection\b|/rulesets\b", re.IGNORECASE)
+_METODO = re.compile(r"(?:^|\s)(?:-X|--method)(?:\s+|=)?(?P<metodo>[A-Za-z]+)")
+_ENVIA_DADOS = re.compile(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)(?=[\s=]|$)")
 _MERGE_ADMIN = re.compile(r"\bgh\s+pr\s+merge\b[^;&|\n]*\s--admin\b")
 _FORCADO = re.compile(r"(?:^|\s)(?:--force\S*|-f|--mirror|--delete|-d|\+\S+)(?=\s|$)")
 
@@ -50,6 +55,13 @@ def bloquear(evento: dict[str, Any]) -> str | None:
     comando = str((evento.get("tool_input") or {}).get("command", ""))
     if _MERGE_ADMIN.search(comando):
         return "Merge com --admin passaria por cima do CI; é proibido."
+    for chamada in _GH_API.finditer(comando):
+        resto = chamada.group("resto")
+        if not _ALVO_PROTECAO.search(resto):
+            continue
+        metodo = _METODO.search(resto)
+        if (metodo and metodo.group("metodo").upper() != "GET") or _ENVIA_DADOS.search(resto):
+            return "Alterar a proteção da main pela API é proibido: só o Rafael, pela tela."
     for push in _GIT_PUSH.finditer(comando):
         resto = push.group("resto")
         if _ALVO_MAIN.search(resto):
