@@ -39,6 +39,7 @@ TRECHOS_EM_COMANDO = (
 # Tudo entra na main por PR aprovado pelo Rafael: push direto nela ou forçado é negado.
 _GIT_PUSH = re.compile(r"\bgit\s+push\b(?P<resto>[^;&|\n]*)")
 _ALVO_MAIN = re.compile(r"(?:^|[\s:])main(?=\s|$)")
+_MERGE_ADMIN = re.compile(r"\bgh\s+pr\s+merge\b[^;&|\n]*\s--admin\b")
 _FORCADO = re.compile(r"(?:^|\s)(?:--force\S*|-f|--mirror|--delete|-d|\+\S+)(?=\s|$)")
 
 
@@ -47,6 +48,8 @@ def bloquear(evento: dict[str, Any]) -> str | None:
     if evento.get("tool_name", "") not in FERRAMENTAS_DE_SHELL:
         return None
     comando = str((evento.get("tool_input") or {}).get("command", ""))
+    if _MERGE_ADMIN.search(comando):
+        return "Merge com --admin passaria por cima do CI; é proibido."
     for push in _GIT_PUSH.finditer(comando):
         resto = push.group("resto")
         if _ALVO_MAIN.search(resto):

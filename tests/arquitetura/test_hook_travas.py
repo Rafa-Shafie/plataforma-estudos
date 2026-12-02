@@ -93,6 +93,7 @@ def test_shell_comum_e_liberado() -> None:
         "git push origin +f0-fundacao",
         "git push origin --delete f0-fundacao",
         "git status && git push origin main",
+        "gh pr merge 1 --squash --admin",
     ],
 )
 @pytest.mark.parametrize("ferramenta", ["Bash", "PowerShell"])
@@ -109,6 +110,7 @@ def test_push_na_main_ou_forcado_e_negado(ferramenta: str, comando: str) -> None
         "git push",
         "git log origin/main..HEAD",
         "gh pr create --base main --head f0-fundacao",
+        "gh pr merge 1 --squash --delete-branch",
     ],
 )
 def test_push_de_branch_e_liberado(comando: str) -> None:
