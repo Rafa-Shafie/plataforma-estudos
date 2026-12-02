@@ -54,7 +54,10 @@ class IniciarSessao:
         agora = self._relogio.agora()
         dia = self._parametros.dia_de_estudo(agora)
 
-        vencidos = self._cards.listar_vencidos(ate=agora)
+        vencidos = self._cards.listar_vencidos(
+            agora=agora,
+            fim_do_dia_de_estudo=self._parametros.fim_do_dia_de_estudo(agora),
+        )
         ja_iniciados_hoje = self._revisoes.contar_novas_no_dia(dia)
         restante = max(0, self._parametros.limite_de_novos_por_dia - ja_iniciados_hoje)
         novos = self._cards.listar_novos(limite=restante) if restante > 0 else ()

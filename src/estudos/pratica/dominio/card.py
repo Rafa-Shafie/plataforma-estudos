@@ -114,14 +114,19 @@ class Card(RaizDeAgregado):
         """Ativo e nunca respondido."""
         return self._situacao is SituacaoDoCard.ATIVO and self._agenda is None
 
-    def esta_vencido(self, agora: datetime) -> bool:
-        """Ativo, já respondido alguma vez e com a agenda vencida."""
+    def esta_vencido(self, *, agora: datetime, fim_do_dia_de_estudo: datetime) -> bool:
+        """Ativo, já respondido alguma vez e com a agenda vencida (ADR 0020).
+
+        Agenda por dia vence a partir da virada do dia de estudo em que cai, como no Anki:
+        basta cair antes do fim do dia de estudo de hoje. Agenda por hora vence na hora exata.
+        """
         exigir_fuso(agora)
-        return (
-            self._situacao is SituacaoDoCard.ATIVO
-            and self._agenda is not None
-            and self._agenda.vence_em <= agora
-        )
+        exigir_fuso(fim_do_dia_de_estudo)
+        if self._situacao is not SituacaoDoCard.ATIVO or self._agenda is None:
+            return False
+        if self._agenda.por_dia:
+            return self._agenda.vence_em < fim_do_dia_de_estudo
+        return self._agenda.vence_em <= agora
 
     def aprovar(self) -> None:
         self._exigir_proposto("aprovado")

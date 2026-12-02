@@ -21,7 +21,10 @@ INTERVALOS = {
 
 
 class AgendadorDeTeste:
-    """Agendador simples e previsível. Guarda as chamadas para o teste conferir."""
+    """Agendador simples e previsível. Guarda as chamadas para o teste conferir.
+
+    Intervalos de um dia ou mais vencem por dia; os de minutos vencem na hora (ADR 0020).
+    """
 
     def __init__(self) -> None:
         self.chamadas: list[tuple[EstadoDeAgenda | None, Nota, datetime]] = []
@@ -33,8 +36,10 @@ class AgendadorDeTeste:
         instante: datetime,
     ) -> EstadoDeAgenda:
         self.chamadas.append((estado, nota, instante))
+        intervalo = INTERVALOS[nota]
         return EstadoDeAgenda(
-            vence_em=instante + INTERVALOS[nota],
+            vence_em=instante + intervalo,
+            por_dia=intervalo >= timedelta(days=1),
             dados_do_algoritmo=f"teste:{nota.value}",
         )
 
@@ -65,8 +70,12 @@ class RepositorioDeCardsEmMemoria:
     def todos(self) -> Sequence[Card]:
         return list(self._cards.values())
 
-    def listar_vencidos(self, *, ate: datetime) -> Sequence[Card]:
-        vencidos = [card for card in self._cards.values() if card.esta_vencido(ate)]
+    def listar_vencidos(self, *, agora: datetime, fim_do_dia_de_estudo: datetime) -> Sequence[Card]:
+        vencidos = [
+            card
+            for card in self._cards.values()
+            if card.esta_vencido(agora=agora, fim_do_dia_de_estudo=fim_do_dia_de_estudo)
+        ]
         return sorted(vencidos, key=_vence_em)
 
     def listar_novos(self, *, limite: int) -> Sequence[Card]:

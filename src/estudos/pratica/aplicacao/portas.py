@@ -31,8 +31,11 @@ class RepositorioDeCards(Protocol):
 
     def salvar(self, card: Card) -> None: ...
 
-    def listar_vencidos(self, *, ate: datetime) -> Sequence[Card]:
-        """Cards ativos já respondidos e vencidos até o instante, do vencimento mais antigo."""
+    def listar_vencidos(self, *, agora: datetime, fim_do_dia_de_estudo: datetime) -> Sequence[Card]:
+        """Cards ativos já respondidos e vencidos, do vencimento mais antigo (ADR 0020).
+
+        Agenda por dia vence se cair antes do fim do dia de estudo; por hora, se cair até agora.
+        """
         ...
 
     def listar_novos(self, *, limite: int) -> Sequence[Card]:
