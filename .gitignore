@@ -10,3 +10,4 @@ build/
 .import_linter_cache/
 .env
 .env.*
+.claude/settings.local.json

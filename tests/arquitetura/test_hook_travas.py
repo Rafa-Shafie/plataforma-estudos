@@ -36,6 +36,7 @@ hook = _carregar()
         r"c:\users\rafae\plataforma-estudos\.github\workflows\ci.yml",
         r"C:\Users\rafae\plataforma-estudos\docs\adr\0004-arquitetura-garantida-por-ferramenta.md",
         r"C:\Users\rafae\plataforma-estudos\.claude\settings.json",
+        r"C:\Users\rafae\plataforma-estudos\.claude\settings.local.json",
         r"C:\Users\rafae\plataforma-estudos\scripts\hooks\proteger_travas.py",
         "docs/adr/0017-nova.md",
     ],
@@ -80,6 +81,41 @@ def test_shell_comum_e_liberado() -> None:
     assert hook.decidir(evento, RAIZ_WINDOWS) is None
 
 
+@pytest.mark.parametrize(
+    "comando",
+    [
+        "git push origin main",
+        "git push -u origin main",
+        "git push origin HEAD:main",
+        "git push --force origin f0-fundacao",
+        "git push --force-with-lease origin f0-fundacao",
+        "git push -f origin f0-fundacao",
+        "git push origin +f0-fundacao",
+        "git push origin --delete f0-fundacao",
+        "git status && git push origin main",
+    ],
+)
+@pytest.mark.parametrize("ferramenta", ["Bash", "PowerShell"])
+def test_push_na_main_ou_forcado_e_negado(ferramenta: str, comando: str) -> None:
+    evento = {"tool_name": ferramenta, "tool_input": {"command": comando}}
+    assert hook.bloquear(evento) is not None
+
+
+@pytest.mark.parametrize(
+    "comando",
+    [
+        "git push -u origin f0-fundacao",
+        "git push origin feature/maintenance",
+        "git push",
+        "git log origin/main..HEAD",
+        "gh pr create --base main --head f0-fundacao",
+    ],
+)
+def test_push_de_branch_e_liberado(comando: str) -> None:
+    evento = {"tool_name": "Bash", "tool_input": {"command": comando}}
+    assert hook.bloquear(evento) is None
+
+
 def _rodar(evento: object) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(SCRIPT)],
@@ -102,6 +138,13 @@ def test_processo_devolve_ask_no_formato_do_claude_code() -> None:
     assert saida["hookEventName"] == "PreToolUse"
     assert saida["permissionDecision"] == "ask"
     assert "confirmação do Rafael" in saida["permissionDecisionReason"]
+
+
+def test_processo_devolve_deny_para_push_na_main() -> None:
+    resultado = _rodar({"tool_name": "Bash", "tool_input": {"command": "git push origin main"}})
+    assert resultado.returncode == 0
+    saida = json.loads(resultado.stdout)["hookSpecificOutput"]
+    assert saida["permissionDecision"] == "deny"
 
 
 def test_processo_fica_em_silencio_quando_liberado() -> None:

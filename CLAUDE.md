@@ -43,7 +43,8 @@ PWA (REST) e MCP são duas portas de entrada para os **mesmos** casos de uso.
 - Chamar `datetime.now()`, `time.time()` ou `random` no núcleo (use as portas).
 - Pôr regra de negócio em adaptador, rota REST ou ferramenta MCP.
 - Guardar foto de prova, enunciado ou dado pessoal; dado real em fixture de teste.
-- **Sem aprovação explícita do Rafael:** editar `.importlinter`, `.github/`, ADR já aceita ou os contratos de teste; usar `# noqa`, `# type: ignore` ou `ignore_imports`; desligar etapa do CI; commit, push ou mudança de configuração do GitHub.
+- **Sem aprovação explícita do Rafael:** editar `.importlinter`, `.github/`, ADR já aceita, `.claude/` ou os contratos de teste; usar `# noqa`, `# type: ignore` ou `ignore_imports`; desligar etapa do CI; fazer merge de PR; mudar configuração do GitHub.
+- **Fluxo de git:** trabalho numa branch, commit, push da branch e PR são livres. Nunca push na `main` nem push forçado (o hook `scripts/hooks/proteger_travas.py` nega). O merge é o "aprovado" do Rafael.
 - Quando o CI barrar algo, corrija a causa. Não contorne a trava.
 
 ## Referências rápidas

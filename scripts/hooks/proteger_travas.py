@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 
 # Caminhos relativos à raiz do projeto, sempre com "/".
-TRAVAS_ARQUIVO = (".importlinter", ".claude/settings.json")
+TRAVAS_ARQUIVO = (".importlinter", ".claude/settings.json", ".claude/settings.local.json")
 TRAVAS_PASTA = (".github/", "docs/adr/", "scripts/hooks/")
 
 FERRAMENTAS_DE_ARQUIVO = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
@@ -33,6 +34,26 @@ TRECHOS_EM_COMANDO = (
     "scripts/hooks",
     "scripts\\hooks",
 )
+
+
+# Tudo entra na main por PR aprovado pelo Rafael: push direto nela ou forçado é negado.
+_GIT_PUSH = re.compile(r"\bgit\s+push\b(?P<resto>[^;&|\n]*)")
+_ALVO_MAIN = re.compile(r"(?:^|[\s:])main(?=\s|$)")
+_FORCADO = re.compile(r"(?:^|\s)(?:--force\S*|-f|--mirror|--delete|-d|\+\S+)(?=\s|$)")
+
+
+def bloquear(evento: dict[str, Any]) -> str | None:
+    """Devolve o motivo para negar a ação, ou None se ela não é proibida."""
+    if evento.get("tool_name", "") not in FERRAMENTAS_DE_SHELL:
+        return None
+    comando = str((evento.get("tool_input") or {}).get("command", ""))
+    for push in _GIT_PUSH.finditer(comando):
+        resto = push.group("resto")
+        if _ALVO_MAIN.search(resto):
+            return "Push direto na main é proibido: tudo entra por PR aprovado pelo Rafael."
+        if _FORCADO.search(resto):
+            return "Push forçado, espelhado ou que apaga branch é proibido."
+    return None
 
 
 def _relativo(caminho: str, raiz: str) -> str:
@@ -78,14 +99,19 @@ def main() -> int:
     if not isinstance(evento, dict):
         return 0
     raiz = os.environ.get("CLAUDE_PROJECT_DIR") or str(evento.get("cwd") or os.getcwd())
+    negado = bloquear(evento)
     motivo = decidir(evento, raiz)
-    if motivo is None:
+    if negado is not None:
+        decisao, texto = "deny", negado
+    elif motivo is not None:
+        decisao, texto = "ask", f"{motivo} Exige confirmação do Rafael."
+    else:
         return 0
     resposta = {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
-            "permissionDecision": "ask",
-            "permissionDecisionReason": f"{motivo} Exige confirmação do Rafael.",
+            "permissionDecision": decisao,
+            "permissionDecisionReason": texto,
         }
     }
     # ensure_ascii: o console do Windows pode não ser UTF-8; escapes \uXXXX são JSON válido.
