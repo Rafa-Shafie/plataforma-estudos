@@ -1,0 +1,64 @@
+[project]
+name = "plataforma-estudos"
+version = "0.0.0"
+description = "Plataforma de Estudos (nome a definir): monólito modular com 4 contextos."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100",
+    "import-linter>=2.1",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/estudos"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "C4", "PT", "RUF", "TID"]
+
+# Relógio e acaso entram por porta (ADR 0004 e CLAUDE.md). Liberado só onde a
+# porta é implementada (adaptadores e plataforma) e nos testes.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"datetime.datetime.now".msg = "Use a porta Relogio (estudos.compartilhado.relogio)."
+"datetime.datetime.utcnow".msg = "Use a porta Relogio (estudos.compartilhado.relogio)."
+"datetime.datetime.today".msg = "Use a porta Relogio (estudos.compartilhado.relogio)."
+"datetime.date.today".msg = "Use a porta Relogio (estudos.compartilhado.relogio)."
+"time.time".msg = "Use a porta Relogio (estudos.compartilhado.relogio)."
+"random".msg = "Acaso entra por porta, para o domínio continuar determinístico."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["TID251"]
+"scripts/**" = ["TID251"]
+"src/estudos/plataforma/**" = ["TID251"]
+"src/estudos/**/adaptadores/**" = ["TID251"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "src"
+explicit_package_bases = true
+files = ["src", "tests", "scripts"]
+
+# -------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --import-mode=importlib -m 'not integracao'"
+markers = [
+    "integracao: usa banco real (Testcontainers); roda em job próprio, fora do CI padrão",
+]

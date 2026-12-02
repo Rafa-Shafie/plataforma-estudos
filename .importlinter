@@ -1,0 +1,209 @@
+# Contratos de arquitetura (ADR 0004 e ADR 0005).
+# Este arquivo é a trava da arquitetura: só muda com aprovação explícita do Rafael.
+# O teste tests/arquitetura/test_sentinela.py prova que cada contrato barra uma violação real.
+
+[importlinter]
+root_package = estudos
+include_external_packages = True
+
+# a) Camadas dentro de cada contexto: adaptadores -> aplicacao -> dominio, nunca o contrário.
+[importlinter:contract:camadas]
+name = Camadas de cada contexto (adaptadores > aplicacao > dominio)
+type = layers
+containers =
+    estudos.conhecimento
+    estudos.pratica
+    estudos.avaliacao
+    estudos.ingestao
+layers =
+    adaptadores
+    aplicacao
+    dominio
+
+# b) Entre contextos: so se enxerga o pacote contratos do outro.
+[importlinter:contract:isolamento-conhecimento]
+name = Conhecimento so enxerga os contratos dos outros contextos
+type = forbidden
+source_modules =
+    estudos.conhecimento
+forbidden_modules =
+    estudos.pratica.dominio
+    estudos.pratica.aplicacao
+    estudos.pratica.adaptadores
+    estudos.avaliacao.dominio
+    estudos.avaliacao.aplicacao
+    estudos.avaliacao.adaptadores
+    estudos.ingestao.dominio
+    estudos.ingestao.aplicacao
+    estudos.ingestao.adaptadores
+
+[importlinter:contract:isolamento-pratica]
+name = Pratica so enxerga os contratos dos outros contextos
+type = forbidden
+source_modules =
+    estudos.pratica
+forbidden_modules =
+    estudos.conhecimento.dominio
+    estudos.conhecimento.aplicacao
+    estudos.conhecimento.adaptadores
+    estudos.avaliacao.dominio
+    estudos.avaliacao.aplicacao
+    estudos.avaliacao.adaptadores
+    estudos.ingestao.dominio
+    estudos.ingestao.aplicacao
+    estudos.ingestao.adaptadores
+
+[importlinter:contract:isolamento-avaliacao]
+name = Avaliacao so enxerga os contratos dos outros contextos
+type = forbidden
+source_modules =
+    estudos.avaliacao
+forbidden_modules =
+    estudos.conhecimento.dominio
+    estudos.conhecimento.aplicacao
+    estudos.conhecimento.adaptadores
+    estudos.pratica.dominio
+    estudos.pratica.aplicacao
+    estudos.pratica.adaptadores
+    estudos.ingestao.dominio
+    estudos.ingestao.aplicacao
+    estudos.ingestao.adaptadores
+
+[importlinter:contract:isolamento-ingestao]
+name = Ingestao so enxerga os contratos dos outros contextos
+type = forbidden
+source_modules =
+    estudos.ingestao
+forbidden_modules =
+    estudos.conhecimento.dominio
+    estudos.conhecimento.aplicacao
+    estudos.conhecimento.adaptadores
+    estudos.pratica.dominio
+    estudos.pratica.aplicacao
+    estudos.pratica.adaptadores
+    estudos.avaliacao.dominio
+    estudos.avaliacao.aplicacao
+    estudos.avaliacao.adaptadores
+
+# c) O nucleo compartilhado e os contratos nao dependem de nenhum contexto.
+[importlinter:contract:compartilhado-puro]
+name = Compartilhado nao importa contexto nem plataforma
+type = forbidden
+source_modules =
+    estudos.compartilhado
+forbidden_modules =
+    estudos.conhecimento
+    estudos.pratica
+    estudos.avaliacao
+    estudos.ingestao
+    estudos.plataforma
+
+[importlinter:contract:contratos-puros]
+name = Contratos nao importam dominio, aplicacao nem adaptadores
+type = forbidden
+source_modules =
+    estudos.conhecimento.contratos
+    estudos.pratica.contratos
+    estudos.avaliacao.contratos
+    estudos.ingestao.contratos
+forbidden_modules =
+    estudos.conhecimento.dominio
+    estudos.conhecimento.aplicacao
+    estudos.conhecimento.adaptadores
+    estudos.pratica.dominio
+    estudos.pratica.aplicacao
+    estudos.pratica.adaptadores
+    estudos.avaliacao.dominio
+    estudos.avaliacao.aplicacao
+    estudos.avaliacao.adaptadores
+    estudos.ingestao.dominio
+    estudos.ingestao.aplicacao
+    estudos.ingestao.adaptadores
+    estudos.plataforma
+
+# d) A raiz de composicao e a unica que enxerga tudo; ninguem a importa.
+[importlinter:contract:ninguem-importa-plataforma]
+name = Nenhum contexto importa a plataforma
+type = forbidden
+source_modules =
+    estudos.compartilhado
+    estudos.conhecimento
+    estudos.pratica
+    estudos.avaliacao
+    estudos.ingestao
+forbidden_modules =
+    estudos.plataforma
+
+# e) Nucleo sem infraestrutura: dominio, aplicacao e contratos so usam stdlib.
+[importlinter:contract:nucleo-sem-infraestrutura]
+name = Dominio, aplicacao e contratos nao importam framework, banco, SDK nem biblioteca de algoritmo
+type = forbidden
+source_modules =
+    estudos.compartilhado
+    estudos.conhecimento.dominio
+    estudos.conhecimento.aplicacao
+    estudos.conhecimento.contratos
+    estudos.pratica.dominio
+    estudos.pratica.aplicacao
+    estudos.pratica.contratos
+    estudos.avaliacao.dominio
+    estudos.avaliacao.aplicacao
+    estudos.avaliacao.contratos
+    estudos.ingestao.dominio
+    estudos.ingestao.aplicacao
+    estudos.ingestao.contratos
+forbidden_modules =
+    sqlalchemy
+    alembic
+    psycopg
+    psycopg2
+    asyncpg
+    pgvector
+    fastapi
+    starlette
+    uvicorn
+    pydantic
+    mcp
+    neo4j
+    fsrs
+    httpx
+    requests
+    openai
+    anthropic
+
+# f) Onde cada tecnologia de borda pode entrar.
+[importlinter:contract:neo4j-so-na-projecao]
+name = Neo4j so entra em adaptadores de saida de Conhecimento e Avaliacao
+type = forbidden
+source_modules =
+    estudos.compartilhado
+    estudos.plataforma
+    estudos.conhecimento.dominio
+    estudos.conhecimento.aplicacao
+    estudos.conhecimento.adaptadores.entrada
+    estudos.conhecimento.contratos
+    estudos.avaliacao.dominio
+    estudos.avaliacao.aplicacao
+    estudos.avaliacao.adaptadores.entrada
+    estudos.avaliacao.contratos
+    estudos.pratica
+    estudos.ingestao
+forbidden_modules =
+    neo4j
+
+[importlinter:contract:llm-so-na-ingestao]
+name = SDK de LLM so entra no adaptador de saida da Ingestao
+type = forbidden
+source_modules =
+    estudos.compartilhado
+    estudos.plataforma
+    estudos.conhecimento
+    estudos.pratica
+    estudos.avaliacao
+    estudos.ingestao.dominio
+    estudos.ingestao.aplicacao
+    estudos.ingestao.adaptadores.entrada
+    estudos.ingestao.contratos
+forbidden_modules =
+    openai
+    anthropic

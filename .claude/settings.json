@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/hooks/proteger_travas.py\"",
+            "timeout": 10,
+            "statusMessage": "Conferindo travas da arquitetura..."
+          }
+        ]
+      }
+    ]
+  }
+}
