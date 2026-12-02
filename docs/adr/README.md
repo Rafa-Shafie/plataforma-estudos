@@ -24,3 +24,5 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0014](0014-politica-de-avaliacao.md) | Política de avaliação como estratégia por instituição | Aceita |
 | [0015](0015-previsao-de-nota-em-faixa.md) | Previsão de nota em faixa, validada contra a nota real | Aceita |
 | [0016](0016-hospedagem-opcao-a.md) | Hospedagem opção A com plano de saída | Aceita |
+| [0017](0017-pwa-em-react-vite.md) | PWA em React + Vite | Aceita |
+| [0018](0018-notas-de-revisao-e-limite-de-novos.md) | Notas de revisão (4) e limite de 10 cards novos por dia | Aceita |
