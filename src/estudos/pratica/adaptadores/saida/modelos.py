@@ -47,6 +47,7 @@ class CardRegistro(Base):
     agenda_por_dia: Mapped[bool | None] = mapped_column(Boolean)
     agenda_dados: Mapped[str | None] = mapped_column(Text)
 
+
 class RevisaoRegistro(Base):
     """Uma linha da tabela `revisao`: histórico permanente, nunca alterado nem apagado."""
 
