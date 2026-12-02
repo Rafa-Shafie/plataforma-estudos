@@ -19,6 +19,22 @@ uv run python scripts/ci.py
 
 `scripts/ci.py` é a fonte única do CI (local e GitHub Actions): `ruff check`, `ruff format --check`, `mypy --strict`, `import-linter`, `pytest`. Para na primeira falha.
 
+### Com o Postgres (Docker)
+
+Os testes que usam um Postgres de verdade ficam fora do padrão, porque precisam do Docker rodando. O GitHub sempre os executa; na sua máquina:
+
+```
+uv run python scripts/ci.py --integracao
+```
+
+Para ter um banco de desenvolvimento (porta 5432, só no localhost) e criar as tabelas:
+
+```
+docker compose up -d banco
+$env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@localhost:5432/estudos"
+uv run alembic upgrade head
+```
+
 ## Arquitetura em uma frase
 
 Monólito modular com 4 contextos (Conhecimento, Prática, Avaliação, Ingestão), cada um em `dominio/`, `aplicacao/`, `adaptadores/` e `contratos/`. As dependências entre camadas e entre contextos são verificadas pelo `import-linter` (`.importlinter`), então um import proibido reprova o build.

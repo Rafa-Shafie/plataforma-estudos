@@ -29,3 +29,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0019](0019-origem-e-aprovacao-de-cards-e-conceitos.md) | Origem e aprovação de cards e conceitos propostos | Aceita |
 | [0020](0020-vencimento-por-dia-como-no-anki.md) | Vencimento por dia, como no Anki | Aceita |
 | [0021](0021-agendador-fsrs.md) | Agendador FSRS: configuração e dados guardados | Aceita |
+| [0022](0022-persistencia-no-postgres.md) | Persistência no Postgres | Aceita |

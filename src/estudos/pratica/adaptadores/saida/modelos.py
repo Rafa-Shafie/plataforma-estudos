@@ -1,0 +1,66 @@
+"""Tabelas de Prática no Postgres, no esquema `pratica` (ADR 0022).
+
+Sem chave estrangeira para outros contextos: o conceito do card mora em `conhecimento`, e
+cada contexto cuida do próprio esquema (ADR 0005). A coerência é garantida pelos casos de uso.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Index, MetaData, String, Text
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+ESQUEMA = "pratica"
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(schema=ESQUEMA)
+
+
+class CardRegistro(Base):
+    """Uma linha da tabela `card`. A agenda vai em três colunas, todas nulas ou todas cheias."""
+
+    __tablename__ = "card"
+    __table_args__ = (
+        CheckConstraint("situacao in ('proposto', 'ativo', 'descartado')", name="ck_card_situacao"),
+        CheckConstraint(
+            "(agenda_vence_em is null) = (agenda_por_dia is null)"
+            " and (agenda_vence_em is null) = (agenda_dados is null)",
+            name="ck_card_agenda_completa",
+        ),
+        Index("ix_card_conceito", "conceito_id"),
+        Index("ix_card_situacao_vencimento", "situacao", "agenda_vence_em"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    conceito_id: Mapped[UUID]
+    tipo: Mapped[str] = mapped_column(String(40))
+    conteudo: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    origem: Mapped[str] = mapped_column(String(20))
+    situacao: Mapped[str] = mapped_column(String(20))
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    agenda_vence_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    agenda_por_dia: Mapped[bool | None] = mapped_column(Boolean)
+    agenda_dados: Mapped[str | None] = mapped_column(Text)
+
+class RevisaoRegistro(Base):
+    """Uma linha da tabela `revisao`: histórico permanente, nunca alterado nem apagado."""
+
+    __tablename__ = "revisao"
+    __table_args__ = (
+        CheckConstraint("nota in ('errei', 'dificil', 'bom', 'facil')", name="ck_revisao_nota"),
+        Index("ix_revisao_dia_de_estudo", "dia_de_estudo"),
+        Index("ix_revisao_card", "card_id", "revisada_em"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    card_id: Mapped[UUID]
+    conceito_id: Mapped[UUID]
+    nota: Mapped[str] = mapped_column(String(20))
+    revisada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    dia_de_estudo: Mapped[date] = mapped_column(Date)
+    era_nova: Mapped[bool] = mapped_column(Boolean)

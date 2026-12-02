@@ -17,6 +17,8 @@ from hypothesis import strategies as st
 from estudos.compartilhado.instante import InstanteSemFuso
 from estudos.pratica.adaptadores.saida.agendador_fsrs import (
     FORMATO_DOS_DADOS,
+    INTERVALO_MAXIMO_PADRAO_EM_DIAS,
+    PASSOS_DE_APRENDIZADO_PADRAO,
     AgendadorFsrs,
     DadosDoAgendadorInvalidos,
 )
@@ -32,8 +34,19 @@ SEQUENCIAS = st.lists(NOTAS, min_size=1, max_size=12)
 SO_ACERTOS = st.lists(st.sampled_from([Nota.BOM, Nota.FACIL]), min_size=2, max_size=12)
 
 
-def _agendador(*, retencao: float = 0.9, **opcoes: object) -> AgendadorFsrs:
-    return AgendadorFsrs(retencao_desejada=retencao, **opcoes)  # type: ignore[arg-type]
+def _agendador(
+    *,
+    retencao: float = 0.9,
+    passos_de_aprendizado: tuple[timedelta, ...] = PASSOS_DE_APRENDIZADO_PADRAO,
+    intervalo_maximo_em_dias: int = INTERVALO_MAXIMO_PADRAO_EM_DIAS,
+    com_variacao: bool = False,
+) -> AgendadorFsrs:
+    return AgendadorFsrs(
+        retencao_desejada=retencao,
+        passos_de_aprendizado=passos_de_aprendizado,
+        intervalo_maximo_em_dias=intervalo_maximo_em_dias,
+        com_variacao=com_variacao,
+    )
 
 
 def _percorrer(

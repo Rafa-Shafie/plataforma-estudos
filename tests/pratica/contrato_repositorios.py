@@ -1,0 +1,179 @@
+"""Contrato dos repositórios de Prática: o fake e o Postgres precisam se comportar igual.
+
+As classes abaixo não são coletadas pelo pytest (o nome não começa com Test). Cada
+implementação herda a classe e fornece a fixture (`cards` ou `revisoes`).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import UTC, date, datetime, timedelta
+from uuid import UUID
+
+from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.pratica.aplicacao.portas import RepositorioDeCards, RepositorioDeRevisoes
+from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.dominio.agenda import EstadoDeAgenda
+from estudos.pratica.dominio.card import Card, OrigemDoCard, SituacaoDoCard
+from estudos.pratica.dominio.conteudo import PerguntaResposta
+from estudos.pratica.dominio.revisao import Revisao
+
+BASE = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
+AGORA = BASE + timedelta(days=10)
+FIM_DO_DIA = AGORA + timedelta(hours=6)
+
+
+def um_card(
+    numero: int,
+    *,
+    situacao: SituacaoDoCard = SituacaoDoCard.ATIVO,
+    agenda: EstadoDeAgenda | None = None,
+    frente: str | None = None,
+) -> Card:
+    """Card de id `numero`, criado `numero` minutos depois de BASE."""
+    return Card(
+        id=CardId(UUID(int=numero)),
+        conceito_id=ConceitoId(UUID(int=1000)),
+        conteudo=PerguntaResposta(frente=frente or f"p{numero}", verso=f"r{numero}"),
+        origem=OrigemDoCard.DESPEJO,
+        situacao=situacao,
+        agenda=agenda,
+        criado_em=BASE + timedelta(minutes=numero),
+    )
+
+
+def uma_agenda(vence_em: datetime, *, por_dia: bool) -> EstadoDeAgenda:
+    return EstadoDeAgenda(vence_em=vence_em, por_dia=por_dia, dados_do_algoritmo="dados-opacos")
+
+
+def _ids(cards: Sequence[Card]) -> list[int]:
+    return [card.id.int for card in cards]
+
+
+class ContratoDoRepositorioDeCards:
+    def test_guarda_e_devolve_o_card_com_tudo(self, cards: RepositorioDeCards) -> None:
+        card = um_card(
+            1,
+            agenda=uma_agenda(AGORA, por_dia=True),
+            frente='O que é uma árvore B+? "aspas" e acentuação: ção',
+        )
+
+        cards.salvar(card)
+        guardado = cards.obter(card.id)
+
+        assert guardado is not None
+        assert guardado.id == card.id
+        assert guardado.conceito_id == card.conceito_id
+        assert guardado.conteudo == card.conteudo
+        assert guardado.origem is OrigemDoCard.DESPEJO
+        assert guardado.situacao is SituacaoDoCard.ATIVO
+        assert guardado.agenda == card.agenda
+        assert guardado.criado_em == card.criado_em
+
+    def test_card_sem_agenda_volta_sem_agenda(self, cards: RepositorioDeCards) -> None:
+        cards.salvar(um_card(1))
+
+        guardado = cards.obter(CardId(UUID(int=1)))
+
+        assert guardado is not None
+        assert guardado.agenda is None
+
+    def test_card_inexistente_devolve_none(self, cards: RepositorioDeCards) -> None:
+        assert cards.obter(CardId(UUID(int=404))) is None
+
+    def test_salvar_de_novo_atualiza_o_card(self, cards: RepositorioDeCards) -> None:
+        card = um_card(1, situacao=SituacaoDoCard.PROPOSTO)
+        cards.salvar(card)
+
+        card.aprovar()
+        cards.salvar(card)
+
+        guardado = cards.obter(card.id)
+        assert guardado is not None
+        assert guardado.situacao is SituacaoDoCard.ATIVO
+
+    def test_novos_saem_por_ordem_de_criacao_e_so_os_ativos_sem_agenda(
+        self, cards: RepositorioDeCards
+    ) -> None:
+        for numero in (3, 1, 2):  # salvos fora de ordem de propósito
+            cards.salvar(um_card(numero))
+        cards.salvar(um_card(4, situacao=SituacaoDoCard.PROPOSTO))
+        cards.salvar(um_card(5, situacao=SituacaoDoCard.DESCARTADO))
+        cards.salvar(um_card(6, agenda=uma_agenda(AGORA, por_dia=True)))
+
+        assert _ids(cards.listar_novos(limite=10)) == [1, 2, 3]
+
+    def test_novos_respeitam_o_limite(self, cards: RepositorioDeCards) -> None:
+        for numero in (1, 2, 3):
+            cards.salvar(um_card(numero))
+
+        assert _ids(cards.listar_novos(limite=2)) == [1, 2]
+        assert cards.listar_novos(limite=0) == []
+
+    def test_vencidos_por_dia_valem_ate_o_fim_do_dia_de_estudo(
+        self, cards: RepositorioDeCards
+    ) -> None:
+        cards.salvar(um_card(1, agenda=uma_agenda(AGORA + timedelta(hours=3), por_dia=True)))
+        cards.salvar(um_card(2, agenda=uma_agenda(AGORA - timedelta(days=5), por_dia=True)))
+        cards.salvar(um_card(3, agenda=uma_agenda(FIM_DO_DIA, por_dia=True)))  # já é o dia seguinte
+
+        vencidos = cards.listar_vencidos(agora=AGORA, fim_do_dia_de_estudo=FIM_DO_DIA)
+
+        assert _ids(vencidos) == [2, 1]  # do vencimento mais antigo ao mais novo
+
+    def test_vencidos_por_hora_valem_so_na_hora_exata(self, cards: RepositorioDeCards) -> None:
+        cards.salvar(um_card(1, agenda=uma_agenda(AGORA, por_dia=False)))
+        cards.salvar(um_card(2, agenda=uma_agenda(AGORA - timedelta(minutes=1), por_dia=False)))
+        cards.salvar(um_card(3, agenda=uma_agenda(AGORA + timedelta(seconds=1), por_dia=False)))
+
+        vencidos = cards.listar_vencidos(agora=AGORA, fim_do_dia_de_estudo=FIM_DO_DIA)
+
+        assert _ids(vencidos) == [2, 1]
+
+    def test_so_card_ativo_e_ja_respondido_pode_estar_vencido(
+        self, cards: RepositorioDeCards
+    ) -> None:
+        antiga = uma_agenda(AGORA - timedelta(days=30), por_dia=True)
+        cards.salvar(um_card(1, situacao=SituacaoDoCard.PROPOSTO, agenda=antiga))
+        cards.salvar(um_card(2, situacao=SituacaoDoCard.DESCARTADO, agenda=antiga))
+        cards.salvar(um_card(3))  # ativo, mas novo
+        cards.salvar(um_card(4, agenda=antiga))
+
+        vencidos = cards.listar_vencidos(agora=AGORA, fim_do_dia_de_estudo=FIM_DO_DIA)
+
+        assert _ids(vencidos) == [4]
+
+    def test_vencimentos_iguais_desempatam_pelo_id(self, cards: RepositorioDeCards) -> None:
+        mesma_hora = uma_agenda(AGORA - timedelta(days=1), por_dia=True)
+        cards.salvar(um_card(8, agenda=mesma_hora))
+        cards.salvar(um_card(7, agenda=mesma_hora))
+
+        vencidos = cards.listar_vencidos(agora=AGORA, fim_do_dia_de_estudo=FIM_DO_DIA)
+
+        assert _ids(vencidos) == [7, 8]
+
+
+def uma_revisao(numero: int, dia: date, *, era_nova: bool) -> Revisao:
+    return Revisao(
+        id=RevisaoId(UUID(int=numero)),
+        card_id=CardId(UUID(int=numero)),
+        conceito_id=ConceitoId(UUID(int=1000)),
+        nota=Nota.BOM,
+        revisada_em=BASE,
+        dia_de_estudo=dia,
+        era_nova=era_nova,
+    )
+
+
+class ContratoDoRepositorioDeRevisoes:
+    def test_conta_so_as_primeiras_respostas_do_dia(self, revisoes: RepositorioDeRevisoes) -> None:
+        dia = date(2026, 12, 2)
+        revisoes.registrar(uma_revisao(1, dia, era_nova=True))
+        revisoes.registrar(uma_revisao(2, dia, era_nova=True))
+        revisoes.registrar(uma_revisao(3, dia, era_nova=False))  # rever não consome o limite
+        revisoes.registrar(uma_revisao(4, date(2026, 12, 3), era_nova=True))
+
+        assert revisoes.contar_novas_no_dia(dia) == 2
+        assert revisoes.contar_novas_no_dia(date(2026, 12, 3)) == 1
+        assert revisoes.contar_novas_no_dia(date(2026, 12, 4)) == 0

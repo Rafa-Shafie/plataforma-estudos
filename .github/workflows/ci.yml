@@ -18,4 +18,5 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run python scripts/ci.py
+      # --integracao: inclui os testes com Postgres real (o ubuntu-latest já traz o Docker).
+      - run: uv run python scripts/ci.py --integracao
