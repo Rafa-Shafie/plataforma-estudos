@@ -1,0 +1,26 @@
+# Registros de decisão de arquitetura (ADRs)
+
+Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, consequências. Origem: seção 0 do [briefing](../briefing.md).
+
+- **Status:** `Proposta` (escrita pelo agente) → `Aceita` (o Rafael aprovou) → `Substituída por NNNN`. ADR aceita não é editada: cria-se outra que a substitui.
+- **Numeração:** sequencial deste repositório. O briefing cita a "ADR 0007" do Segundo Cérebro; aqui ela é chamada de **SC-ADR 0007**.
+- **Formato:** curto (Nygard): Contexto, Decisão, Consequências, Alternativas descartadas quando houver.
+
+| Nº | Decisão | Status |
+|---|---|---|
+| [0001](0001-usuario-unico.md) | Ferramenta pessoal de usuário único | Aceita |
+| [0002](0002-python-ponta-a-ponta.md) | Python ponta a ponta no back-end | Aceita |
+| [0003](0003-monolito-modular-hexagonal.md) | Monólito modular, 4 contextos, núcleo hexagonal | Aceita |
+| [0004](0004-arquitetura-garantida-por-ferramenta.md) | Arquitetura garantida por ferramenta no CI | Aceita |
+| [0005](0005-integracao-entre-contextos.md) | Contextos só se integram por `contratos` e eventos | Aceita |
+| [0006](0006-postgres-verdade-neo4j-projecao.md) | Postgres como verdade, Neo4j como projeção via outbox | Aceita |
+| [0007](0007-algoritmos-atras-de-portas.md) | Algoritmos atrás de portas | Aceita |
+| [0008](0008-llm-nunca-calcula.md) | LLM nunca calcula métrica, plano nem nota | Aceita |
+| [0009](0009-metricas-de-recuperacao.md) | Métrica de recuperação; tempo estudado não é métrica | Aceita |
+| [0010](0010-rest-e-mcp-mesmos-casos-de-uso.md) | REST e MCP são portas para os mesmos casos de uso | Aceita |
+| [0011](0011-conceito-fino-e-area.md) | Conceito fino agrupado em área; nó fino nunca é apagado | Aceita |
+| [0012](0012-estados-do-conceito-e-zoom.md) | Estados do conceito e zoom automático | Aceita |
+| [0013](0013-divida-de-revisao.md) | Dívida de revisão: aquecimento, trava leve, orçamento, metas | Aceita |
+| [0014](0014-politica-de-avaliacao.md) | Política de avaliação como estratégia por instituição | Proposta |
+| [0015](0015-previsao-de-nota-em-faixa.md) | Previsão de nota em faixa, validada contra a nota real | Aceita |
+| [0016](0016-hospedagem-opcao-a.md) | Hospedagem opção A com plano de saída | Aceita |
