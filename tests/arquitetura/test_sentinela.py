@@ -152,6 +152,11 @@ RELOGIO_E_ACASO_PROIBIDOS = [
         "import random\n\nSORTE = random.random()\n",
         id="dominio-usa-random",
     ),
+    pytest.param(
+        "pratica/dominio/violacao.py",
+        "from uuid import uuid4\n\nNOVO = uuid4()\n",
+        id="dominio-chama-uuid4",
+    ),
 ]
 
 

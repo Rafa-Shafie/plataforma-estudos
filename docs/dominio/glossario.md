@@ -27,7 +27,12 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | Termo | Definição | Ctx |
 |---|---|---|
 | **Card** | Pergunta de recuperação ligada a um conceito, com agenda de revisão. | PRA |
-| **Revisão** | Uma resposta a um card, que atualiza a agenda. | PRA |
+| **Revisão** | Uma resposta a um card, que atualiza a agenda. Fica registrada para sempre. | PRA |
+| **Nota** | A resposta do Rafael a uma revisão: errei, difícil, bom ou fácil. | PRA |
+| **Dia de estudo** | O dia do Rafael para o limite e o histórico: vira às 03:00 no fuso dele, não à meia-noite. | PRA |
+| **Proposto** | Conceito ou card sugerido (pela IA ou por um despejo) que só vale depois que o Rafael aprova. | TRA |
+| **Origem do card** | De onde o card veio (hoje: manual ou despejo). | PRA |
+| **Card novo** | Card aprovado que nunca foi respondido. O limite diário (10) vale só para ele. | PRA |
 | **Agendador** | Porta que decide quando revisar de novo (FSRS por trás). | PRA |
 | **Sessão** | Período de estudo: aquecimento, revisões e novidades, dentro do orçamento. | PRA |
 | **Aquecimento** | 3 a 5 minutos de recuperação dos pré-requisitos antes de estudar um assunto. | PRA |

@@ -1,0 +1,76 @@
+"""Caso de uso: iniciar a sessão de revisão do dia."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+from estudos.compartilhado.relogio import Relogio
+from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.pratica.aplicacao.portas import RepositorioDeCards, RepositorioDeRevisoes
+from estudos.pratica.contratos.card import CardId
+from estudos.pratica.dominio.card import Card
+from estudos.pratica.dominio.parametros import ParametrosDeRevisao
+
+
+@dataclass(frozen=True)
+class CardParaRevisar:
+    card_id: CardId
+    conceito_id: ConceitoId
+    frente: str
+    verso: str
+    e_novo: bool
+
+
+@dataclass(frozen=True)
+class SessaoDeRevisao:
+    """Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite."""
+
+    dia_de_estudo: date
+    vencidos: tuple[CardParaRevisar, ...]
+    novos: tuple[CardParaRevisar, ...]
+
+    @property
+    def cards(self) -> tuple[CardParaRevisar, ...]:
+        return self.vencidos + self.novos
+
+
+class IniciarSessao:
+    def __init__(
+        self,
+        *,
+        cards: RepositorioDeCards,
+        revisoes: RepositorioDeRevisoes,
+        relogio: Relogio,
+        parametros: ParametrosDeRevisao,
+    ) -> None:
+        self._cards = cards
+        self._revisoes = revisoes
+        self._relogio = relogio
+        self._parametros = parametros
+
+    def executar(self) -> SessaoDeRevisao:
+        """Vencidos nunca são cortados; o limite diário vale só para cards novos (ADR 0018)."""
+        agora = self._relogio.agora()
+        dia = self._parametros.dia_de_estudo(agora)
+
+        vencidos = self._cards.listar_vencidos(ate=agora)
+        ja_iniciados_hoje = self._revisoes.contar_novas_no_dia(dia)
+        restante = max(0, self._parametros.limite_de_novos_por_dia - ja_iniciados_hoje)
+        novos = self._cards.listar_novos(limite=restante) if restante > 0 else ()
+
+        return SessaoDeRevisao(
+            dia_de_estudo=dia,
+            vencidos=tuple(_para_revisar(card, e_novo=False) for card in vencidos),
+            novos=tuple(_para_revisar(card, e_novo=True) for card in novos),
+        )
+
+
+def _para_revisar(card: Card, *, e_novo: bool) -> CardParaRevisar:
+    return CardParaRevisar(
+        card_id=card.id,
+        conceito_id=card.conceito_id,
+        frente=card.conteudo.frente,
+        verso=card.conteudo.verso,
+        e_novo=e_novo,
+    )

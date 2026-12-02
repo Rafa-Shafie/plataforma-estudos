@@ -1,0 +1,175 @@
+"""Agregado Card: uma pergunta de recuperação ligada a um conceito, com agenda de revisão."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from enum import StrEnum
+from typing import Self
+
+from estudos.compartilhado.instante import exigir_fuso
+from estudos.compartilhado.raiz_de_agregado import RaizDeAgregado
+from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.dominio.agenda import EstadoDeAgenda
+from estudos.pratica.dominio.conteudo import ConteudoDoCard, TipoDeCard
+from estudos.pratica.dominio.erros import CardNaoEstaAtivo, TransicaoDeCardInvalida
+from estudos.pratica.dominio.revisao import Revisao
+
+
+class OrigemDoCard(StrEnum):
+    """De onde o card veio. Novas origens entram junto com a fase que as cria."""
+
+    MANUAL = "manual"
+    DESPEJO = "despejo"
+
+
+class SituacaoDoCard(StrEnum):
+    PROPOSTO = "proposto"
+    ATIVO = "ativo"
+    DESCARTADO = "descartado"
+
+
+class Card(RaizDeAgregado):
+    """Um card nasce proposto; só depois de aprovado pelo Rafael entra na revisão (ADR 0019).
+
+    Um card "novo" é um card ativo que ainda nunca foi respondido (sem agenda).
+    """
+
+    def __init__(
+        self,
+        *,
+        id: CardId,
+        conceito_id: ConceitoId,
+        conteudo: ConteudoDoCard,
+        origem: OrigemDoCard,
+        situacao: SituacaoDoCard,
+        agenda: EstadoDeAgenda | None,
+        criado_em: datetime,
+    ) -> None:
+        super().__init__()
+        self._id = id
+        self._conceito_id = conceito_id
+        self._conteudo = conteudo
+        self._origem = origem
+        self._situacao = situacao
+        self._agenda = agenda
+        self._criado_em = exigir_fuso(criado_em)
+
+    @classmethod
+    def propor(
+        cls,
+        *,
+        id: CardId,
+        conceito_id: ConceitoId,
+        conteudo: ConteudoDoCard,
+        origem: OrigemDoCard,
+        criado_em: datetime,
+    ) -> Self:
+        return cls(
+            id=id,
+            conceito_id=conceito_id,
+            conteudo=conteudo,
+            origem=origem,
+            situacao=SituacaoDoCard.PROPOSTO,
+            agenda=None,
+            criado_em=criado_em,
+        )
+
+    @property
+    def id(self) -> CardId:
+        return self._id
+
+    @property
+    def conceito_id(self) -> ConceitoId:
+        return self._conceito_id
+
+    @property
+    def conteudo(self) -> ConteudoDoCard:
+        return self._conteudo
+
+    @property
+    def tipo(self) -> TipoDeCard:
+        return self._conteudo.tipo
+
+    @property
+    def origem(self) -> OrigemDoCard:
+        return self._origem
+
+    @property
+    def situacao(self) -> SituacaoDoCard:
+        return self._situacao
+
+    @property
+    def agenda(self) -> EstadoDeAgenda | None:
+        return self._agenda
+
+    @property
+    def criado_em(self) -> datetime:
+        return self._criado_em
+
+    @property
+    def e_novo(self) -> bool:
+        """Ativo e nunca respondido."""
+        return self._situacao is SituacaoDoCard.ATIVO and self._agenda is None
+
+    def esta_vencido(self, agora: datetime) -> bool:
+        """Ativo, já respondido alguma vez e com a agenda vencida."""
+        exigir_fuso(agora)
+        return (
+            self._situacao is SituacaoDoCard.ATIVO
+            and self._agenda is not None
+            and self._agenda.vence_em <= agora
+        )
+
+    def aprovar(self) -> None:
+        self._exigir_proposto("aprovado")
+        self._situacao = SituacaoDoCard.ATIVO
+
+    def descartar(self) -> None:
+        self._exigir_proposto("descartado")
+        self._situacao = SituacaoDoCard.DESCARTADO
+
+    def responder(
+        self,
+        *,
+        revisao_id: RevisaoId,
+        nota: Nota,
+        nova_agenda: EstadoDeAgenda,
+        instante: datetime,
+        dia_de_estudo: date,
+    ) -> Revisao:
+        """Registra a resposta: atualiza a agenda e guarda o evento RevisaoRegistrada."""
+        if self._situacao is not SituacaoDoCard.ATIVO:
+            raise CardNaoEstaAtivo(
+                f"Só um card ativo pode ser respondido (situação atual: {self._situacao.value})."
+            )
+        exigir_fuso(instante)
+        era_nova = self._agenda is None
+        self._agenda = nova_agenda
+        self._registrar_evento(
+            RevisaoRegistrada(
+                ocorreu_em=instante,
+                card_id=self._id,
+                conceito_id=self._conceito_id,
+                nota=nota,
+                dia_de_estudo=dia_de_estudo,
+                era_nova=era_nova,
+            )
+        )
+        return Revisao(
+            id=revisao_id,
+            card_id=self._id,
+            conceito_id=self._conceito_id,
+            nota=nota,
+            revisada_em=instante,
+            dia_de_estudo=dia_de_estudo,
+            era_nova=era_nova,
+        )
+
+    def _exigir_proposto(self, destino: str) -> None:
+        if self._situacao is not SituacaoDoCard.PROPOSTO:
+            raise TransicaoDeCardInvalida(
+                f"Só um card proposto pode ser {destino} (situação atual: {self._situacao.value})."
+            )
