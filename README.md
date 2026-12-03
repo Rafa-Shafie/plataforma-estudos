@@ -31,9 +31,11 @@ Para ter um banco de desenvolvimento (porta 5432, só no localhost) e criar as t
 
 ```
 docker compose up -d banco
-$env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@localhost:5432/estudos"
+$env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@127.0.0.1:5432/estudos"
 uv run alembic upgrade head
 ```
+
+Use `127.0.0.1` e não `localhost` na URL: no Windows, `localhost` tenta o IPv6 primeiro e cada conexão demora cerca de 9 segundos. Se o terminal disser que o `uv` não existe, feche o VS Code por completo e abra de novo: um terminal só enxerga programas instalados antes de ele abrir.
 
 ### API local
 
