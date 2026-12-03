@@ -1,6 +1,6 @@
 # 0024 — PWA da F1: revisão e aprovação
 
-- **Status:** Proposta · **Data:** 2026-12-03 · **Origem:** ADR 0017 (PWA em React + Vite), ADR 0019 (aprovação) e ADR 0023 (API REST); decisões do Rafael na conversa de 2026-12-03
+- **Status:** Aceita (2026-12-03) · **Data:** 2026-12-03 · **Origem:** ADR 0017 (PWA em React + Vite), ADR 0019 (aprovação) e ADR 0023 (API REST); decisões do Rafael na conversa de 2026-12-03
 
 ## Contexto
 A F1 precisa de uma PWA mínima para revisar todo dia e para aprovar o que a IA propõe. A fatia 5 entrega isso em duas partes: **5a**, a revisão do dia; **5b**, a tela de aprovação.
