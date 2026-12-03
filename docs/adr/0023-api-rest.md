@@ -1,6 +1,6 @@
 # 0023 — API REST (FastAPI)
 
-- **Status:** Proposta · **Data:** 2026-12-02 · **Origem:** ADR 0010 (REST e MCP são portas para os mesmos casos de uso), ADR 0017 (PWA) e ADR 0019 (aprovação)
+- **Status:** Aceita (2026-12-03) · **Data:** 2026-12-02 · **Origem:** ADR 0010 (REST e MCP são portas para os mesmos casos de uso), ADR 0017 (PWA) e ADR 0019 (aprovação)
 
 ## Contexto
 A PWA da F1 (fatia 5) revisa cards e aprova o que a IA propõe; o MCP (fatia 6) chama os mesmos casos de uso. A fatia 4 entrega a API REST que a PWA vai usar, ainda rodando só no notebook.
