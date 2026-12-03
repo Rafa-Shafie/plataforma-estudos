@@ -44,3 +44,25 @@ class ContratoDoRepositorioDeConceitos:
         guardado = conceitos.obter(ID)
         assert guardado is not None
         assert guardado.situacao is SituacaoDeAprovacao.APROVADO
+
+    def test_listar_traz_so_a_situacao_pedida_por_nome_sem_diferenciar_maiusculas(
+        self, conceitos: RepositorioDeConceitos
+    ) -> None:
+        # O 1 e o 4 têm o mesmo nome ("heap" e "Heap"): o desempate é pelo id.
+        for numero, nome in ((4, "heap"), (3, "B-tree"), (1, "Heap"), (2, "avl")):
+            conceitos.salvar(Conceito.propor(id=ConceitoId(UUID(int=numero)), nome=nome))
+        aprovado = Conceito.propor(id=ConceitoId(UUID(int=5)), nome="Fila")
+        aprovado.aprovar()
+        conceitos.salvar(aprovado)
+        descartado = Conceito.propor(id=ConceitoId(UUID(int=6)), nome="Pilha")
+        descartado.descartar()
+        conceitos.salvar(descartado)
+
+        propostos = conceitos.listar(situacao=SituacaoDeAprovacao.PROPOSTO)
+
+        assert [conceito.id.int for conceito in propostos] == [2, 3, 1, 4]
+        assert [c.id.int for c in conceitos.listar(situacao=SituacaoDeAprovacao.APROVADO)] == [5]
+        assert [c.id.int for c in conceitos.listar(situacao=SituacaoDeAprovacao.DESCARTADO)] == [6]
+
+    def test_listar_sem_nenhum_devolve_vazio(self, conceitos: RepositorioDeConceitos) -> None:
+        assert conceitos.listar(situacao=SituacaoDeAprovacao.PROPOSTO) == []

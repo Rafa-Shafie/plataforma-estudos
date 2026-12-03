@@ -9,7 +9,7 @@ from typing import Protocol
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card
+from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.revisao import Revisao
 
 
@@ -40,6 +40,10 @@ class RepositorioDeCards(Protocol):
 
     def listar_novos(self, *, limite: int) -> Sequence[Card]:
         """Até `limite` cards ativos nunca respondidos, do mais antigo (por criação)."""
+        ...
+
+    def listar_por_situacao(self, *, situacao: SituacaoDoCard) -> Sequence[Card]:
+        """Os cards naquela situação, do mais antigo (por criação) ao mais novo; empate pelo id."""
         ...
 
 

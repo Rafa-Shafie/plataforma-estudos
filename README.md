@@ -31,9 +31,33 @@ Para ter um banco de desenvolvimento (porta 5432, só no localhost) e criar as t
 
 ```
 docker compose up -d banco
-$env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@localhost:5432/estudos"
+$env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@127.0.0.1:5432/estudos"
 uv run alembic upgrade head
 ```
+
+Use `127.0.0.1` e não `localhost` na URL: no Windows, `localhost` tenta o IPv6 primeiro e cada conexão demora cerca de 9 segundos. Se o terminal disser que o `uv` não existe, feche o VS Code por completo e abra de novo: um terminal só enxerga programas instalados antes de ele abrir.
+
+### API local
+
+Com o banco de desenvolvimento no ar e migrado (acima):
+
+```
+uv run python scripts/servir.py
+```
+
+A API escuta só no próprio computador (ainda não há login, ADR 0023). Abra **`http://127.0.0.1:8000/docs`**: a página lista as rotas e deixa experimentar cada uma (botão *Try it out*, depois *Execute*). O endereço sem `/docs` responde "Not Found" de propósito: a raiz fica para a PWA, na fatia 5.
+
+Configuração por variáveis de ambiente (só a primeira é obrigatória):
+
+| Variável | Padrão |
+|---|---|
+| `ESTUDOS_BANCO_URL` | (obrigatória) |
+| `ESTUDOS_LIMITE_DE_NOVOS` | `10` cards novos por dia |
+| `ESTUDOS_FUSO` | `America/Sao_Paulo` |
+| `ESTUDOS_VIRADA_DO_DIA` | `03:00` |
+| `ESTUDOS_RETENCAO_DESEJADA` | `0.9` |
+
+Mudou uma rota ou um formato de resposta? Regere o esquema que o front usa (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py`.
 
 ## Arquitetura em uma frase
 

@@ -1,0 +1,1017 @@
+{
+  "components": {
+    "schemas": {
+      "CardNovoIn": {
+        "properties": {
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frente",
+          "verso"
+        ],
+        "title": "CardNovoIn",
+        "type": "object"
+      },
+      "CardOut": {
+        "properties": {
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoCard"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoCard"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conceito_id",
+          "frente",
+          "verso",
+          "origem",
+          "situacao",
+          "criado_em"
+        ],
+        "title": "CardOut",
+        "type": "object"
+      },
+      "CardParaRevisarOut": {
+        "properties": {
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "e_novo": {
+            "title": "E Novo",
+            "type": "boolean"
+          },
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "conceito_id",
+          "frente",
+          "verso",
+          "e_novo"
+        ],
+        "title": "CardParaRevisarOut",
+        "type": "object"
+      },
+      "CardsCriadosOut": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "CardsCriadosOut",
+        "type": "object"
+      },
+      "CardsNovosIn": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardNovoIn"
+            },
+            "minItems": 1,
+            "title": "Cards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cards"
+        ],
+        "title": "CardsNovosIn",
+        "type": "object"
+      },
+      "ConceitoCriadoOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ConceitoCriadoOut",
+        "type": "object"
+      },
+      "ConceitoNovoIn": {
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "ConceitoNovoIn",
+        "type": "object"
+      },
+      "ConceitoOut": {
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDeAprovacao"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "area",
+          "situacao"
+        ],
+        "title": "ConceitoOut",
+        "type": "object"
+      },
+      "ErroOut": {
+        "description": "Corpo de toda resposta de erro: o nome da regra violada e o texto para o Rafael.",
+        "properties": {
+          "erro": {
+            "title": "Erro",
+            "type": "string"
+          },
+          "mensagem": {
+            "title": "Mensagem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "erro",
+          "mensagem"
+        ],
+        "title": "ErroOut",
+        "type": "object"
+      },
+      "Nota": {
+        "description": "Quatro notas, na ordem do pior para o melhor desempenho de recuperação.",
+        "enum": [
+          "errei",
+          "dificil",
+          "bom",
+          "facil"
+        ],
+        "title": "Nota",
+        "type": "string"
+      },
+      "OrigemDoCard": {
+        "description": "De onde o card veio. Novas origens entram junto com a fase que as cria.",
+        "enum": [
+          "manual",
+          "despejo"
+        ],
+        "title": "OrigemDoCard",
+        "type": "string"
+      },
+      "RespostaIn": {
+        "properties": {
+          "nota": {
+            "$ref": "#/components/schemas/Nota"
+          }
+        },
+        "required": [
+          "nota"
+        ],
+        "title": "RespostaIn",
+        "type": "object"
+      },
+      "RespostaOut": {
+        "properties": {
+          "vence_em": {
+            "format": "date-time",
+            "title": "Vence Em",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vence_em"
+        ],
+        "title": "RespostaOut",
+        "type": "object"
+      },
+      "SaudeOut": {
+        "properties": {
+          "status": {
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SaudeOut",
+        "type": "object"
+      },
+      "SessaoOut": {
+        "description": "Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.",
+        "properties": {
+          "dia_de_estudo": {
+            "format": "date",
+            "title": "Dia De Estudo",
+            "type": "string"
+          },
+          "novos": {
+            "items": {
+              "$ref": "#/components/schemas/CardParaRevisarOut"
+            },
+            "title": "Novos",
+            "type": "array"
+          },
+          "vencidos": {
+            "items": {
+              "$ref": "#/components/schemas/CardParaRevisarOut"
+            },
+            "title": "Vencidos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dia_de_estudo",
+          "vencidos",
+          "novos"
+        ],
+        "title": "SessaoOut",
+        "type": "object"
+      },
+      "SituacaoDeAprovacao": {
+        "description": "Um conceito nasce proposto e só vale depois de aprovado pelo Rafael (ADR 0011).\n\nNão confundir com o estado do conceito (ativo, manutenção, dormente), que só chega na F3.",
+        "enum": [
+          "proposto",
+          "aprovado",
+          "descartado"
+        ],
+        "title": "SituacaoDeAprovacao",
+        "type": "string"
+      },
+      "SituacaoDoCard": {
+        "enum": [
+          "proposto",
+          "ativo",
+          "descartado"
+        ],
+        "title": "SituacaoDoCard",
+        "type": "string"
+      }
+    }
+  },
+  "info": {
+    "title": "Plataforma de Estudos",
+    "version": "0.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/cards": {
+      "get": {
+        "description": "Os cards numa situação, do mais antigo ao mais novo (ex.: os propostos, para aprovar).",
+        "operationId": "listar_cards",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "situacao",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SituacaoDoCard"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CardOut"
+                  },
+                  "title": "Response Listar Cards",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Cards",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/cards/{card_id}/aprovar": {
+      "post": {
+        "description": "Só entra na revisão um card aprovado, e só se o conceito dele já estiver aprovado.",
+        "operationId": "aprovar_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Aprovar Card",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/cards/{card_id}/descartar": {
+      "post": {
+        "description": "Só um card proposto pode ser descartado.",
+        "operationId": "descartar_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Descartar Card",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/cards/{card_id}/resposta": {
+      "post": {
+        "description": "Registra a nota do Rafael e devolve quando o card vence de novo.",
+        "operationId": "responder_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespostaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Responder Card",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/conceitos": {
+      "get": {
+        "description": "Os conceitos numa situação, por nome (ex.: os propostos, para aprovar).",
+        "operationId": "listar_conceitos",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "situacao",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SituacaoDeAprovacao"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConceitoOut"
+                  },
+                  "title": "Response Listar Conceitos",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Conceitos",
+        "tags": [
+          "Conhecimento"
+        ]
+      },
+      "post": {
+        "description": "Propõe um conceito. Ele nasce *proposto* e só vale depois de aprovado (ADR 0019).",
+        "operationId": "propor_conceito",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceitoNovoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConceitoCriadoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Propor Conceito",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/conceitos/{conceito_id}/aprovar": {
+      "post": {
+        "operationId": "aprovar_conceito",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Aprovar Conceito",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/conceitos/{conceito_id}/cards": {
+      "post": {
+        "description": "Propõe cards (origem `manual`) para um conceito. Eles nascem *propostos* (ADR 0019).",
+        "operationId": "propor_cards",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardsNovosIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsCriadosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Propor Cards",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/conceitos/{conceito_id}/descartar": {
+      "post": {
+        "description": "Só um conceito proposto pode ser descartado; o aprovado nunca é apagado (ADR 0011).",
+        "operationId": "descartar_conceito",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Descartar Conceito",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/saude": {
+      "get": {
+        "description": "A API está de pé. Não toca o banco.",
+        "operationId": "verificar_saude",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaudeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Verificar Saude",
+        "tags": [
+          "Plataforma"
+        ]
+      }
+    },
+    "/api/sessao": {
+      "get": {
+        "description": "Os cards do dia. Cards vencidos nunca são cortados; o limite vale só para os novos.",
+        "operationId": "iniciar_sessao",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Iniciar Sessao",
+        "tags": [
+          "Prática"
+        ]
+      }
+    }
+  }
+}

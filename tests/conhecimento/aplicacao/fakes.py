@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from estudos.conhecimento.contratos.conceito import ConceitoId
+from collections.abc import Sequence
+
+from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.conhecimento.dominio.conceito import Conceito
 
 
@@ -15,3 +17,7 @@ class RepositorioDeConceitosEmMemoria:
 
     def salvar(self, conceito: Conceito) -> None:
         self._conceitos[conceito.id] = conceito
+
+    def listar(self, *, situacao: SituacaoDeAprovacao) -> Sequence[Conceito]:
+        na_situacao = [c for c in self._conceitos.values() if c.situacao is situacao]
+        return sorted(na_situacao, key=lambda conceito: (conceito.nome.casefold(), conceito.id))

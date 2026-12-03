@@ -1,0 +1,131 @@
+"""A aplicação FastAPI: junta as rotas dos contextos e traduz erros de regra em respostas.
+
+Esta é a raiz de composição da API. As rotas moram em `adaptadores/entrada` de cada contexto;
+aqui elas ganham o prefixo `/api`, a transação por requisição e o formato único de erro.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager
+from typing import Literal, Protocol
+
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
+from pydantic import BaseModel
+
+from estudos.conhecimento.adaptadores.entrada import rest as rest_de_conhecimento
+from estudos.conhecimento.adaptadores.entrada.rest import CasosDeUsoDeConhecimento
+from estudos.plataforma.composicao import montar_aplicacao
+from estudos.plataforma.configuracao import Configuracao
+from estudos.pratica.adaptadores.entrada import rest as rest_de_pratica
+from estudos.pratica.adaptadores.entrada.rest import CasosDeUsoDePratica
+
+PREFIXO = "/api"
+
+
+class CasosDeUsoDaApi(CasosDeUsoDeConhecimento, CasosDeUsoDePratica, Protocol):
+    """Tudo o que as rotas dos dois contextos chamam."""
+
+
+Transacao = Callable[[], AbstractContextManager[CasosDeUsoDaApi]]
+
+
+class ErroOut(BaseModel):
+    """Corpo de toda resposta de erro: o nome da regra violada e o texto para o Rafael."""
+
+    erro: str
+    mensagem: str
+
+
+class SaudeOut(BaseModel):
+    status: Literal["ok"]
+
+
+def criar_app(transacao: Transacao) -> FastAPI:
+    """Monta a API sobre uma fonte de transações (o Postgres de verdade, ou fakes nos testes)."""
+    app = FastAPI(
+        title="Plataforma de Estudos",
+        version="0.0.0",
+        generate_unique_id_function=_id_da_operacao,
+        responses={
+            404: {"model": ErroOut},
+            409: {"model": ErroOut},
+            422: {"model": ErroOut},
+        },
+    )
+
+    api = APIRouter(prefix=PREFIXO)
+    api.include_router(rest_de_conhecimento.criar_router(transacao))
+    api.include_router(rest_de_pratica.criar_router(transacao))
+
+    @api.get("/saude", tags=["Plataforma"])
+    def verificar_saude() -> SaudeOut:
+        """A API está de pé. Não toca o banco."""
+        return SaudeOut(status="ok")
+
+    app.include_router(api)
+
+    erros_http: Mapping[type[Exception], int] = {
+        **rest_de_conhecimento.ERROS_HTTP,
+        **rest_de_pratica.ERROS_HTTP,
+    }
+    for classe, status in erros_http.items():
+        app.add_exception_handler(classe, _tratador_de_regra(status))
+
+    @app.exception_handler(RequestValidationError)
+    def pedido_invalido(_: Request, erro: RequestValidationError) -> JSONResponse:
+        return _resposta_de_erro(422, "pedido_invalido", _descrever(erro))
+
+    return app
+
+
+def criar_app_do_ambiente() -> FastAPI:
+    """Fábrica para o servidor: lê a configuração das variáveis `ESTUDOS_*` e liga ao banco."""
+    aplicacao = montar_aplicacao(Configuracao.do_ambiente())
+    return criar_app(aplicacao.transacao)
+
+
+def esquema_openapi_em_texto() -> str:
+    """O esquema OpenAPI no formato versionado em `docs/api/openapi.json` (ADR 0017)."""
+    esquema = criar_app(_sem_banco).openapi()
+    return json.dumps(esquema, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+
+
+def _sem_banco() -> AbstractContextManager[CasosDeUsoDaApi]:
+    raise RuntimeError("Esta aplicação foi montada só para gerar o esquema OpenAPI.")
+
+
+def _id_da_operacao(rota: APIRoute) -> str:
+    # O nome da função vira o nome da operação: o cliente TypeScript gerado fica legível.
+    return rota.name
+
+
+def _tratador_de_regra(status: int) -> Callable[[Request, Exception], JSONResponse]:
+    def tratar(_: Request, erro: Exception) -> JSONResponse:
+        return _resposta_de_erro(status, _nome_da_regra(erro), str(erro))
+
+    return tratar
+
+
+def _resposta_de_erro(status: int, erro: str, mensagem: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=status, content=ErroOut(erro=erro, mensagem=mensagem).model_dump()
+    )
+
+
+def _nome_da_regra(erro: Exception) -> str:
+    """`CardNaoEncontrado` vira `card_nao_encontrado`."""
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", type(erro).__name__).lower()
+
+
+def _descrever(erro: RequestValidationError) -> str:
+    partes: list[str] = []
+    for problema in erro.errors():
+        campo = ".".join(str(parte) for parte in problema["loc"][1:])
+        partes.append(f"{campo}: {problema['msg']}" if campo else str(problema["msg"]))
+    return "; ".join(partes)

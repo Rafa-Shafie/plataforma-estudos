@@ -74,6 +74,14 @@ class RepositorioDeCardsPostgres:
         )
         return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
 
+    def listar_por_situacao(self, *, situacao: SituacaoDoCard) -> Sequence[Card]:
+        consulta = (
+            select(CardRegistro)
+            .where(CardRegistro.situacao == situacao.value)
+            .order_by(CardRegistro.criado_em, CardRegistro.id)
+        )
+        return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
+
 
 def _para_registro(card: Card) -> CardRegistro:
     agenda = card.agenda
