@@ -1,0 +1,52 @@
+"""A API montada com fakes das portas: testa o contrato HTTP sem banco (ADR 0023)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import time
+
+from fastapi.testclient import TestClient
+
+from estudos.plataforma.api import criar_app
+from estudos.plataforma.composicao import CasosDeUso, Portas
+from estudos.pratica.dominio.parametros import ParametrosDeRevisao
+from tests.conhecimento.aplicacao.fakes import RepositorioDeConceitosEmMemoria
+from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, RelogioFixo
+from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
+from tests.pratica.aplicacao.fakes import (
+    AgendadorDeTeste,
+    RepositorioDeCardsEmMemoria,
+    RepositorioDeRevisoesEmMemoria,
+)
+
+
+class AplicacaoEmMemoria:
+    """Faz o papel de `Aplicacao`: a "transação" entrega sempre os mesmos casos de uso."""
+
+    def __init__(self, *, limite_de_novos: int = 10) -> None:
+        self.relogio = RelogioFixo(MEIO_DIA)
+        self.publicador = PublicadorEmMemoria()
+        self.casos = CasosDeUso(
+            Portas(
+                conceitos=RepositorioDeConceitosEmMemoria(),
+                cards=RepositorioDeCardsEmMemoria(),
+                revisoes=RepositorioDeRevisoesEmMemoria(),
+                publicador=self.publicador,
+                agendador=AgendadorDeTeste(),
+                relogio=self.relogio,
+                ids=GeradorDeIdsSequencial(),
+                parametros=ParametrosDeRevisao(
+                    limite_de_novos_por_dia=limite_de_novos,
+                    fuso=SAO_PAULO,
+                    virada_do_dia=time(3, 0),
+                ),
+            )
+        )
+
+    @contextmanager
+    def transacao(self) -> Iterator[CasosDeUso]:
+        yield self.casos
+
+    def cliente(self) -> TestClient:
+        return TestClient(criar_app(self.transacao))

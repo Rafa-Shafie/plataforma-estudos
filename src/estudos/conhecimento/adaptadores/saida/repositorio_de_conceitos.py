@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from estudos.conhecimento.adaptadores.saida.modelos import ConceitoRegistro
@@ -17,14 +20,14 @@ class RepositorioDeConceitosPostgres:
 
     def obter(self, conceito_id: ConceitoId) -> Conceito | None:
         registro = self._sessao.get(ConceitoRegistro, conceito_id)
-        if registro is None:
-            return None
-        return Conceito(
-            id=ConceitoId(registro.id),
-            nome=registro.nome,
-            area=registro.area,
-            situacao=SituacaoDeAprovacao(registro.situacao),
-        )
+        return None if registro is None else _para_dominio(registro)
+
+    def listar(self, *, situacao: SituacaoDeAprovacao) -> Sequence[Conceito]:
+        consulta = select(ConceitoRegistro).where(ConceitoRegistro.situacao == situacao.value)
+        conceitos = [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
+        # A ordem é feita aqui, e não no banco, para não depender da collation do Postgres:
+        # o fake e o banco precisam ordenar igual (contrato dos repositórios).
+        return sorted(conceitos, key=lambda conceito: (conceito.nome.casefold(), conceito.id))
 
     def salvar(self, conceito: Conceito) -> None:
         self._sessao.merge(
@@ -36,3 +39,12 @@ class RepositorioDeConceitosPostgres:
             )
         )
         self._sessao.flush()
+
+
+def _para_dominio(registro: ConceitoRegistro) -> Conceito:
+    return Conceito(
+        id=ConceitoId(registro.id),
+        nome=registro.nome,
+        area=registro.area,
+        situacao=SituacaoDeAprovacao(registro.situacao),
+    )

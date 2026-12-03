@@ -35,6 +35,28 @@ $env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@localhost:5432/es
 uv run alembic upgrade head
 ```
 
+### API local
+
+Com o banco de desenvolvimento no ar e migrado (acima):
+
+```
+uv run python scripts/servir.py
+```
+
+A API sobe em `http://127.0.0.1:8000` (só no próprio computador: ainda não há login, ADR 0023). A página `http://127.0.0.1:8000/docs` lista as rotas e deixa experimentar cada uma.
+
+Configuração por variáveis de ambiente (só a primeira é obrigatória):
+
+| Variável | Padrão |
+|---|---|
+| `ESTUDOS_BANCO_URL` | (obrigatória) |
+| `ESTUDOS_LIMITE_DE_NOVOS` | `10` cards novos por dia |
+| `ESTUDOS_FUSO` | `America/Sao_Paulo` |
+| `ESTUDOS_VIRADA_DO_DIA` | `03:00` |
+| `ESTUDOS_RETENCAO_DESEJADA` | `0.9` |
+
+Mudou uma rota ou um formato de resposta? Regere o esquema que o front usa (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py`.
+
 ## Arquitetura em uma frase
 
 Monólito modular com 4 contextos (Conhecimento, Prática, Avaliação, Ingestão), cada um em `dominio/`, `aplicacao/`, `adaptadores/` e `contratos/`. As dependências entre camadas e entre contextos são verificadas pelo `import-linter` (`.importlinter`), então um import proibido reprova o build.

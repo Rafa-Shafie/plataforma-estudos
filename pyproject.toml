@@ -6,14 +6,17 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "fastapi>=0.165.0",
     "fsrs>=6.3.4",
     "psycopg[binary]>=3.3.9",
     "sqlalchemy>=2.0",
     "tzdata>=2024.1",
+    "uvicorn>=0.55.0",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "hypothesis>=6.100",
     "import-linter>=2.1",
     "mypy>=1.13",

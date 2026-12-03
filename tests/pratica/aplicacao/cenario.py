@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
+from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.contratos.card import CardId
@@ -70,6 +71,9 @@ class Cenario:
             relogio=self.relogio,
             parametros=self.parametros,
         )
+
+    def listar_cards(self) -> ListarCards:
+        return ListarCards(cards=self.cards)
 
     def iniciar_sessao(self) -> IniciarSessao:
         return IniciarSessao(

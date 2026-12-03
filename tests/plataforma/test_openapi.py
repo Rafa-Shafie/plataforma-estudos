@@ -1,0 +1,50 @@
+"""O esquema OpenAPI versionado precisa acompanhar a API: o front gera os tipos dele (ADR 0017)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from estudos.plataforma.api import esquema_openapi_em_texto
+
+ARQUIVO = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.json"
+
+
+def test_o_arquivo_versionado_e_o_esquema_atual_da_api() -> None:
+    assert ARQUIVO.is_file(), "Gere o esquema: uv run python scripts/exportar_openapi.py"
+
+    versionado = ARQUIVO.read_text(encoding="utf-8")
+
+    assert versionado == esquema_openapi_em_texto(), (
+        "A API mudou e docs/api/openapi.json não. Regere: uv run python scripts/exportar_openapi.py"
+    )
+
+
+def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() -> None:
+    esquema = json.loads(esquema_openapi_em_texto())
+
+    operacoes = {
+        operacao["operationId"]
+        for caminho in esquema["paths"].values()
+        for operacao in caminho.values()
+    }
+
+    assert operacoes == {
+        "verificar_saude",
+        "iniciar_sessao",
+        "responder_card",
+        "listar_cards",
+        "aprovar_card",
+        "descartar_card",
+        "propor_cards",
+        "propor_conceito",
+        "listar_conceitos",
+        "aprovar_conceito",
+        "descartar_conceito",
+    }
+
+
+def test_as_notas_do_esquema_sao_as_quatro_da_adr_0018() -> None:
+    esquema = json.loads(esquema_openapi_em_texto())
+
+    assert esquema["components"]["schemas"]["Nota"]["enum"] == ["errei", "dificil", "bom", "facil"]

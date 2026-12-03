@@ -1,0 +1,277 @@
+"""O contrato HTTP da API da F1 (ADR 0023), com fakes no lugar do banco."""
+
+from __future__ import annotations
+
+from typing import Any
+from uuid import UUID
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.plataforma.api_em_memoria import AplicacaoEmMemoria
+
+INEXISTENTE = "00000000-0000-0000-0000-00000000ffff"
+CARDS = {
+    "cards": [
+        {"frente": "O que é um heap?", "verso": "Árvore com a propriedade de heap."},
+        {"frente": "Custo de inserir num heap?", "verso": "O(log n)."},
+    ]
+}
+
+
+@pytest.fixture
+def aplicacao() -> AplicacaoEmMemoria:
+    return AplicacaoEmMemoria()
+
+
+@pytest.fixture
+def cliente(aplicacao: AplicacaoEmMemoria) -> TestClient:
+    return aplicacao.cliente()
+
+
+def _conceito(cliente: TestClient, nome: str = "Heap", *, aprovado: bool = True) -> str:
+    resposta = cliente.post("/api/conceitos", json={"nome": nome, "area": "Árvores"})
+    assert resposta.status_code == 201
+    conceito_id: str = resposta.json()["id"]
+    if aprovado:
+        assert cliente.post(f"/api/conceitos/{conceito_id}/aprovar").status_code == 204
+    return conceito_id
+
+
+def _cards_ativos(cliente: TestClient, conceito_id: str) -> list[str]:
+    resposta = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS)
+    assert resposta.status_code == 201
+    ids: list[str] = resposta.json()["ids"]
+    for card_id in ids:
+        assert cliente.post(f"/api/cards/{card_id}/aprovar").status_code == 204
+    return ids
+
+
+def _erro(resposta: Any, status: int, regra: str) -> None:
+    assert resposta.status_code == status, resposta.text
+    corpo = resposta.json()
+    assert corpo["erro"] == regra
+    assert corpo["mensagem"]
+
+
+def test_saude(cliente: TestClient) -> None:
+    resposta = cliente.get("/api/saude")
+
+    assert resposta.status_code == 200
+    assert resposta.json() == {"status": "ok"}
+
+
+# --- o caminho feliz: do conceito proposto à revisão ---------------------------------------------
+
+
+def test_do_conceito_proposto_ate_responder_o_card(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente, aprovado=False)
+
+    propostos = cliente.get("/api/conceitos", params={"situacao": "proposto"}).json()
+    assert propostos == [
+        {"id": conceito_id, "nome": "Heap", "area": "Árvores", "situacao": "proposto"}
+    ]
+
+    cliente.post(f"/api/conceitos/{conceito_id}/aprovar")
+    ids = _cards_ativos(cliente, conceito_id)
+
+    sessao = cliente.get("/api/sessao").json()
+    assert sessao["dia_de_estudo"] == "2026-12-02"
+    assert sessao["vencidos"] == []
+    assert [card["card_id"] for card in sessao["novos"]] == ids
+    assert sessao["novos"][0] == {
+        "card_id": ids[0],
+        "conceito_id": conceito_id,
+        "frente": "O que é um heap?",
+        "verso": "Árvore com a propriedade de heap.",
+        "e_novo": True,
+    }
+
+    resposta = cliente.post(f"/api/cards/{ids[0]}/resposta", json={"nota": "bom"})
+
+    assert resposta.status_code == 200
+    assert resposta.json() == {"vence_em": "2026-12-05T12:00:00-03:00"}  # o agendador de teste
+    depois = cliente.get("/api/sessao").json()
+    assert [card["card_id"] for card in depois["novos"]] == [ids[1]]
+    assert depois["vencidos"] == []
+
+
+def test_cards_criados_pela_api_nascem_propostos_com_origem_manual(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    ids = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]
+
+    propostos = cliente.get("/api/cards", params={"situacao": "proposto"}).json()
+
+    assert [card["id"] for card in propostos] == ids
+    assert propostos[0]["origem"] == "manual"
+    assert propostos[0]["situacao"] == "proposto"
+    assert propostos[0]["conceito_id"] == conceito_id
+    assert propostos[0]["frente"] == "O que é um heap?"
+    # Ainda não entra na revisão: falta o aprovar.
+    assert cliente.get("/api/sessao").json()["novos"] == []
+
+
+def test_aprovar_card_move_da_lista_de_propostos_para_a_de_ativos(cliente: TestClient) -> None:
+    ids = _cards_ativos(cliente, _conceito(cliente))
+
+    assert cliente.get("/api/cards", params={"situacao": "proposto"}).json() == []
+    ativos = cliente.get("/api/cards", params={"situacao": "ativo"}).json()
+    assert [card["id"] for card in ativos] == ids
+
+
+def test_descartar_card_proposto(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    [card_id, _] = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]
+
+    assert cliente.post(f"/api/cards/{card_id}/descartar").status_code == 204
+
+    descartados = cliente.get("/api/cards", params={"situacao": "descartado"}).json()
+    assert [card["id"] for card in descartados] == [card_id]
+
+
+def test_descartar_conceito_proposto(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente, aprovado=False)
+
+    assert cliente.post(f"/api/conceitos/{conceito_id}/descartar").status_code == 204
+
+    descartados = cliente.get("/api/conceitos", params={"situacao": "descartado"}).json()
+    assert [conceito["id"] for conceito in descartados] == [conceito_id]
+
+
+def test_o_limite_de_novos_vale_na_sessao() -> None:
+    aplicacao = AplicacaoEmMemoria(limite_de_novos=1)
+    cliente = aplicacao.cliente()
+    ids = _cards_ativos(cliente, _conceito(cliente))
+
+    sessao = cliente.get("/api/sessao").json()
+
+    assert [card["card_id"] for card in sessao["novos"]] == ids[:1]
+
+
+def test_responder_publica_o_evento_da_revisao(
+    aplicacao: AplicacaoEmMemoria, cliente: TestClient
+) -> None:
+    [card_id, _] = _cards_ativos(cliente, _conceito(cliente))
+
+    cliente.post(f"/api/cards/{card_id}/resposta", json={"nota": "errei"})
+
+    [evento] = aplicacao.publicador.eventos
+    assert type(evento).__name__ == "RevisaoRegistrada"
+
+
+# --- erros: o corpo é sempre {"erro", "mensagem"} ------------------------------------------------
+
+
+def test_card_inexistente_e_404(cliente: TestClient) -> None:
+    for caminho in ("resposta", "aprovar", "descartar"):
+        corpo = {"nota": "bom"} if caminho == "resposta" else None
+        resposta = cliente.post(f"/api/cards/{INEXISTENTE}/{caminho}", json=corpo)
+        _erro(resposta, 404, "card_nao_encontrado")
+
+
+def test_conceito_inexistente_e_404(cliente: TestClient) -> None:
+    _erro(cliente.post(f"/api/conceitos/{INEXISTENTE}/aprovar"), 404, "conceito_nao_encontrado")
+    _erro(cliente.post(f"/api/conceitos/{INEXISTENTE}/descartar"), 404, "conceito_nao_encontrado")
+    _erro(
+        cliente.post(f"/api/conceitos/{INEXISTENTE}/cards", json=CARDS),
+        404,
+        "conceito_inexistente",
+    )
+
+
+def test_aprovar_card_com_conceito_nao_aprovado_e_409(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente, aprovado=False)
+    [card_id, _] = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]
+
+    _erro(cliente.post(f"/api/cards/{card_id}/aprovar"), 409, "conceito_nao_aprovado")
+
+
+def test_conceito_descartado_nao_aceita_cards(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente, aprovado=False)
+    cliente.post(f"/api/conceitos/{conceito_id}/descartar")
+
+    resposta = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS)
+
+    _erro(resposta, 409, "conceito_descartado")
+
+
+def test_conceito_aprovado_nao_pode_ser_descartado(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+
+    _erro(
+        cliente.post(f"/api/conceitos/{conceito_id}/descartar"),
+        409,
+        "transicao_de_conceito_invalida",
+    )
+
+
+def test_card_ativo_nao_pode_ser_aprovado_nem_descartado_de_novo(cliente: TestClient) -> None:
+    [card_id, _] = _cards_ativos(cliente, _conceito(cliente))
+
+    _erro(cliente.post(f"/api/cards/{card_id}/aprovar"), 409, "transicao_de_card_invalida")
+    _erro(cliente.post(f"/api/cards/{card_id}/descartar"), 409, "transicao_de_card_invalida")
+
+
+def test_responder_card_que_nao_esta_ativo_e_409(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    [card_id, _] = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]
+
+    resposta = cliente.post(f"/api/cards/{card_id}/resposta", json={"nota": "bom"})
+
+    _erro(resposta, 409, "card_nao_esta_ativo")
+
+
+def test_nome_de_conceito_vazio_e_422(cliente: TestClient) -> None:
+    _erro(cliente.post("/api/conceitos", json={"nome": "   "}), 422, "nome_de_conceito_invalido")
+
+
+def test_frente_de_card_vazia_e_422(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    corpo = {"cards": [{"frente": " ", "verso": "resposta"}]}
+
+    resposta = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=corpo)
+
+    _erro(resposta, 422, "conteudo_de_card_invalido")
+
+
+def test_card_invalido_no_meio_nao_deixa_os_outros_pela_metade(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    corpo = {"cards": [{"frente": "ok?", "verso": "ok"}, {"frente": "", "verso": "x"}]}
+
+    cliente.post(f"/api/conceitos/{conceito_id}/cards", json=corpo)
+
+    assert cliente.get("/api/cards", params={"situacao": "proposto"}).json() == []
+
+
+@pytest.mark.parametrize(
+    ("metodo", "caminho", "corpo"),
+    [
+        ("post", f"/api/cards/{INEXISTENTE}/resposta", {"nota": "otimo"}),  # nota que não existe
+        ("post", f"/api/cards/{INEXISTENTE}/resposta", {}),  # sem nota
+        ("post", "/api/cards/nao-e-um-uuid/aprovar", None),
+        ("post", "/api/conceitos", {"area": "Árvores"}),  # sem nome
+        ("post", f"/api/conceitos/{INEXISTENTE}/cards", {"cards": []}),  # nada para propor
+        ("get", "/api/cards", None),  # a situação é obrigatória
+        ("get", "/api/conceitos?situacao=qualquer", None),
+    ],
+)
+def test_pedido_malformado_e_422_no_formato_de_erro(
+    cliente: TestClient, metodo: str, caminho: str, corpo: dict[str, Any] | None
+) -> None:
+    resposta = cliente.request(metodo, caminho, json=corpo)
+
+    _erro(resposta, 422, "pedido_invalido")
+
+
+def test_erro_do_pedido_nao_ecoa_o_que_foi_enviado(cliente: TestClient) -> None:
+    resposta = cliente.post("/api/conceitos", json={"nome": 123456789, "area": "Árvores"})
+
+    assert resposta.status_code == 422
+    assert "123456789" not in resposta.text
+
+
+def test_os_ids_devolvidos_sao_uuids(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    ids = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]
+
+    assert all(isinstance(UUID(valor), UUID) for valor in [conceito_id, *ids])

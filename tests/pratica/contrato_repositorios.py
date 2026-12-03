@@ -30,8 +30,9 @@ def um_card(
     situacao: SituacaoDoCard = SituacaoDoCard.ATIVO,
     agenda: EstadoDeAgenda | None = None,
     frente: str | None = None,
+    criado_em: datetime | None = None,
 ) -> Card:
-    """Card de id `numero`, criado `numero` minutos depois de BASE."""
+    """Card de id `numero`, criado `numero` minutos depois de BASE (se não disser o contrário)."""
     return Card(
         id=CardId(UUID(int=numero)),
         conceito_id=ConceitoId(UUID(int=1000)),
@@ -39,7 +40,7 @@ def um_card(
         origem=OrigemDoCard.DESPEJO,
         situacao=situacao,
         agenda=agenda,
-        criado_em=BASE + timedelta(minutes=numero),
+        criado_em=criado_em or BASE + timedelta(minutes=numero),
     )
 
 
@@ -152,6 +153,40 @@ class ContratoDoRepositorioDeCards:
         vencidos = cards.listar_vencidos(agora=AGORA, fim_do_dia_de_estudo=FIM_DO_DIA)
 
         assert _ids(vencidos) == [7, 8]
+
+    def test_listar_por_situacao_traz_so_a_pedida_do_mais_antigo_ao_mais_novo(
+        self, cards: RepositorioDeCards
+    ) -> None:
+        for numero in (3, 1, 2):  # salvos fora de ordem de propósito
+            cards.salvar(um_card(numero, situacao=SituacaoDoCard.PROPOSTO))
+        cards.salvar(um_card(4))  # ativo
+        cards.salvar(um_card(5, agenda=uma_agenda(AGORA, por_dia=True)))  # ativo já respondido
+        cards.salvar(um_card(6, situacao=SituacaoDoCard.DESCARTADO))
+
+        propostos = cards.listar_por_situacao(situacao=SituacaoDoCard.PROPOSTO)
+        ativos = cards.listar_por_situacao(situacao=SituacaoDoCard.ATIVO)
+        descartados = cards.listar_por_situacao(situacao=SituacaoDoCard.DESCARTADO)
+
+        assert _ids(propostos) == [1, 2, 3]
+        assert _ids(ativos) == [4, 5]
+        assert _ids(descartados) == [6]
+
+    def test_listar_por_situacao_desempata_pelo_id(self, cards: RepositorioDeCards) -> None:
+        for numero in (8, 7):
+            cards.salvar(um_card(numero, situacao=SituacaoDoCard.PROPOSTO, criado_em=BASE))
+
+        propostos = cards.listar_por_situacao(situacao=SituacaoDoCard.PROPOSTO)
+
+        assert _ids(propostos) == [7, 8]
+
+    def test_listar_por_situacao_devolve_o_card_com_tudo(self, cards: RepositorioDeCards) -> None:
+        cards.salvar(um_card(1, situacao=SituacaoDoCard.PROPOSTO, frente="O que é um heap?"))
+
+        [card] = cards.listar_por_situacao(situacao=SituacaoDoCard.PROPOSTO)
+
+        assert card.conteudo == PerguntaResposta(frente="O que é um heap?", verso="r1")
+        assert card.origem is OrigemDoCard.DESPEJO
+        assert card.criado_em == BASE + timedelta(minutes=1)
 
 
 def uma_revisao(numero: int, dia: date, *, era_nova: bool) -> Revisao:

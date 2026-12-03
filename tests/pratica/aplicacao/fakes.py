@@ -9,7 +9,7 @@ from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprova
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card
+from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.revisao import Revisao
 
 INTERVALOS = {
@@ -81,6 +81,10 @@ class RepositorioDeCardsEmMemoria:
     def listar_novos(self, *, limite: int) -> Sequence[Card]:
         novos = [card for card in self._cards.values() if card.e_novo]
         return sorted(novos, key=lambda card: (card.criado_em, card.id))[:limite]
+
+    def listar_por_situacao(self, *, situacao: SituacaoDoCard) -> Sequence[Card]:
+        na_situacao = [card for card in self._cards.values() if card.situacao is situacao]
+        return sorted(na_situacao, key=lambda card: (card.criado_em, card.id))
 
 
 def _vence_em(card: Card) -> datetime:
