@@ -76,11 +76,17 @@ class CardParaRevisarOut(BaseModel):
 
 
 class SessaoOut(BaseModel):
-    """Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite."""
+    """Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.
+
+    `aguardando` conta os cards que ainda vencem hoje, mais tarde (os errados voltam em
+    minutos); `proximo_vencimento` diz quando o primeiro deles vence (ADR 0024).
+    """
 
     dia_de_estudo: date
     vencidos: list[CardParaRevisarOut]
     novos: list[CardParaRevisarOut]
+    aguardando: int
+    proximo_vencimento: datetime | None
 
 
 class RespostaIn(BaseModel):
@@ -136,6 +142,8 @@ def criar_router(transacao: Transacao) -> APIRouter:
             dia_de_estudo=sessao.dia_de_estudo,
             vencidos=[_para_revisar(card) for card in sessao.vencidos],
             novos=[_para_revisar(card) for card in sessao.novos],
+            aguardando=sessao.aguardando,
+            proximo_vencimento=sessao.proximo_vencimento,
         )
 
     @router.post("/cards/{card_id}/resposta")

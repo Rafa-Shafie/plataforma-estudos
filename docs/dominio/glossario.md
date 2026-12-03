@@ -34,6 +34,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Origem do card** | De onde o card veio (hoje: manual ou despejo). | PRA |
 | **Vencido** | Card cuja revisão chegou. Se a agenda é por dia, vence desde a virada do dia de estudo em que cai (como no Anki); se é por hora (passos de minutos), na hora exata. | PRA |
 | **Card novo** | Card aprovado que nunca foi respondido. O limite diário (10) vale só para ele. | PRA |
+| **Aguardando** | Card que ainda vence hoje, mais tarde: em geral um card errado, que volta em minutos (agenda por hora). Quando a fila acaba, a sessão espera por ele, como no Anki. | PRA |
 | **Agendador** | Porta que decide quando revisar de novo (FSRS por trás). | PRA |
 | **Sessão** | Período de estudo: aquecimento, revisões e novidades, dentro do orçamento. | PRA |
 | **Aquecimento** | 3 a 5 minutos de recuperação dos pré-requisitos antes de estudar um assunto. | PRA |

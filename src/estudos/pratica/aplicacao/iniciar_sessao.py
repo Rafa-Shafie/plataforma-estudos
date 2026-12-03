@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import ConceitoId
@@ -24,11 +24,17 @@ class CardParaRevisar:
 
 @dataclass(frozen=True)
 class SessaoDeRevisao:
-    """Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite."""
+    """Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.
+
+    `aguardando` conta os cards que ainda vencem hoje, mais tarde (em geral os errados, que
+    voltam em minutos); `proximo_vencimento` diz quando o primeiro deles vence.
+    """
 
     dia_de_estudo: date
     vencidos: tuple[CardParaRevisar, ...]
     novos: tuple[CardParaRevisar, ...]
+    aguardando: int = 0
+    proximo_vencimento: datetime | None = None
 
     @property
     def cards(self) -> tuple[CardParaRevisar, ...]:
@@ -53,19 +59,22 @@ class IniciarSessao:
         """Vencidos nunca são cortados; o limite diário vale só para cards novos (ADR 0018)."""
         agora = self._relogio.agora()
         dia = self._parametros.dia_de_estudo(agora)
+        fim_do_dia = self._parametros.fim_do_dia_de_estudo(agora)
 
-        vencidos = self._cards.listar_vencidos(
-            agora=agora,
-            fim_do_dia_de_estudo=self._parametros.fim_do_dia_de_estudo(agora),
-        )
+        vencidos = self._cards.listar_vencidos(agora=agora, fim_do_dia_de_estudo=fim_do_dia)
         ja_iniciados_hoje = self._revisoes.contar_novas_no_dia(dia)
         restante = max(0, self._parametros.limite_de_novos_por_dia - ja_iniciados_hoje)
         novos = self._cards.listar_novos(limite=restante) if restante > 0 else ()
+        aguardando = self._cards.vencimentos_aguardando(
+            agora=agora, fim_do_dia_de_estudo=fim_do_dia
+        )
 
         return SessaoDeRevisao(
             dia_de_estudo=dia,
             vencidos=tuple(_para_revisar(card, e_novo=False) for card in vencidos),
             novos=tuple(_para_revisar(card, e_novo=True) for card in novos),
+            aguardando=len(aguardando),
+            proximo_vencimento=aguardando[0] if aguardando else None,
         )
 
 

@@ -78,6 +78,15 @@ class RepositorioDeCardsEmMemoria:
         ]
         return sorted(vencidos, key=lambda card: (_vence_em(card), card.id))
 
+    def vencimentos_aguardando(
+        self, *, agora: datetime, fim_do_dia_de_estudo: datetime
+    ) -> Sequence[datetime]:
+        return sorted(
+            _vence_em(card)
+            for card in self._cards.values()
+            if card.esta_aguardando(agora=agora, fim_do_dia_de_estudo=fim_do_dia_de_estudo)
+        )
+
     def listar_novos(self, *, limite: int) -> Sequence[Card]:
         novos = [card for card in self._cards.values() if card.e_novo]
         return sorted(novos, key=lambda card: (card.criado_em, card.id))[:limite]

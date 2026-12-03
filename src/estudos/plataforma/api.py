@@ -10,12 +10,14 @@ import json
 import re
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
+from pathlib import Path
 from typing import Literal, Protocol
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from estudos.conhecimento.adaptadores.entrada import rest as rest_de_conhecimento
@@ -46,8 +48,12 @@ class SaudeOut(BaseModel):
     status: Literal["ok"]
 
 
-def criar_app(transacao: Transacao) -> FastAPI:
-    """Monta a API sobre uma fonte de transações (o Postgres de verdade, ou fakes nos testes)."""
+def criar_app(transacao: Transacao, *, pasta_do_front: Path | None = None) -> FastAPI:
+    """Monta a API sobre uma fonte de transações (o Postgres de verdade, ou fakes nos testes).
+
+    Com `pasta_do_front` (o `web/dist` compilado), a própria API entrega a PWA na raiz, para
+    continuar com um processo só em produção (ADR 0017 e ADR 0024).
+    """
     app = FastAPI(
         title="Plataforma de Estudos",
         version="0.0.0",
@@ -81,13 +87,18 @@ def criar_app(transacao: Transacao) -> FastAPI:
     def pedido_invalido(_: Request, erro: RequestValidationError) -> JSONResponse:
         return _resposta_de_erro(422, "pedido_invalido", _descrever(erro))
 
+    # Por último: as rotas de /api já foram registradas e têm prioridade sobre os arquivos.
+    if pasta_do_front is not None and (pasta_do_front / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=pasta_do_front, html=True), name="pwa")
+
     return app
 
 
 def criar_app_do_ambiente() -> FastAPI:
     """Fábrica para o servidor: lê a configuração das variáveis `ESTUDOS_*` e liga ao banco."""
-    aplicacao = montar_aplicacao(Configuracao.do_ambiente())
-    return criar_app(aplicacao.transacao)
+    configuracao = Configuracao.do_ambiente()
+    aplicacao = montar_aplicacao(configuracao)
+    return criar_app(aplicacao.transacao, pasta_do_front=configuracao.pasta_do_front)
 
 
 def esquema_openapi_em_texto() -> str:

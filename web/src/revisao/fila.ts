@@ -1,0 +1,89 @@
+// A fila da sessão, como um reducer puro: fácil de testar sem tela e sem servidor.
+// A regra (o que vence hoje, o limite de novos, a agenda) é do servidor; aqui só a ordem
+// da tela (ADR 0024).
+import type { CardParaRevisar, Sessao } from "../api/cliente";
+
+export type Estado =
+  | { fase: "carregando"; feitos: number }
+  | {
+      fase: "revisando";
+      fila: readonly CardParaRevisar[];
+      revelado: boolean;
+      enviando: boolean;
+      erro: string | null;
+      feitos: number;
+    }
+  | { fase: "aguardando"; quantos: number; proximo: Date; feitos: number }
+  | { fase: "fim"; feitos: number }
+  | { fase: "falha"; mensagem: string; feitos: number };
+
+export type Acao =
+  | { tipo: "sessao-carregada"; sessao: Sessao }
+  | { tipo: "falhou-ao-carregar"; mensagem: string }
+  | { tipo: "revelar" }
+  | { tipo: "enviando" }
+  | { tipo: "respondido" }
+  | { tipo: "falhou-ao-responder"; mensagem: string }
+  | { tipo: "recarregar" };
+
+export const estadoInicial: Estado = { fase: "carregando", feitos: 0 };
+
+export function reduzir(estado: Estado, acao: Acao): Estado {
+  const { feitos } = estado;
+  switch (acao.tipo) {
+    case "sessao-carregada": {
+      const { vencidos, novos, aguardando, proximo_vencimento } = acao.sessao;
+      const fila = [...vencidos, ...novos];
+      if (fila.length > 0) {
+        return { fase: "revisando", fila, revelado: false, enviando: false, erro: null, feitos };
+      }
+      if (aguardando > 0 && proximo_vencimento !== null) {
+        return {
+          fase: "aguardando",
+          quantos: aguardando,
+          proximo: new Date(proximo_vencimento),
+          feitos,
+        };
+      }
+      return { fase: "fim", feitos };
+    }
+    case "falhou-ao-carregar":
+      return { fase: "falha", mensagem: acao.mensagem, feitos };
+    case "revelar":
+      if (estado.fase !== "revisando" || estado.revelado) return estado;
+      return { ...estado, revelado: true };
+    case "enviando":
+      if (estado.fase !== "revisando" || !estado.revelado || estado.enviando) return estado;
+      return { ...estado, enviando: true, erro: null };
+    case "respondido": {
+      if (estado.fase !== "revisando" || !estado.enviando) return estado;
+      const fila = estado.fila.slice(1);
+      // Fila vazia: pergunta de novo ao servidor, que sabe se algum errado já voltou.
+      if (fila.length === 0) return { fase: "carregando", feitos: feitos + 1 };
+      return { ...estado, fila, revelado: false, enviando: false, erro: null, feitos: feitos + 1 };
+    }
+    case "falhou-ao-responder":
+      if (estado.fase !== "revisando") return estado;
+      return { ...estado, enviando: false, erro: acao.mensagem };
+    case "recarregar":
+      if (estado.fase === "revisando" || estado.fase === "carregando") return estado;
+      return { fase: "carregando", feitos };
+  }
+}
+
+const HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** "Falta 1 card, que volta às 12:10 (daqui a 6 min)." */
+export function descreverEspera(quantos: number, proximo: Date, agora: Date): string {
+  const minutos = Math.max(1, Math.ceil((proximo.getTime() - agora.getTime()) / 60_000));
+  const daqui = minutos < 60 ? `${String(minutos)} min` : formatarHoras(minutos);
+  const quando = `às ${HORA.format(proximo)} (daqui a ${daqui})`;
+  if (quantos === 1) return `Falta 1 card, que volta ${quando}.`;
+  return `Faltam ${String(quantos)} cards. O próximo volta ${quando}.`;
+}
+
+function formatarHoras(minutos: number): string {
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto === 0 ? `${String(horas)} h` : `${String(horas)} h ${String(resto)} min`;
+}

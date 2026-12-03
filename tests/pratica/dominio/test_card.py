@@ -272,3 +272,41 @@ def test_vencimento_exige_instantes_com_fuso() -> None:
 
     with pytest.raises(InstanteSemFuso):
         card.esta_vencido(agora=datetime(2026, 12, 3, 12, 0), fim_do_dia_de_estudo=AGORA)
+
+
+def _aguardando(card: Card, *, agora: datetime, fim_do_dia: datetime) -> bool:
+    return card.esta_aguardando(agora=agora, fim_do_dia_de_estudo=fim_do_dia)
+
+
+def test_card_errado_aguarda_ate_vencer_mais_tarde_no_mesmo_dia() -> None:
+    """O card por hora que vence daqui a pouco, ainda hoje, aguarda (ADR 0024)."""
+    card = _card_respondido(por_dia=False)  # vence em 3 dez, 12:00 UTC
+    vence_em = AGORA + timedelta(days=1)
+    fim_do_dia = vence_em + timedelta(hours=6)
+
+    assert _aguardando(card, agora=vence_em - timedelta(minutes=10), fim_do_dia=fim_do_dia)
+    assert not _aguardando(card, agora=vence_em, fim_do_dia=fim_do_dia)  # já venceu
+    assert _vencido(card, agora=vence_em, fim_do_dia=fim_do_dia)
+
+
+def test_card_que_so_vence_amanha_nao_aguarda() -> None:
+    card = _card_respondido(por_dia=False)
+    vence_em = AGORA + timedelta(days=1)
+
+    assert not _aguardando(card, agora=vence_em - timedelta(hours=1), fim_do_dia=vence_em)
+
+
+def test_agenda_por_dia_nunca_aguarda() -> None:
+    card = _card_respondido(por_dia=True)
+    vence_em = AGORA + timedelta(days=1)
+
+    assert not _aguardando(
+        card, agora=vence_em - timedelta(hours=1), fim_do_dia=vence_em + timedelta(hours=6)
+    )
+
+
+def test_card_novo_ou_proposto_nao_aguarda() -> None:
+    fim_do_dia = AGORA + timedelta(hours=6)
+
+    assert not _aguardando(_card_ativo(), agora=AGORA, fim_do_dia=fim_do_dia)
+    assert not _aguardando(_card_proposto(), agora=AGORA, fim_do_dia=fim_do_dia)

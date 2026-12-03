@@ -1,0 +1,213 @@
+:root {
+  color-scheme: light dark;
+  --fundo: #f6f7f9;
+  --superficie: #ffffff;
+  --texto: #1b1f24;
+  --texto-suave: #5b6470;
+  --borda: #d9dee4;
+  --destaque: #0a6a85;
+  --destaque-texto: #ffffff;
+  --errei: #b42318;
+  --dificil: #9a5b00;
+  --bom: #1f7a3a;
+  --facil: #1d5fbf;
+  --raio: 14px;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #121417;
+    --superficie: #1c1f24;
+    --texto: #e8eaed;
+    --texto-suave: #a0a8b3;
+    --borda: #343a42;
+    --destaque: #4fb3d1;
+    --destaque-texto: #0b1a20;
+    --errei: #f97066;
+    --dificil: #f5b54a;
+    --bom: #5fd38a;
+    --facil: #7cb4ff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+}
+
+.revisao {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.topo h1 {
+  margin: 0.5rem 0 1rem;
+  font-size: 1.25rem;
+}
+
+.placar {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.card,
+.aviso {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 1.5rem;
+}
+
+.card {
+  position: relative;
+}
+
+.selo {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.frente,
+.verso {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 1.2rem;
+}
+
+.frente {
+  font-weight: 600;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--borda);
+  margin: 1.25rem 0;
+}
+
+.erro {
+  margin: 1rem 0 0;
+  color: var(--errei);
+  font-weight: 600;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 0.75rem 1rem;
+  min-height: 3rem;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+.revelar,
+.aviso button {
+  margin-top: 1.5rem;
+  width: 100%;
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  font-weight: 600;
+}
+
+.aviso button.secundario {
+  background: transparent;
+  color: var(--destaque);
+  border-color: var(--destaque);
+}
+
+.notas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.nota {
+  background: var(--superficie);
+  color: var(--cor-da-nota);
+  border-color: var(--cor-da-nota);
+  font-weight: 600;
+}
+
+.nota-errei {
+  --cor-da-nota: var(--errei);
+}
+
+.nota-dificil {
+  --cor-da-nota: var(--dificil);
+}
+
+.nota-bom {
+  --cor-da-nota: var(--bom);
+}
+
+.nota-facil {
+  --cor-da-nota: var(--facil);
+}
+
+kbd {
+  display: block;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.aviso h2 {
+  margin-top: 0;
+}
+
+.dica {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 30rem) {
+  .notas {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  kbd {
+    display: none;
+  }
+}

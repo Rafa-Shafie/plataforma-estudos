@@ -30,6 +30,7 @@ PWA (REST) e MCP são duas portas de entrada para os **mesmos** casos de uso.
 - Antes de concluir qualquer tarefa: `uv run python scripts/ci.py` (ruff check, ruff format --check, mypy --strict, import-linter, pytest). Para na primeira falha.
 - Domínio e aplicação: testes **sem banco e sem mock de infraestrutura**; use fakes escritos à mão das portas. Propriedades do agendador com Hypothesis.
 - Adaptadores: banco real via Testcontainers, marcados `pytest.mark.integracao`. Rodam com `uv run python scripts/ci.py --integracao` (precisa do Docker; o CI do GitHub sempre roda). Antes de dizer "pronto" numa mudança de banco, rode com `--integracao`.
+- Front (`web/`): `npm run verificar` (ESLint, tsc, Prettier, Vitest e build); o GitHub roda num job próprio. Mudou a API: `uv run python scripts/exportar_openapi.py` e `npm run gerar:tipos` (testes acusam se esquecer).
 - Todo repositório novo entra no teste de contrato (`tests/<contexto>/contrato_repositorios.py`), rodando contra o fake e contra o Postgres.
 - Mudou uma tabela: escreva a migração em `migracoes/versions/`. O teste de integração acusa se o banco migrado divergir dos modelos.
 - Tempo e acaso entram por porta (`Relogio`); testes injetam relógio fixo.
