@@ -45,7 +45,7 @@ Com o banco de desenvolvimento no ar e migrado (acima):
 uv run python scripts/servir.py
 ```
 
-A API sobe em `http://127.0.0.1:8000` (só no próprio computador: ainda não há login, ADR 0023). A página `http://127.0.0.1:8000/docs` lista as rotas e deixa experimentar cada uma.
+A API escuta só no próprio computador (ainda não há login, ADR 0023). Abra **`http://127.0.0.1:8000/docs`**: a página lista as rotas e deixa experimentar cada uma (botão *Try it out*, depois *Execute*). O endereço sem `/docs` responde "Not Found" de propósito: a raiz fica para a PWA, na fatia 5.
 
 Configuração por variáveis de ambiente (só a primeira é obrigatória):
 
