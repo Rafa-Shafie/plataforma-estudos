@@ -45,7 +45,7 @@ Com o banco de desenvolvimento no ar e migrado (acima):
 uv run python scripts/servir.py
 ```
 
-A API escuta só no próprio computador (ainda não há login, ADR 0023). Abra **`http://127.0.0.1:8000/docs`**: a página lista as rotas e deixa experimentar cada uma (botão *Try it out*, depois *Execute*). O endereço sem `/docs` responde "Not Found" de propósito: a raiz fica para a PWA, na fatia 5.
+A API escuta só no próprio computador (ainda não há login, ADR 0023). Abra **`http://127.0.0.1:8000/docs`**: a página lista as rotas e deixa experimentar cada uma (botão *Try it out*, depois *Execute*). A raiz (`http://127.0.0.1:8000/`) mostra a PWA, se ela já tiver sido compilada (abaixo); sem isso, responde "Not Found".
 
 Configuração por variáveis de ambiente (só a primeira é obrigatória):
 
@@ -56,8 +56,19 @@ Configuração por variáveis de ambiente (só a primeira é obrigatória):
 | `ESTUDOS_FUSO` | `America/Sao_Paulo` |
 | `ESTUDOS_VIRADA_DO_DIA` | `03:00` |
 | `ESTUDOS_RETENCAO_DESEJADA` | `0.9` |
+| `ESTUDOS_PASTA_DO_FRONT` | `web/dist` (a PWA compilada) |
 
-Mudou uma rota ou um formato de resposta? Regere o esquema que o front usa (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py`.
+Mudou uma rota ou um formato de resposta? Regere o esquema e os tipos do front (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py` e, em `web/`, `npm run gerar:tipos`.
+
+### PWA (revisão do dia)
+
+Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
+
+- **Usar:** em `web/`, `npm run build`; depois suba a API (acima) e abra **`http://127.0.0.1:8000/`**. Barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil).
+- **Desenvolver:** com a API no ar, em `web/`, `npm run dev` e abra `http://127.0.0.1:5173/` (o Vite repassa `/api` para a API).
+- **Travas do front:** `npm run verificar` (ESLint, tsc, Prettier, Vitest e build). O GitHub roda o mesmo num job próprio.
+
+No iPhone, só depois da fatia 7 (HTTPS e endereço público, ADR 0024).
 
 ## Arquitetura em uma frase
 

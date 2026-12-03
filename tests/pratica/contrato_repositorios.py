@@ -154,6 +154,36 @@ class ContratoDoRepositorioDeCards:
 
         assert _ids(vencidos) == [7, 8]
 
+    def test_aguardando_sao_os_por_hora_que_vencem_depois_de_agora_e_ainda_hoje(
+        self, cards: RepositorioDeCards
+    ) -> None:
+        daqui_a_10_min = AGORA + timedelta(minutes=10)
+        daqui_a_1_min = AGORA + timedelta(minutes=1)
+        cards.salvar(um_card(1, agenda=uma_agenda(daqui_a_10_min, por_dia=False)))
+        cards.salvar(um_card(2, agenda=uma_agenda(daqui_a_1_min, por_dia=False)))
+        cards.salvar(um_card(3, agenda=uma_agenda(AGORA, por_dia=False)))  # já venceu
+        cards.salvar(um_card(4, agenda=uma_agenda(FIM_DO_DIA, por_dia=False)))  # é amanhã
+        cards.salvar(um_card(5, agenda=uma_agenda(daqui_a_10_min, por_dia=True)))  # por dia
+        cards.salvar(
+            um_card(
+                6,
+                situacao=SituacaoDoCard.DESCARTADO,
+                agenda=uma_agenda(daqui_a_10_min, por_dia=False),
+            )
+        )
+        cards.salvar(um_card(7))  # novo
+
+        aguardando = cards.vencimentos_aguardando(agora=AGORA, fim_do_dia_de_estudo=FIM_DO_DIA)
+
+        assert list(aguardando) == [daqui_a_1_min, daqui_a_10_min]
+
+    def test_sem_cards_aguardando_devolve_vazio(self, cards: RepositorioDeCards) -> None:
+        cards.salvar(um_card(1))
+
+        aguardando = cards.vencimentos_aguardando(agora=AGORA, fim_do_dia_de_estudo=FIM_DO_DIA)
+
+        assert list(aguardando) == []
+
     def test_listar_por_situacao_traz_so_a_pedida_do_mais_antigo_ao_mais_novo(
         self, cards: RepositorioDeCards
     ) -> None:

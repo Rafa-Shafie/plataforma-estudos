@@ -285,8 +285,12 @@
         "type": "object"
       },
       "SessaoOut": {
-        "description": "Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.",
+        "description": "Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.\n\n`aguardando` conta os cards que ainda vencem hoje, mais tarde (os errados voltam em\nminutos); `proximo_vencimento` diz quando o primeiro deles vence (ADR 0024).",
         "properties": {
+          "aguardando": {
+            "title": "Aguardando",
+            "type": "integer"
+          },
           "dia_de_estudo": {
             "format": "date",
             "title": "Dia De Estudo",
@@ -299,6 +303,18 @@
             "title": "Novos",
             "type": "array"
           },
+          "proximo_vencimento": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Vencimento"
+          },
           "vencidos": {
             "items": {
               "$ref": "#/components/schemas/CardParaRevisarOut"
@@ -310,7 +326,9 @@
         "required": [
           "dia_de_estudo",
           "vencidos",
-          "novos"
+          "novos",
+          "aguardando",
+          "proximo_vencimento"
         ],
         "title": "SessaoOut",
         "type": "object"

@@ -94,6 +94,49 @@ def test_card_de_minutos_so_aparece_na_hora_exata() -> None:
     assert [card.card_id for card in cenario.iniciar_sessao().executar().vencidos] == [card_id]
 
 
+def test_card_errado_fica_aguardando_e_a_sessao_diz_quando_volta() -> None:
+    """Como no Anki (ADR 0024): o card errado volta na mesma sessão, minutos depois."""
+    cenario = Cenario()  # 2 dez, 12:00
+    conceito_id = cenario.conceito()
+    errado = cenario.card_ativo(conceito_id, frente="errado")
+    tambem_errado = cenario.card_ativo(conceito_id, frente="também errado")
+    cenario.responder_card().executar(card_id=errado, nota=Nota.ERREI)  # volta 12:10
+    cenario.relogio.avancar(timedelta(minutes=3))
+    cenario.responder_card().executar(card_id=tambem_errado, nota=Nota.ERREI)  # volta 12:13
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert sessao.cards == ()
+    assert sessao.aguardando == 2
+    assert sessao.proximo_vencimento == datetime(2026, 12, 2, 12, 10, tzinfo=SAO_PAULO)
+
+    cenario.relogio.avancar(timedelta(minutes=7))  # 12:10
+    depois = cenario.iniciar_sessao().executar()
+    assert [card.card_id for card in depois.vencidos] == [errado]
+    assert depois.aguardando == 1
+
+
+def test_card_de_dias_nao_conta_como_aguardando() -> None:
+    cenario = Cenario()
+    card_id = cenario.card_ativo(cenario.conceito())
+    cenario.responder_card().executar(card_id=card_id, nota=Nota.BOM)  # volta em 3 dias
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert sessao.aguardando == 0
+    assert sessao.proximo_vencimento is None
+
+
+def test_card_errado_perto_da_virada_fica_para_o_dia_seguinte() -> None:
+    cenario = Cenario(inicio=datetime(2026, 12, 3, 2, 55, tzinfo=SAO_PAULO))  # vira às 03:00
+    card_id = cenario.card_ativo(cenario.conceito())
+    cenario.responder_card().executar(card_id=card_id, nota=Nota.ERREI)  # volta 03:05
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert sessao.aguardando == 0  # 03:05 já é o dia de estudo seguinte
+
+
 def test_vencidos_vem_antes_dos_novos_e_do_mais_antigo_ao_mais_novo() -> None:
     cenario = Cenario()
     conceito_id = cenario.conceito()

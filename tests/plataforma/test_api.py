@@ -96,6 +96,28 @@ def test_do_conceito_proposto_ate_responder_o_card(cliente: TestClient) -> None:
     assert depois["vencidos"] == []
 
 
+def test_card_errado_aparece_como_aguardando_com_a_hora_em_que_volta(
+    cliente: TestClient,
+) -> None:
+    [card_id, outro] = _cards_ativos(cliente, _conceito(cliente))
+    cliente.post(f"/api/cards/{card_id}/resposta", json={"nota": "errei"})  # volta em 10 min
+    cliente.post(f"/api/cards/{outro}/resposta", json={"nota": "bom"})  # volta em 3 dias
+
+    sessao = cliente.get("/api/sessao").json()
+
+    assert sessao["vencidos"] == []
+    assert sessao["novos"] == []
+    assert sessao["aguardando"] == 1
+    assert sessao["proximo_vencimento"] == "2026-12-02T12:10:00-03:00"
+
+
+def test_sem_cards_aguardando_o_proximo_vencimento_e_nulo(cliente: TestClient) -> None:
+    sessao = cliente.get("/api/sessao").json()
+
+    assert sessao["aguardando"] == 0
+    assert sessao["proximo_vencimento"] is None
+
+
 def test_cards_criados_pela_api_nascem_propostos_com_origem_manual(cliente: TestClient) -> None:
     conceito_id = _conceito(cliente)
     ids = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]

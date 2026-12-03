@@ -38,6 +38,16 @@ class RepositorioDeCards(Protocol):
         """
         ...
 
+    def vencimentos_aguardando(
+        self, *, agora: datetime, fim_do_dia_de_estudo: datetime
+    ) -> Sequence[datetime]:
+        """Quando vence cada card que ainda vence hoje, mais tarde, do mais cedo ao mais tarde.
+
+        São os cards ativos com agenda por hora que vencem depois de agora e antes do fim do
+        dia de estudo (`Card.esta_aguardando`).
+        """
+        ...
+
     def listar_novos(self, *, limite: int) -> Sequence[Card]:
         """Até `limite` cards ativos nunca respondidos, do mais antigo (por criação)."""
         ...

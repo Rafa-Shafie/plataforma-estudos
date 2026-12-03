@@ -62,6 +62,21 @@ class RepositorioDeCardsPostgres:
         )
         return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
 
+    def vencimentos_aguardando(
+        self, *, agora: datetime, fim_do_dia_de_estudo: datetime
+    ) -> Sequence[datetime]:
+        consulta = (
+            select(CardRegistro.agenda_vence_em)
+            .where(
+                CardRegistro.situacao == SituacaoDoCard.ATIVO.value,
+                CardRegistro.agenda_por_dia.is_(False),
+                CardRegistro.agenda_vence_em > agora,
+                CardRegistro.agenda_vence_em < fim_do_dia_de_estudo,
+            )
+            .order_by(CardRegistro.agenda_vence_em)
+        )
+        return [vence_em for vence_em in self._sessao.scalars(consulta) if vence_em is not None]
+
     def listar_novos(self, *, limite: int) -> Sequence[Card]:
         consulta = (
             select(CardRegistro)

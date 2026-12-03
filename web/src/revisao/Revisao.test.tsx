@@ -1,0 +1,252 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ErroDaApi,
+  type ApiDeRevisao,
+  type CardParaRevisar,
+  type Nota,
+  type Resposta,
+  type Sessao,
+} from "../api/cliente";
+import { Revisao } from "./Revisao";
+
+function umCard(frente: string, eNovo = false): CardParaRevisar {
+  return {
+    card_id: `id-${frente}`,
+    conceito_id: "conceito",
+    frente,
+    verso: `verso de ${frente}`,
+    e_novo: eNovo,
+  };
+}
+
+function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
+  return {
+    dia_de_estudo: "2026-12-02",
+    vencidos: [],
+    novos: [],
+    aguardando: 0,
+    proximo_vencimento: null,
+    ...parcial,
+  };
+}
+
+/** Fake da API: devolve as sessões preparadas, em ordem, e anota as respostas. */
+class ApiFalsa implements ApiDeRevisao {
+  readonly respostas: { cardId: string; nota: Nota }[] = [];
+  buscas = 0;
+  private readonly sessoes: (Sessao | ErroDaApi)[];
+  falhasAoResponder: string[] = [];
+
+  constructor(...sessoes: (Sessao | ErroDaApi)[]) {
+    this.sessoes = sessoes;
+  }
+
+  buscarSessao(): Promise<Sessao> {
+    this.buscas += 1;
+    const proxima = this.sessoes.length > 1 ? this.sessoes.shift() : this.sessoes[0];
+    if (proxima === undefined) return Promise.reject(new ErroDaApi("nenhuma sessão preparada"));
+    if (proxima instanceof ErroDaApi) return Promise.reject(proxima);
+    return Promise.resolve(proxima);
+  }
+
+  responder(cardId: string, nota: Nota): Promise<Resposta> {
+    const falha = this.falhasAoResponder.shift();
+    if (falha !== undefined) return Promise.reject(new ErroDaApi(falha));
+    this.respostas.push({ cardId, nota });
+    return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+  }
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("Revisao", () => {
+  it("mostra a frente, revela o verso e grava a nota antes de passar ao próximo", async () => {
+    const api = new ApiFalsa(
+      umaSessao({ vencidos: [umCard("O que é um heap?"), umCard("B-tree")] }),
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+
+    expect(await screen.findByText("O que é um heap?")).toBeInTheDocument();
+    expect(screen.queryByText("verso de O que é um heap?")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /bom/i })).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    expect(screen.getByText("verso de O que é um heap?")).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+
+    expect(await screen.findByText("B-tree")).toBeInTheDocument();
+    expect(api.respostas).toEqual([{ cardId: "id-O que é um heap?", nota: "bom" }]);
+    expect(screen.getByText("1 feito · 1 na fila")).toBeInTheDocument();
+  });
+
+  it("funciona pelo teclado: espaço revela e 1 a 4 dão a nota", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b"), umCard("c")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.keyboard("3"); // antes de revelar, nota não vale
+    expect(api.respostas).toEqual([]);
+
+    await usuario.keyboard(" ");
+    await usuario.keyboard("1");
+    await screen.findByText("b");
+    await usuario.keyboard("{Enter}");
+    await usuario.keyboard("4");
+    await screen.findByText("c");
+
+    expect(api.respostas).toEqual([
+      { cardId: "id-a", nota: "errei" },
+      { cardId: "id-b", nota: "facil" },
+    ]);
+  });
+
+  it("marca os cards novos", async () => {
+    render(<Revisao api={new ApiFalsa(umaSessao({ novos: [umCard("novo card", true)] }))} />);
+
+    expect(await screen.findByText("novo")).toBeInTheDocument();
+  });
+
+  it("quando a fila acaba e nada mais vence hoje, encerra o dia", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("único")] }), umaSessao());
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("único");
+
+    await usuario.keyboard(" ");
+    await usuario.keyboard("3");
+
+    expect(await screen.findByRole("heading", { name: "Terminou por hoje" })).toBeInTheDocument();
+    expect(screen.getByText("Você revisou 1 card nesta sessão.")).toBeInTheDocument();
+    expect(api.buscas).toBe(2);
+  });
+
+  it("sem nada para revisar, diz isso", async () => {
+    render(<Revisao api={new ApiFalsa(umaSessao())} />);
+
+    expect(await screen.findByText("Nenhum card para revisar agora.")).toBeInTheDocument();
+  });
+
+  it("o card errado volta na mesma sessão: espera e busca de novo na hora", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-12-02T15:04:00Z")); // 12:04 em São Paulo
+    const api = new ApiFalsa(
+      umaSessao({ aguardando: 1, proximo_vencimento: "2026-12-02T12:10:00-03:00" }),
+      umaSessao({ vencidos: [umCard("voltou")] }),
+    );
+    render(<Revisao api={api} />);
+
+    expect(
+      await screen.findByText("Falta 1 card, que volta às 12:10 (daqui a 6 min)."),
+    ).toBeInTheDocument();
+    expect(api.buscas).toBe(1);
+
+    await act(() => vi.advanceTimersByTimeAsync(6 * 60_000 + 1_000));
+
+    expect(await screen.findByText("voltou")).toBeInTheDocument();
+    expect(api.buscas).toBe(2);
+  });
+
+  it("enquanto espera, dá para verificar na hora", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-12-02T15:04:00Z"));
+    const api = new ApiFalsa(
+      umaSessao({ aguardando: 2, proximo_vencimento: "2026-12-02T12:10:00-03:00" }),
+      umaSessao({ vencidos: [umCard("voltou")] }),
+    );
+    const usuario = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+    render(<Revisao api={api} />);
+
+    expect(await screen.findByText(/Faltam 2 cards/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Verificar agora" }));
+
+    expect(await screen.findByText("voltou")).toBeInTheDocument();
+    expect(api.buscas).toBe(2);
+  });
+
+  it("a contagem regressiva anda sozinha", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-12-02T15:04:00Z"));
+    const api = new ApiFalsa(
+      umaSessao({ aguardando: 1, proximo_vencimento: "2026-12-02T12:10:00-03:00" }),
+    );
+    render(<Revisao api={api} />);
+    expect(await screen.findByText(/daqui a 6 min/)).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(3 * 60_000));
+
+    expect(screen.getByText(/daqui a 3 min/)).toBeInTheDocument();
+    expect(api.buscas).toBe(1);
+  });
+
+  it("mesmo com o próximo card longe, pergunta de novo dentro de uma hora", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-12-02T15:04:00Z"));
+    const api = new ApiFalsa(
+      umaSessao({ aguardando: 1, proximo_vencimento: "2026-12-02T23:00:00-03:00" }),
+      umaSessao(),
+    );
+    render(<Revisao api={api} />);
+    await screen.findByText(/Falta 1 card/);
+
+    await act(() => vi.advanceTimersByTimeAsync(60 * 60_000));
+
+    expect(await screen.findByRole("heading", { name: "Terminou por hoje" })).toBeInTheDocument();
+    expect(api.buscas).toBe(2);
+  });
+
+  it("se gravar a nota falhar, avisa e o card continua na tela", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
+    api.falhasAoResponder.push("Card não encontrado.");
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.keyboard(" ");
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Card não encontrado.");
+    expect(screen.getByText("a")).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+
+    expect(await screen.findByText("b")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(api.respostas).toEqual([{ cardId: "id-a", nota: "bom" }]);
+  });
+
+  it("uma nota repetida antes da primeira ser gravada não conta duas vezes", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyDown(window, { key: "3" });
+    fireEvent.keyDown(window, { key: "3" }); // antes de o servidor responder à primeira
+
+    expect(await screen.findByText("b")).toBeInTheDocument();
+    expect(api.respostas).toEqual([{ cardId: "id-a", nota: "bom" }]);
+  });
+
+  it("se a sessão não carregar, avisa e deixa tentar de novo", async () => {
+    const api = new ApiFalsa(
+      new ErroDaApi("Não consegui falar com o servidor. Ele está ligado?"),
+      umaSessao({ vencidos: [umCard("a")] }),
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ele está ligado?");
+
+    await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(await screen.findByText("a")).toBeInTheDocument();
+  });
+});

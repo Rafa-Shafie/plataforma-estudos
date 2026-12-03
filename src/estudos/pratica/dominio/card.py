@@ -128,6 +128,20 @@ class Card(RaizDeAgregado):
             return self._agenda.vence_em < fim_do_dia_de_estudo
         return self._agenda.vence_em <= agora
 
+    def esta_aguardando(self, *, agora: datetime, fim_do_dia_de_estudo: datetime) -> bool:
+        """Ainda vence hoje, mais tarde: agenda por hora entre agora e o fim do dia de estudo.
+
+        É o card errado que volta em minutos. Agenda por dia nunca aguarda: se cai antes do
+        fim do dia de estudo, já está vencida (ADR 0020).
+        """
+        exigir_fuso(agora)
+        exigir_fuso(fim_do_dia_de_estudo)
+        if self._situacao is not SituacaoDoCard.ATIVO or self._agenda is None:
+            return False
+        if self._agenda.por_dia:
+            return False
+        return agora < self._agenda.vence_em < fim_do_dia_de_estudo
+
     def aprovar(self) -> None:
         self._exigir_proposto("aprovado")
         self._situacao = SituacaoDoCard.ATIVO

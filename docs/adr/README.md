@@ -31,3 +31,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0021](0021-agendador-fsrs.md) | Agendador FSRS: configuração e dados guardados | Aceita |
 | [0022](0022-persistencia-no-postgres.md) | Persistência no Postgres | Aceita |
 | [0023](0023-api-rest.md) | API REST (FastAPI) | Aceita |
+| [0024](0024-pwa-revisao-e-aprovacao.md) | PWA da F1: revisão e aprovação | Aceita |

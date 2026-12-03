@@ -9,6 +9,7 @@ import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import time
+from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from estudos.plataforma.persistencia.sessao import VARIAVEL_DA_URL, BancoNaoConfigurado
@@ -18,11 +19,14 @@ VARIAVEL_DO_LIMITE_DE_NOVOS = "ESTUDOS_LIMITE_DE_NOVOS"
 VARIAVEL_DO_FUSO = "ESTUDOS_FUSO"
 VARIAVEL_DA_VIRADA_DO_DIA = "ESTUDOS_VIRADA_DO_DIA"
 VARIAVEL_DA_RETENCAO = "ESTUDOS_RETENCAO_DESEJADA"
+VARIAVEL_DA_PASTA_DO_FRONT = "ESTUDOS_PASTA_DO_FRONT"
 
 LIMITE_DE_NOVOS_PADRAO = 10
 FUSO_PADRAO = "America/Sao_Paulo"
 VIRADA_DO_DIA_PADRAO = time(3, 0)
 RETENCAO_DESEJADA_PADRAO = 0.9
+# A PWA compilada (`npm run build` em web/). Se a pasta não existir, a API sobe sem ela.
+PASTA_DO_FRONT_PADRAO = Path(__file__).resolve().parents[3] / "web" / "dist"
 
 
 class ConfiguracaoInvalida(RuntimeError):
@@ -36,6 +40,7 @@ class Configuracao:
     fuso: str = FUSO_PADRAO
     virada_do_dia: time = VIRADA_DO_DIA_PADRAO
     retencao_desejada: float = RETENCAO_DESEJADA_PADRAO
+    pasta_do_front: Path = PASTA_DO_FRONT_PADRAO
 
     def parametros_de_revisao(self) -> ParametrosDeRevisao:
         return ParametrosDeRevisao(
@@ -61,6 +66,7 @@ class Configuracao:
             fuso=_ler(env, VARIAVEL_DO_FUSO, FUSO_PADRAO, _fuso),
             virada_do_dia=_ler(env, VARIAVEL_DA_VIRADA_DO_DIA, VIRADA_DO_DIA_PADRAO, _hora),
             retencao_desejada=_ler(env, VARIAVEL_DA_RETENCAO, RETENCAO_DESEJADA_PADRAO, _retencao),
+            pasta_do_front=_ler(env, VARIAVEL_DA_PASTA_DO_FRONT, PASTA_DO_FRONT_PADRAO, Path),
         )
 
 
