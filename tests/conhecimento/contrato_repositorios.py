@@ -9,6 +9,7 @@ from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprova
 from estudos.conhecimento.dominio.conceito import Conceito
 
 ID = ConceitoId(UUID(int=1))
+ID_404 = ConceitoId(UUID(int=404))
 
 
 class ContratoDoRepositorioDeConceitos:
@@ -66,3 +67,27 @@ class ContratoDoRepositorioDeConceitos:
 
     def test_listar_sem_nenhum_devolve_vazio(self, conceitos: RepositorioDeConceitos) -> None:
         assert conceitos.listar(situacao=SituacaoDeAprovacao.PROPOSTO) == []
+
+    def test_obter_varios_traz_so_os_que_existem(self, conceitos: RepositorioDeConceitos) -> None:
+        for numero, nome in ((1, "Heap"), (2, "Pilha"), (3, "Fila")):
+            conceitos.salvar(Conceito.propor(id=ConceitoId(UUID(int=numero)), nome=nome))
+
+        varios = conceitos.obter_varios({ConceitoId(UUID(int=1)), ConceitoId(UUID(int=3)), ID_404})
+
+        assert sorted((c.id.int, c.nome) for c in varios) == [(1, "Heap"), (3, "Fila")]
+
+    def test_obter_varios_sem_ids_devolve_vazio(self, conceitos: RepositorioDeConceitos) -> None:
+        conceitos.salvar(Conceito.propor(id=ID, nome="Heap"))
+
+        assert list(conceitos.obter_varios(set())) == []
+
+    def test_salvar_de_novo_guarda_a_edicao(self, conceitos: RepositorioDeConceitos) -> None:
+        conceito = Conceito.propor(id=ID, nome="Heap", area="Árvores")
+        conceitos.salvar(conceito)
+
+        conceito.editar(nome="Min-heap", area=None)
+        conceitos.salvar(conceito)
+
+        guardado = conceitos.obter(ID)
+        assert guardado is not None
+        assert (guardado.nome, guardado.area) == ("Min-heap", None)

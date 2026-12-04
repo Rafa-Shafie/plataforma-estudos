@@ -32,3 +32,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0022](0022-persistencia-no-postgres.md) | Persistência no Postgres | Aceita |
 | [0023](0023-api-rest.md) | API REST (FastAPI) | Aceita |
 | [0024](0024-pwa-revisao-e-aprovacao.md) | PWA da F1: revisão e aprovação | Aceita |
+| [0025](0025-conceito-e-cards-de-uma-vez.md) | Decidir sobre o conceito e os cards dele de uma vez | Proposta |

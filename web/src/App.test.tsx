@@ -1,0 +1,43 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { App } from "./App";
+import { ApiFalsa, umaProposta, umCardProposto } from "./teste/apiFalsa";
+
+afterEach(() => {
+  window.location.hash = "";
+});
+
+describe("App", () => {
+  it("abre na revisão e mostra quantas decisões esperam na aba Aprovar", async () => {
+    const api = new ApiFalsa([umaProposta("c1", { cards: [umCardProposto("k1")] })]);
+    render(<App api={api} />);
+
+    expect(await screen.findByRole("heading", { name: "Revisão" })).toBeInTheDocument();
+    expect(await screen.findByLabelText("2 esperando")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Revisar" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("as abas trocam de tela pelo endereço", async () => {
+    const usuario = userEvent.setup();
+    render(<App api={new ApiFalsa([])} />);
+    await screen.findByRole("heading", { name: "Revisão" });
+
+    await usuario.click(screen.getByRole("link", { name: "Aprovar" }));
+
+    expect(await screen.findByRole("heading", { name: "Aprovação" })).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/aprovar");
+    expect(screen.queryByLabelText(/esperando/)).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("link", { name: "Revisar" }));
+    expect(await screen.findByRole("heading", { name: "Revisão" })).toBeInTheDocument();
+  });
+
+  it("um endereço com #/aprovar abre direto na aprovação", async () => {
+    window.location.hash = "#/aprovar";
+    render(<App api={new ApiFalsa([])} />);
+
+    expect(await screen.findByRole("heading", { name: "Aprovação" })).toBeInTheDocument();
+  });
+});

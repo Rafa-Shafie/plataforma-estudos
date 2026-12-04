@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar Card
+         * @description Corrige frente e verso. Só enquanto o card está proposto (ADR 0024).
+         */
+        put: operations["editar_card"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards/{card_id}/aprovar": {
         parameters: {
             query?: never;
@@ -108,6 +128,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conceitos/{conceito_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar Conceito
+         * @description Corrige nome e área. Só enquanto o conceito está proposto (ADR 0024).
+         */
+        put: operations["editar_conceito"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conceitos/{conceito_id}/aprovar": {
         parameters: {
             query?: never;
@@ -117,8 +157,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Aprovar Conceito */
+        /**
+         * Aprovar Conceito
+         * @description Aprova só o conceito. Os cards dele continuam esperando (veja `aprovar-com-cards`).
+         */
         post: operations["aprovar_conceito"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conceitos/{conceito_id}/aprovar-com-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprovar Conceito Com Cards
+         * @description Aprova o conceito (se ainda proposto) e todos os cards propostos dele, de uma vez.
+         */
+        post: operations["aprovar_conceito_com_cards"];
         delete?: never;
         options?: never;
         head?: never;
@@ -156,9 +219,35 @@ export interface paths {
         put?: never;
         /**
          * Descartar Conceito
-         * @description Só um conceito proposto pode ser descartado; o aprovado nunca é apagado (ADR 0011).
+         * @description Descarta o conceito proposto e, junto, os cards propostos dele (ADR 0025).
+         *
+         *     Conceito aprovado nunca é descartado nem apagado (ADR 0011).
          */
         post: operations["descartar_conceito"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/propostas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Propostas
+         * @description O que espera a decisão do Rafael: conceitos propostos e cards propostos, por conceito.
+         */
+        get: operations["listar_propostas"];
+        put?: never;
+        /**
+         * Propor Conceito Com Cards
+         * @description Propõe um conceito com os cards dele (origem `manual`), tudo ou nada.
+         */
+        post: operations["propor_conceito_com_cards"];
         delete?: never;
         options?: never;
         head?: never;
@@ -209,6 +298,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CardDaPropostaOut */
+        CardDaPropostaOut: {
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Frente */
+            frente: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            origem: components["schemas"]["OrigemDoCard"];
+            /** Verso */
+            verso: string;
+        };
+        /** CardEditadoIn */
+        CardEditadoIn: {
+            /** Frente */
+            frente: string;
+            /** Verso */
+            verso: string;
+        };
         /** CardNovoIn */
         CardNovoIn: {
             /** Frente */
@@ -259,6 +373,11 @@ export interface components {
             /** Verso */
             verso: string;
         };
+        /** CardsAprovadosOut */
+        CardsAprovadosOut: {
+            /** Ids */
+            ids: string[];
+        };
         /** CardsCriadosOut */
         CardsCriadosOut: {
             /** Ids */
@@ -276,6 +395,13 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** ConceitoEditadoIn */
+        ConceitoEditadoIn: {
+            /** Area */
+            area?: string | null;
+            /** Nome */
+            nome: string;
         };
         /** ConceitoNovoIn */
         ConceitoNovoIn: {
@@ -319,6 +445,46 @@ export interface components {
          * @enum {string}
          */
         OrigemDoCard: "manual" | "despejo";
+        /** PropostaCriadaOut */
+        PropostaCriadaOut: {
+            /** Card Ids */
+            card_ids: string[];
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+        };
+        /**
+         * PropostaNovaIn
+         * @description Um conceito novo e, se quiser, os cards dele. Tudo nasce proposto (ADR 0025).
+         */
+        PropostaNovaIn: {
+            /** Area */
+            area?: string | null;
+            /** Cards */
+            cards?: components["schemas"]["CardNovoIn"][];
+            /** Nome */
+            nome: string;
+        };
+        /**
+         * PropostasDoConceitoOut
+         * @description Um conceito e os cards propostos dele. O conceito pode já estar aprovado.
+         */
+        PropostasDoConceitoOut: {
+            /** Area */
+            area: string | null;
+            /** Cards */
+            cards: components["schemas"]["CardDaPropostaOut"][];
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Nome */
+            nome: string;
+            situacao: components["schemas"]["SituacaoDeAprovacao"];
+        };
         /** RespostaIn */
         RespostaIn: {
             nota: components["schemas"]["Nota"];
@@ -402,6 +568,57 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CardOut"][];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    editar_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardEditadoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -679,6 +896,57 @@ export interface operations {
             };
         };
     };
+    editar_conceito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceitoEditadoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     aprovar_conceito: {
         parameters: {
             query?: never;
@@ -696,6 +964,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    aprovar_conceito_com_cards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsAprovadosOut"];
+                };
             };
             /** @description Not Found */
             404: {
@@ -796,6 +1113,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    listar_propostas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropostasDoConceitoOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    propor_conceito_com_cards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropostaNovaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropostaCriadaOut"];
+                };
             };
             /** @description Not Found */
             404: {

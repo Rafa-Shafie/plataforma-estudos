@@ -24,6 +24,9 @@ AGORA = BASE + timedelta(days=10)
 FIM_DO_DIA = AGORA + timedelta(hours=6)
 
 
+CONCEITO = ConceitoId(UUID(int=1000))
+
+
 def um_card(
     numero: int,
     *,
@@ -31,11 +34,12 @@ def um_card(
     agenda: EstadoDeAgenda | None = None,
     frente: str | None = None,
     criado_em: datetime | None = None,
+    conceito_id: ConceitoId = CONCEITO,
 ) -> Card:
     """Card de id `numero`, criado `numero` minutos depois de BASE (se não disser o contrário)."""
     return Card(
         id=CardId(UUID(int=numero)),
-        conceito_id=ConceitoId(UUID(int=1000)),
+        conceito_id=conceito_id,
         conteudo=PerguntaResposta(frente=frente or f"p{numero}", verso=f"r{numero}"),
         origem=OrigemDoCard.DESPEJO,
         situacao=situacao,
@@ -217,6 +221,43 @@ class ContratoDoRepositorioDeCards:
         assert card.conteudo == PerguntaResposta(frente="O que é um heap?", verso="r1")
         assert card.origem is OrigemDoCard.DESPEJO
         assert card.criado_em == BASE + timedelta(minutes=1)
+
+    def test_listar_do_conceito_traz_so_os_dele_na_situacao_pedida(
+        self, cards: RepositorioDeCards
+    ) -> None:
+        outro = ConceitoId(UUID(int=2000))
+        for numero in (3, 1):  # salvos fora de ordem de propósito
+            cards.salvar(um_card(numero, situacao=SituacaoDoCard.PROPOSTO))
+        cards.salvar(um_card(2, situacao=SituacaoDoCard.PROPOSTO, conceito_id=outro))
+        cards.salvar(um_card(4))  # ativo, do conceito
+        cards.salvar(um_card(5, situacao=SituacaoDoCard.DESCARTADO))
+
+        propostos = cards.listar_do_conceito(conceito_id=CONCEITO, situacao=SituacaoDoCard.PROPOSTO)
+        ativos = cards.listar_do_conceito(conceito_id=CONCEITO, situacao=SituacaoDoCard.ATIVO)
+        do_outro = cards.listar_do_conceito(conceito_id=outro, situacao=SituacaoDoCard.PROPOSTO)
+
+        assert _ids(propostos) == [1, 3]
+        assert _ids(ativos) == [4]
+        assert _ids(do_outro) == [2]
+
+    def test_listar_do_conceito_desempata_pelo_id(self, cards: RepositorioDeCards) -> None:
+        for numero in (8, 7):
+            cards.salvar(um_card(numero, situacao=SituacaoDoCard.PROPOSTO, criado_em=BASE))
+
+        propostos = cards.listar_do_conceito(conceito_id=CONCEITO, situacao=SituacaoDoCard.PROPOSTO)
+
+        assert _ids(propostos) == [7, 8]
+
+    def test_salvar_de_novo_guarda_a_edicao(self, cards: RepositorioDeCards) -> None:
+        card = um_card(1, situacao=SituacaoDoCard.PROPOSTO)
+        cards.salvar(card)
+
+        card.editar(conteudo=PerguntaResposta(frente="nova frente", verso="novo verso"))
+        cards.salvar(card)
+
+        guardado = cards.obter(card.id)
+        assert guardado is not None
+        assert guardado.conteudo == PerguntaResposta(frente="nova frente", verso="novo verso")
 
 
 def uma_revisao(numero: int, dia: date, *, era_nova: bool) -> Revisao:

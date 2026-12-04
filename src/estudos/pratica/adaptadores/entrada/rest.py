@@ -15,8 +15,13 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
+    AprovarConceitoComCards,
+    DescartarConceitoComCards,
+)
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
+from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.erros import (
     CardNaoEncontrado,
     ConceitoDescartado,
@@ -25,7 +30,9 @@ from estudos.pratica.aplicacao.erros import (
 )
 from estudos.pratica.aplicacao.iniciar_sessao import CardParaRevisar, IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
+from estudos.pratica.aplicacao.listar_propostas import ListarPropostas, PropostasDoConceito
 from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
+from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
@@ -62,6 +69,16 @@ class CasosDeUsoDePratica(Protocol):
     def propor_cards(self) -> ProporCards: ...
 
     def listar_cards(self) -> ListarCards: ...
+
+    def editar_card(self) -> EditarCard: ...
+
+    def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards: ...
+
+    def descartar_conceito_com_cards(self) -> DescartarConceitoComCards: ...
+
+    def propor_conceito_com_cards(self) -> ProporConceitoComCards: ...
+
+    def listar_propostas(self) -> ListarPropostas: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePratica]]
@@ -120,6 +137,46 @@ class CardsCriadosOut(BaseModel):
     ids: list[UUID]
 
 
+class CardEditadoIn(BaseModel):
+    frente: str
+    verso: str
+
+
+class CardsAprovadosOut(BaseModel):
+    ids: list[UUID]
+
+
+class PropostaNovaIn(BaseModel):
+    """Um conceito novo e, se quiser, os cards dele. Tudo nasce proposto (ADR 0025)."""
+
+    nome: str
+    area: str | None = None
+    cards: list[CardNovoIn] = Field(default_factory=list)
+
+
+class PropostaCriadaOut(BaseModel):
+    conceito_id: UUID
+    card_ids: list[UUID]
+
+
+class CardDaPropostaOut(BaseModel):
+    id: UUID
+    frente: str
+    verso: str
+    origem: OrigemDoCard
+    criado_em: datetime
+
+
+class PropostasDoConceitoOut(BaseModel):
+    """Um conceito e os cards propostos dele. O conceito pode já estar aprovado."""
+
+    conceito_id: UUID
+    nome: str
+    area: str | None
+    situacao: SituacaoDeAprovacao
+    cards: list[CardDaPropostaOut]
+
+
 def _para_revisar(card: CardParaRevisar) -> CardParaRevisarOut:
     return CardParaRevisarOut(
         card_id=card.card_id,
@@ -127,6 +184,25 @@ def _para_revisar(card: CardParaRevisar) -> CardParaRevisarOut:
         frente=card.frente,
         verso=card.verso,
         e_novo=card.e_novo,
+    )
+
+
+def _propostas(propostas: PropostasDoConceito) -> PropostasDoConceitoOut:
+    return PropostasDoConceitoOut(
+        conceito_id=propostas.conceito_id,
+        nome=propostas.nome,
+        area=propostas.area,
+        situacao=propostas.situacao,
+        cards=[
+            CardDaPropostaOut(
+                id=card.card_id,
+                frente=card.frente,
+                verso=card.verso,
+                origem=card.origem,
+                criado_em=card.criado_em,
+            )
+            for card in propostas.cards
+        ],
     )
 
 
@@ -193,5 +269,50 @@ def criar_router(transacao: Transacao) -> APIRouter:
                 origem=OrigemDoCard.MANUAL,
             )
         return CardsCriadosOut(ids=list(ids))
+
+    @router.put("/cards/{card_id}", status_code=204)
+    def editar_card(card_id: UUID, pedido: CardEditadoIn) -> None:
+        """Corrige frente e verso. Só enquanto o card está proposto (ADR 0024)."""
+        with transacao() as casos:
+            casos.editar_card().executar(
+                card_id=CardId(card_id), frente=pedido.frente, verso=pedido.verso
+            )
+
+    # --- conceito e cards de uma vez (ADR 0025) ---
+
+    @router.get("/propostas")
+    def listar_propostas() -> list[PropostasDoConceitoOut]:
+        """O que espera a decisão do Rafael: conceitos propostos e cards propostos, por conceito."""
+        with transacao() as casos:
+            propostas = casos.listar_propostas().executar()
+        return [_propostas(item) for item in propostas]
+
+    @router.post("/propostas", status_code=201)
+    def propor_conceito_com_cards(pedido: PropostaNovaIn) -> PropostaCriadaOut:
+        """Propõe um conceito com os cards dele (origem `manual`), tudo ou nada."""
+        with transacao() as casos:
+            criado = casos.propor_conceito_com_cards().executar(
+                nome=pedido.nome,
+                area=pedido.area,
+                cards=[CardProposto(frente=c.frente, verso=c.verso) for c in pedido.cards],
+                origem=OrigemDoCard.MANUAL,
+            )
+        return PropostaCriadaOut(conceito_id=criado.conceito_id, card_ids=list(criado.card_ids))
+
+    @router.post("/conceitos/{conceito_id}/aprovar-com-cards")
+    def aprovar_conceito_com_cards(conceito_id: UUID) -> CardsAprovadosOut:
+        """Aprova o conceito (se ainda proposto) e todos os cards propostos dele, de uma vez."""
+        with transacao() as casos:
+            ids = casos.aprovar_conceito_com_cards().executar(conceito_id=ConceitoId(conceito_id))
+        return CardsAprovadosOut(ids=list(ids))
+
+    @router.post("/conceitos/{conceito_id}/descartar", status_code=204)
+    def descartar_conceito(conceito_id: UUID) -> None:
+        """Descarta o conceito proposto e, junto, os cards propostos dele (ADR 0025).
+
+        Conceito aprovado nunca é descartado nem apagado (ADR 0011).
+        """
+        with transacao() as casos:
+            casos.descartar_conceito_com_cards().executar(conceito_id=ConceitoId(conceito_id))
 
     return router

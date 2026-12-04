@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,6 +21,12 @@ class RepositorioDeConceitosPostgres:
     def obter(self, conceito_id: ConceitoId) -> Conceito | None:
         registro = self._sessao.get(ConceitoRegistro, conceito_id)
         return None if registro is None else _para_dominio(registro)
+
+    def obter_varios(self, conceito_ids: Collection[ConceitoId]) -> Sequence[Conceito]:
+        if not conceito_ids:
+            return []
+        consulta = select(ConceitoRegistro).where(ConceitoRegistro.id.in_(list(conceito_ids)))
+        return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
 
     def listar(self, *, situacao: SituacaoDeAprovacao) -> Sequence[Conceito]:
         consulta = select(ConceitoRegistro).where(ConceitoRegistro.situacao == situacao.value)

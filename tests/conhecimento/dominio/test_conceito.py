@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from uuid import UUID
 
 import pytest
@@ -87,3 +88,41 @@ def test_conceito_descartado_nao_volta() -> None:
 
     with pytest.raises(TransicaoDeConceitoInvalida):
         conceito.aprovar()
+
+
+def test_conceito_proposto_pode_ser_editado() -> None:
+    conceito = Conceito.propor(id=ID, nome="Rotacao em AVL", area="Arvores")
+
+    conceito.editar(nome="  Rotação em AVL ", area=" Árvores balanceadas ")
+
+    assert conceito.nome == "Rotação em AVL"
+    assert conceito.area == "Árvores balanceadas"
+    assert conceito.situacao is SituacaoDeAprovacao.PROPOSTO
+
+
+def test_editar_pode_tirar_a_area() -> None:
+    conceito = Conceito.propor(id=ID, nome="Heap", area="Árvores")
+
+    conceito.editar(nome="Heap", area="  ")
+
+    assert conceito.area is None
+
+
+def test_editar_com_nome_vazio_e_recusado_e_nada_muda() -> None:
+    conceito = Conceito.propor(id=ID, nome="Heap", area="Árvores")
+
+    with pytest.raises(NomeDeConceitoInvalido):
+        conceito.editar(nome="  ", area="Outra")
+
+    assert (conceito.nome, conceito.area) == ("Heap", "Árvores")
+
+
+@pytest.mark.parametrize("decidir", [Conceito.aprovar, Conceito.descartar])
+def test_conceito_decidido_nao_pode_ser_editado(decidir: Callable[[Conceito], None]) -> None:
+    conceito = Conceito.propor(id=ID, nome="Heap")
+    decidir(conceito)
+
+    with pytest.raises(TransicaoDeConceitoInvalida):
+        conceito.editar(nome="Outro nome", area=None)
+
+    assert conceito.nome == "Heap"

@@ -31,6 +31,9 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Nota** | A resposta do Rafael a uma revisão: errei, difícil, bom ou fácil. | PRA |
 | **Dia de estudo** | O dia do Rafael para o limite e o histórico: vira às 03:00 no fuso dele, não à meia-noite. | PRA |
 | **Proposto** | Conceito ou card sugerido (pela IA ou por um despejo) que só vale depois que o Rafael aprova. | TRA |
+| **Propostas** | O que espera a decisão do Rafael na tela de aprovação: cada conceito proposto e cada card proposto, agrupados por conceito. É o número da aba "Aprovar". | TRA |
+| **Aprovar tudo** | Aprovar o conceito (se ainda proposto) e todos os cards propostos dele de uma vez, numa transação. | TRA |
+| **Descartar** | Recusar uma proposta. Descartar um conceito descarta junto os cards propostos dele. O que já foi aprovado nunca é descartado nem apagado. | TRA |
 | **Origem do card** | De onde o card veio (hoje: manual ou despejo). | PRA |
 | **Vencido** | Card cuja revisão chegou. Se a agenda é por dia, vence desde a virada do dia de estudo em que cai (como no Anki); se é por hora (passos de minutos), na hora exata. | PRA |
 | **Card novo** | Card aprovado que nunca foi respondido. O limite diário (10) vale só para ele. | PRA |

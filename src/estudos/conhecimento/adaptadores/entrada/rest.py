@@ -14,10 +14,8 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import (
-    AprovarConceito,
-    DescartarConceito,
-)
+from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
+from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
 from estudos.conhecimento.aplicacao.erros import ConceitoNaoEncontrado
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
@@ -39,7 +37,7 @@ class CasosDeUsoDeConhecimento(Protocol):
 
     def aprovar_conceito(self) -> AprovarConceito: ...
 
-    def descartar_conceito(self) -> DescartarConceito: ...
+    def editar_conceito(self) -> EditarConceito: ...
 
     def listar_conceitos(self) -> ListarConceitos: ...
 
@@ -48,6 +46,11 @@ Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeConhecimento]]
 
 
 class ConceitoNovoIn(BaseModel):
+    nome: str
+    area: str | None = None
+
+
+class ConceitoEditadoIn(BaseModel):
     nome: str
     area: str | None = None
 
@@ -85,13 +88,18 @@ def criar_router(transacao: Transacao) -> APIRouter:
 
     @router.post("/conceitos/{conceito_id}/aprovar", status_code=204)
     def aprovar_conceito(conceito_id: UUID) -> None:
+        """Aprova só o conceito. Os cards dele continuam esperando (veja `aprovar-com-cards`)."""
         with transacao() as casos:
             casos.aprovar_conceito().executar(conceito_id=ConceitoId(conceito_id))
 
-    @router.post("/conceitos/{conceito_id}/descartar", status_code=204)
-    def descartar_conceito(conceito_id: UUID) -> None:
-        """Só um conceito proposto pode ser descartado; o aprovado nunca é apagado (ADR 0011)."""
+    @router.put("/conceitos/{conceito_id}", status_code=204)
+    def editar_conceito(conceito_id: UUID, pedido: ConceitoEditadoIn) -> None:
+        """Corrige nome e área. Só enquanto o conceito está proposto (ADR 0024)."""
         with transacao() as casos:
-            casos.descartar_conceito().executar(conceito_id=ConceitoId(conceito_id))
+            casos.editar_conceito().executar(
+                conceito_id=ConceitoId(conceito_id), nome=pedido.nome, area=pedido.area
+            )
+
+    # Descartar o conceito leva junto os cards propostos dele: a rota mora em Prática (ADR 0025).
 
     return router

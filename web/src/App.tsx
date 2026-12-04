@@ -1,8 +1,70 @@
-import { criarApi } from "./api/cliente";
+import { useEffect, useState } from "react";
+
+import { criarApi, type Api } from "./api/cliente";
+import { Aprovacao } from "./aprovacao/Aprovacao";
+import { contarPendentes } from "./aprovacao/formulario";
 import { Revisao } from "./revisao/Revisao";
 
-const api = criarApi();
+const apiDoServidor = criarApi();
 
-export function App() {
-  return <Revisao api={api} />;
+type Tela = "revisar" | "aprovar";
+
+// A tela fica no endereço (#/aprovar): voltar do navegador e atalho na tela inicial funcionam.
+function telaDoEndereco(): Tela {
+  return window.location.hash === "#/aprovar" ? "aprovar" : "revisar";
+}
+
+export function App({ api = apiDoServidor }: { api?: Api }) {
+  const [tela, setTela] = useState<Tela>(telaDoEndereco);
+  const [pendentes, setPendentes] = useState<number | null>(null);
+
+  useEffect(() => {
+    function aoMudarEndereco() {
+      setTela(telaDoEndereco());
+    }
+    window.addEventListener("hashchange", aoMudarEndereco);
+    return () => {
+      window.removeEventListener("hashchange", aoMudarEndereco);
+    };
+  }, []);
+
+  // Na revisão, o contador da aba vem daqui; na aprovação, a própria tela avisa a cada mudança.
+  useEffect(() => {
+    if (tela !== "revisar") return;
+    let ignorar = false;
+    api.listarPropostas().then(
+      (propostas) => {
+        if (!ignorar) setPendentes(contarPendentes(propostas));
+      },
+      () => {
+        if (!ignorar) setPendentes(null);
+      },
+    );
+    return () => {
+      ignorar = true;
+    };
+  }, [api, tela]);
+
+  return (
+    <>
+      <nav className="abas" aria-label="Telas">
+        <a href="#/" aria-current={tela === "revisar" ? "page" : undefined}>
+          Revisar
+        </a>
+        <a href="#/aprovar" aria-current={tela === "aprovar" ? "page" : undefined}>
+          Aprovar
+          {pendentes !== null && pendentes > 0 && (
+            <span className="contador" aria-label={`${String(pendentes)} esperando`}>
+              {pendentes}
+            </span>
+          )}
+        </a>
+      </nav>
+      {tela === "revisar" ? (
+        <Revisao api={api} />
+      ) : (
+        <Aprovacao api={api} aoMudarPendentes={setPendentes} />
+      )}
+    </>
+  );
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { mensagemDe, type ApiDeRevisao, type CardParaRevisar, type Nota } from "../api/cliente";
+import { contar } from "../texto";
 import { descreverEspera, estadoInicial, reduzir } from "./fila";
 
 const NOTAS: readonly { nota: Nota; rotulo: string; tecla: string }[] = [
@@ -12,10 +13,6 @@ const NOTAS: readonly { nota: Nota; rotulo: string; tecla: string }[] = [
 
 const relogioDoNavegador = (): Date => new Date();
 const UMA_HORA = 60 * 60_000;
-
-function contar(quantidade: number, singular: string, plural: string): string {
-  return `${String(quantidade)} ${quantidade === 1 ? singular : plural}`;
-}
 
 interface Props {
   api: ApiDeRevisao;
