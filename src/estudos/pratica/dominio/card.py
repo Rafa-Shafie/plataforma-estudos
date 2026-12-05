@@ -150,6 +150,11 @@ class Card(RaizDeAgregado):
         self._exigir_proposto("descartado")
         self._situacao = SituacaoDoCard.DESCARTADO
 
+    def editar(self, *, conteudo: ConteudoDoCard) -> None:
+        """O Rafael corrige a proposta antes de aprovar. Depois de aprovado, não muda (ADR 0024)."""
+        self._exigir_proposto("editado")
+        self._conteudo = conteudo
+
     def responder(
         self,
         *,

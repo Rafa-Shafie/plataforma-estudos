@@ -8,6 +8,9 @@ export type Sessao = components["schemas"]["SessaoOut"];
 export type CardParaRevisar = components["schemas"]["CardParaRevisarOut"];
 export type Nota = components["schemas"]["Nota"];
 export type Resposta = components["schemas"]["RespostaOut"];
+export type PropostasDoConceito = components["schemas"]["PropostasDoConceitoOut"];
+export type CardDaProposta = components["schemas"]["CardDaPropostaOut"];
+export type PropostaNova = components["schemas"]["PropostaNovaIn"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -26,24 +29,59 @@ export interface ApiDeRevisao {
   responder(cardId: string, nota: Nota): Promise<Resposta>;
 }
 
-export function criarApi(baseUrl = ""): ApiDeRevisao {
-  const cliente = createClient<paths>({ baseUrl });
+/** O que a tela de aprovação precisa do servidor (ADR 0024 e ADR 0025). */
+export interface ApiDeAprovacao {
+  listarPropostas(): Promise<PropostasDoConceito[]>;
+  proporConceitoComCards(proposta: PropostaNova): Promise<void>;
+  editarConceito(conceitoId: string, nome: string, area: string | null): Promise<void>;
+  editarCard(cardId: string, frente: string, verso: string): Promise<void>;
+  aprovarConceito(conceitoId: string): Promise<void>;
+  aprovarConceitoComCards(conceitoId: string): Promise<void>;
+  descartarConceito(conceitoId: string): Promise<void>;
+  aprovarCard(cardId: string): Promise<void>;
+  descartarCard(cardId: string): Promise<void>;
+}
+
+export type Api = ApiDeRevisao & ApiDeAprovacao;
+
+export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
+  const cliente = createClient<paths>({ baseUrl, ...(buscar && { fetch: buscar }) });
+  const noConceito = (conceitoId: string) => ({ params: { path: { conceito_id: conceitoId } } });
+  const noCard = (cardId: string) => ({ params: { path: { card_id: cardId } } });
   return {
-    async buscarSessao() {
-      const { data, error, response } = await semRede(() => cliente.GET("/api/sessao"));
-      if (data === undefined) throw falhaDoServidor(error, response);
-      return data;
-    },
-    async responder(cardId, nota) {
-      const { data, error, response } = await semRede(() =>
-        cliente.POST("/api/cards/{card_id}/resposta", {
-          params: { path: { card_id: cardId } },
-          body: { nota },
+    buscarSessao: () => comDados(() => cliente.GET("/api/sessao")),
+    responder: (cardId, nota) =>
+      comDados(() =>
+        cliente.POST("/api/cards/{card_id}/resposta", { ...noCard(cardId), body: { nota } }),
+      ),
+    listarPropostas: () => comDados(() => cliente.GET("/api/propostas")),
+    proporConceitoComCards: (proposta) =>
+      semDados(() => cliente.POST("/api/propostas", { body: proposta })),
+    editarConceito: (conceitoId, nome, area) =>
+      semDados(() =>
+        cliente.PUT("/api/conceitos/{conceito_id}", {
+          ...noConceito(conceitoId),
+          body: { nome, area },
         }),
-      );
-      if (data === undefined) throw falhaDoServidor(error, response);
-      return data;
-    },
+      ),
+    editarCard: (cardId, frente, verso) =>
+      semDados(() =>
+        cliente.PUT("/api/cards/{card_id}", { ...noCard(cardId), body: { frente, verso } }),
+      ),
+    aprovarConceito: (conceitoId) =>
+      semDados(() => cliente.POST("/api/conceitos/{conceito_id}/aprovar", noConceito(conceitoId))),
+    aprovarConceitoComCards: (conceitoId) =>
+      semDados(() =>
+        cliente.POST("/api/conceitos/{conceito_id}/aprovar-com-cards", noConceito(conceitoId)),
+      ),
+    descartarConceito: (conceitoId) =>
+      semDados(() =>
+        cliente.POST("/api/conceitos/{conceito_id}/descartar", noConceito(conceitoId)),
+      ),
+    aprovarCard: (cardId) =>
+      semDados(() => cliente.POST("/api/cards/{card_id}/aprovar", noCard(cardId))),
+    descartarCard: (cardId) =>
+      semDados(() => cliente.POST("/api/cards/{card_id}/descartar", noCard(cardId))),
   };
 }
 
@@ -51,6 +89,23 @@ export function criarApi(baseUrl = ""): ApiDeRevisao {
 export function mensagemDe(erro: unknown): string {
   if (erro instanceof ErroDaApi) return erro.message;
   return "Algo deu errado. Tente de novo.";
+}
+
+interface RespostaDoCliente<T> {
+  data?: T;
+  error?: unknown;
+  response: Response;
+}
+
+async function comDados<T>(chamada: () => Promise<RespostaDoCliente<T>>): Promise<T> {
+  const { data, error, response } = await semRede(chamada);
+  if (data === undefined) throw falhaDoServidor(error, response);
+  return data;
+}
+
+async function semDados(chamada: () => Promise<RespostaDoCliente<unknown>>): Promise<void> {
+  const { error, response } = await semRede(chamada);
+  if (!response.ok) throw falhaDoServidor(error, response);
 }
 
 async function semRede<T>(chamada: () => Promise<T>): Promise<T> {

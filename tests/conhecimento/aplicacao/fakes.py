@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.conhecimento.dominio.conceito import Conceito
@@ -14,6 +14,9 @@ class RepositorioDeConceitosEmMemoria:
 
     def obter(self, conceito_id: ConceitoId) -> Conceito | None:
         return self._conceitos.get(conceito_id)
+
+    def obter_varios(self, conceito_ids: Collection[ConceitoId]) -> Sequence[Conceito]:
+        return [self._conceitos[i] for i in set(conceito_ids) if i in self._conceitos]
 
     def salvar(self, conceito: Conceito) -> None:
         self._conceitos[conceito.id] = conceito

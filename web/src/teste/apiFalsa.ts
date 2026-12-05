@@ -1,0 +1,123 @@
+// Fake da API para os testes das telas: respostas preparadas e anotação de cada chamada.
+import {
+  ErroDaApi,
+  type Api,
+  type CardDaProposta,
+  type Nota,
+  type PropostaNova,
+  type PropostasDoConceito,
+  type Resposta,
+  type Sessao,
+} from "../api/cliente";
+
+export function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
+  return {
+    dia_de_estudo: "2026-12-02",
+    vencidos: [],
+    novos: [],
+    aguardando: 0,
+    proximo_vencimento: null,
+    ...parcial,
+  };
+}
+
+export function umCardProposto(id: string, frente = `frente ${id}`): CardDaProposta {
+  return {
+    id,
+    frente,
+    verso: `verso ${id}`,
+    origem: "manual",
+    criado_em: "2026-12-02T12:00:00-03:00",
+  };
+}
+
+export function umaProposta(
+  conceitoId: string,
+  parcial: Partial<PropostasDoConceito> = {},
+): PropostasDoConceito {
+  return {
+    conceito_id: conceitoId,
+    nome: `Conceito ${conceitoId}`,
+    area: null,
+    situacao: "proposto",
+    cards: [],
+    ...parcial,
+  };
+}
+
+/** Devolve as listas preparadas em ordem (a última se repete) e anota as chamadas. */
+export class ApiFalsa implements Api {
+  readonly chamadas: string[] = [];
+  readonly propostasCriadas: PropostaNova[] = [];
+  falhaNaProximaAcao: string | null = null;
+  private readonly listas: (PropostasDoConceito[] | ErroDaApi)[];
+
+  constructor(...listas: (PropostasDoConceito[] | ErroDaApi)[]) {
+    this.listas = listas.length > 0 ? listas : [[]];
+  }
+
+  buscarSessao(): Promise<Sessao> {
+    return Promise.resolve(umaSessao());
+  }
+
+  readonly respostas: { cardId: string; nota: Nota }[] = [];
+
+  responder(cardId: string, nota: Nota): Promise<Resposta> {
+    this.respostas.push({ cardId, nota });
+    return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+  }
+
+  listarPropostas(): Promise<PropostasDoConceito[]> {
+    this.chamadas.push("listarPropostas");
+    const proxima = this.listas.length > 1 ? this.listas.shift() : this.listas[0];
+    if (proxima === undefined) return Promise.resolve([]);
+    if (proxima instanceof ErroDaApi) return Promise.reject(proxima);
+    return Promise.resolve(proxima);
+  }
+
+  proporConceitoComCards(proposta: PropostaNova): Promise<void> {
+    this.propostasCriadas.push(proposta);
+    return this.acao("proporConceitoComCards");
+  }
+
+  editarConceito(conceitoId: string, nome: string, area: string | null): Promise<void> {
+    return this.acao(`editarConceito:${conceitoId}:${nome}:${String(area)}`);
+  }
+
+  editarCard(cardId: string, frente: string, verso: string): Promise<void> {
+    return this.acao(`editarCard:${cardId}:${frente}:${verso}`);
+  }
+
+  aprovarConceito(conceitoId: string): Promise<void> {
+    return this.acao(`aprovarConceito:${conceitoId}`);
+  }
+
+  aprovarConceitoComCards(conceitoId: string): Promise<void> {
+    return this.acao(`aprovarConceitoComCards:${conceitoId}`);
+  }
+
+  descartarConceito(conceitoId: string): Promise<void> {
+    return this.acao(`descartarConceito:${conceitoId}`);
+  }
+
+  aprovarCard(cardId: string): Promise<void> {
+    return this.acao(`aprovarCard:${cardId}`);
+  }
+
+  descartarCard(cardId: string): Promise<void> {
+    return this.acao(`descartarCard:${cardId}`);
+  }
+
+  /** As chamadas que mudam algo (sem as leituras da lista). */
+  get acoes(): string[] {
+    return this.chamadas.filter((chamada) => chamada !== "listarPropostas");
+  }
+
+  private acao(descricao: string): Promise<void> {
+    const falha = this.falhaNaProximaAcao;
+    this.falhaNaProximaAcao = null;
+    if (falha !== null) return Promise.reject(new ErroDaApi(falha));
+    this.chamadas.push(descricao);
+    return Promise.resolve();
+  }
+}

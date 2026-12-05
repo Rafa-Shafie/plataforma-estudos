@@ -1,6 +1,58 @@
 {
   "components": {
     "schemas": {
+      "CardDaPropostaOut": {
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoCard"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "frente",
+          "verso",
+          "origem",
+          "criado_em"
+        ],
+        "title": "CardDaPropostaOut",
+        "type": "object"
+      },
+      "CardEditadoIn": {
+        "properties": {
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frente",
+          "verso"
+        ],
+        "title": "CardEditadoIn",
+        "type": "object"
+      },
       "CardNovoIn": {
         "properties": {
           "frente": {
@@ -98,6 +150,23 @@
         "title": "CardParaRevisarOut",
         "type": "object"
       },
+      "CardsAprovadosOut": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "CardsAprovadosOut",
+        "type": "object"
+      },
       "CardsCriadosOut": {
         "properties": {
           "ids": {
@@ -144,6 +213,30 @@
           "id"
         ],
         "title": "ConceitoCriadoOut",
+        "type": "object"
+      },
+      "ConceitoEditadoIn": {
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "ConceitoEditadoIn",
         "type": "object"
       },
       "ConceitoNovoIn": {
@@ -243,6 +336,105 @@
         ],
         "title": "OrigemDoCard",
         "type": "string"
+      },
+      "PropostaCriadaOut": {
+        "properties": {
+          "card_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "card_ids"
+        ],
+        "title": "PropostaCriadaOut",
+        "type": "object"
+      },
+      "PropostaNovaIn": {
+        "description": "Um conceito novo e, se quiser, os cards dele. Tudo nasce proposto (ADR 0025).",
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardNovoIn"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "PropostaNovaIn",
+        "type": "object"
+      },
+      "PropostasDoConceitoOut": {
+        "description": "Um conceito e os cards propostos dele. O conceito pode já estar aprovado.",
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardDaPropostaOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDeAprovacao"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "nome",
+          "area",
+          "situacao",
+          "cards"
+        ],
+        "title": "PropostasDoConceitoOut",
+        "type": "object"
       },
       "RespostaIn": {
         "properties": {
@@ -421,6 +613,73 @@
           }
         },
         "summary": "Listar Cards",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/cards/{card_id}": {
+      "put": {
+        "description": "Corrige frente e verso. Só enquanto o card está proposto (ADR 0024).",
+        "operationId": "editar_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardEditadoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Editar Card",
         "tags": [
           "Prática"
         ]
@@ -740,8 +999,76 @@
         ]
       }
     },
+    "/api/conceitos/{conceito_id}": {
+      "put": {
+        "description": "Corrige nome e área. Só enquanto o conceito está proposto (ADR 0024).",
+        "operationId": "editar_conceito",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceitoEditadoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Editar Conceito",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
     "/api/conceitos/{conceito_id}/aprovar": {
       "post": {
+        "description": "Aprova só o conceito. Os cards dele continuam esperando (veja `aprovar-com-cards`).",
         "operationId": "aprovar_conceito",
         "parameters": [
           {
@@ -793,6 +1120,70 @@
         "summary": "Aprovar Conceito",
         "tags": [
           "Conhecimento"
+        ]
+      }
+    },
+    "/api/conceitos/{conceito_id}/aprovar-com-cards": {
+      "post": {
+        "description": "Aprova o conceito (se ainda proposto) e todos os cards propostos dele, de uma vez.",
+        "operationId": "aprovar_conceito_com_cards",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsAprovadosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Aprovar Conceito Com Cards",
+        "tags": [
+          "Prática"
         ]
       }
     },
@@ -872,7 +1263,7 @@
     },
     "/api/conceitos/{conceito_id}/descartar": {
       "post": {
-        "description": "Só um conceito proposto pode ser descartado; o aprovado nunca é apagado (ADR 0011).",
+        "description": "Descarta o conceito proposto e, junto, os cards propostos dele (ADR 0025).\n\nConceito aprovado nunca é descartado nem apagado (ADR 0011).",
         "operationId": "descartar_conceito",
         "parameters": [
           {
@@ -923,7 +1314,123 @@
         },
         "summary": "Descartar Conceito",
         "tags": [
-          "Conhecimento"
+          "Prática"
+        ]
+      }
+    },
+    "/api/propostas": {
+      "get": {
+        "description": "O que espera a decisão do Rafael: conceitos propostos e cards propostos, por conceito.",
+        "operationId": "listar_propostas",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PropostasDoConceitoOut"
+                  },
+                  "title": "Response Listar Propostas",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Propostas",
+        "tags": [
+          "Prática"
+        ]
+      },
+      "post": {
+        "description": "Propõe um conceito com os cards dele (origem `manual`), tudo ou nada.",
+        "operationId": "propor_conceito_com_cards",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropostaNovaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostaCriadaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Propor Conceito Com Cards",
+        "tags": [
+          "Prática"
         ]
       }
     },

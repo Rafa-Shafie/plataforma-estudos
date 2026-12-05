@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime, timedelta
 
-from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.compartilhado.identificador import GeradorDeIds
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    ResumoDeConceito,
+    SituacaoDeAprovacao,
+)
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
@@ -44,17 +49,69 @@ class AgendadorDeTeste:
         )
 
 
+class RegraDeConhecimentoNoFake(Exception):
+    """O fake recusou o comando como Conhecimento recusaria (ex.: aprovar o que não é proposto)."""
+
+
 class ConsultaDeConceitosFalsa:
-    """Cumpre `ConsultaDeConceitos`. O teste decide a situação de cada conceito."""
+    """Cumpre `ConsultaDeConceitos` e `ComandosDeConceitos`. O teste decide cada conceito.
 
-    def __init__(self) -> None:
-        self._situacoes: dict[ConceitoId, SituacaoDeAprovacao] = {}
+    Imita de Conhecimento só o que Prática precisa: um conceito muda só enquanto proposto.
+    """
 
-    def definir(self, conceito_id: ConceitoId, situacao: SituacaoDeAprovacao) -> None:
-        self._situacoes[conceito_id] = situacao
+    def __init__(self, ids: GeradorDeIds) -> None:
+        self._ids = ids
+        self._conceitos: dict[ConceitoId, ResumoDeConceito] = {}
 
+    def definir(
+        self,
+        conceito_id: ConceitoId,
+        situacao: SituacaoDeAprovacao,
+        *,
+        nome: str = "conceito",
+        area: str | None = None,
+    ) -> None:
+        self._conceitos[conceito_id] = ResumoDeConceito(
+            conceito_id=conceito_id, nome=nome, area=area, situacao=situacao
+        )
+
+    # ConsultaDeConceitos
     def situacao_do(self, conceito_id: ConceitoId) -> SituacaoDeAprovacao | None:
-        return self._situacoes.get(conceito_id)
+        resumo = self._conceitos.get(conceito_id)
+        return None if resumo is None else resumo.situacao
+
+    def resumos(
+        self, conceito_ids: Collection[ConceitoId]
+    ) -> Mapping[ConceitoId, ResumoDeConceito]:
+        return {i: self._conceitos[i] for i in conceito_ids if i in self._conceitos}
+
+    def propostos(self) -> Sequence[ResumoDeConceito]:
+        propostos = [
+            r for r in self._conceitos.values() if r.situacao is SituacaoDeAprovacao.PROPOSTO
+        ]
+        return sorted(propostos, key=lambda r: (r.nome.casefold(), r.conceito_id))
+
+    # ComandosDeConceitos
+    def propor(self, *, nome: str, area: str | None) -> ConceitoId:
+        if not nome.strip():
+            raise RegraDeConhecimentoNoFake("nome vazio")
+        conceito_id = ConceitoId(self._ids.novo())
+        self.definir(conceito_id, SituacaoDeAprovacao.PROPOSTO, nome=nome, area=area)
+        return conceito_id
+
+    def aprovar(self, conceito_id: ConceitoId) -> None:
+        self._mudar(conceito_id, SituacaoDeAprovacao.APROVADO)
+
+    def descartar(self, conceito_id: ConceitoId) -> None:
+        self._mudar(conceito_id, SituacaoDeAprovacao.DESCARTADO)
+
+    def _mudar(self, conceito_id: ConceitoId, destino: SituacaoDeAprovacao) -> None:
+        resumo = self._conceitos.get(conceito_id)
+        if resumo is None:
+            raise RegraDeConhecimentoNoFake("conceito não existe")
+        if resumo.situacao is not SituacaoDeAprovacao.PROPOSTO:
+            raise RegraDeConhecimentoNoFake(f"conceito {resumo.situacao.value}")
+        self.definir(conceito_id, destino, nome=resumo.nome, area=resumo.area)
 
 
 class RepositorioDeCardsEmMemoria:
@@ -94,6 +151,12 @@ class RepositorioDeCardsEmMemoria:
     def listar_por_situacao(self, *, situacao: SituacaoDoCard) -> Sequence[Card]:
         na_situacao = [card for card in self._cards.values() if card.situacao is situacao]
         return sorted(na_situacao, key=lambda card: (card.criado_em, card.id))
+
+    def listar_do_conceito(
+        self, *, conceito_id: ConceitoId, situacao: SituacaoDoCard
+    ) -> Sequence[Card]:
+        na_situacao = self.listar_por_situacao(situacao=situacao)
+        return [card for card in na_situacao if card.conceito_id == conceito_id]
 
 
 def _vence_em(card: Card) -> datetime:

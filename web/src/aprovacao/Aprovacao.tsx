@@ -1,0 +1,584 @@
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+
+import {
+  mensagemDe,
+  type ApiDeAprovacao,
+  type CardDaProposta,
+  type PropostaNova,
+  type PropostasDoConceito,
+} from "../api/cliente";
+import { contar } from "../texto";
+import { contarPendentes, montarProposta, type LinhaDeCard } from "./formulario";
+
+type Carga =
+  | { fase: "carregando" }
+  | { fase: "pronta"; propostas: PropostasDoConceito[] }
+  | { fase: "falha"; mensagem: string };
+
+/** Roda uma ação no servidor e recarrega a lista. Devolve se deu certo. */
+type Executar = (acao: () => Promise<void>) => Promise<boolean>;
+
+interface Props {
+  api: ApiDeAprovacao;
+  aoMudarPendentes?: (quantos: number) => void;
+}
+
+/** A tela de aprovação: o que a IA (ou o próprio Rafael) propôs, agrupado por conceito. */
+export function Aprovacao({ api, aoMudarPendentes }: Props) {
+  const [carga, setCarga] = useState<Carga>({ fase: "carregando" });
+  const [versao, setVersao] = useState(0);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [criando, setCriando] = useState(false);
+  const emAndamento = useRef(false);
+
+  useEffect(() => {
+    let ignorar = false;
+    api.listarPropostas().then(
+      (propostas) => {
+        if (ignorar) return;
+        setCarga({ fase: "pronta", propostas });
+        aoMudarPendentes?.(contarPendentes(propostas));
+      },
+      (falha: unknown) => {
+        if (!ignorar) setCarga({ fase: "falha", mensagem: mensagemDe(falha) });
+      },
+    );
+    return () => {
+      ignorar = true;
+    };
+  }, [api, versao, aoMudarPendentes]);
+
+  const recarregar = useCallback(() => {
+    setVersao((anterior) => anterior + 1);
+  }, []);
+
+  const executar = useCallback<Executar>(
+    async (acao) => {
+      // Uma decisão por vez: clique duplo não manda o mesmo pedido duas vezes.
+      if (emAndamento.current) return false;
+      emAndamento.current = true;
+      setOcupado(true);
+      setErro(null);
+      try {
+        await acao();
+        recarregar();
+        return true;
+      } catch (falha) {
+        setErro(mensagemDe(falha));
+        return false;
+      } finally {
+        emAndamento.current = false;
+        setOcupado(false);
+      }
+    },
+    [recarregar],
+  );
+
+  return (
+    <main className="aprovacao">
+      <header className="topo">
+        <h1>Aprovação</h1>
+        {!criando && (
+          <button
+            type="button"
+            className="principal"
+            onClick={() => {
+              setCriando(true);
+            }}
+          >
+            Novo conceito
+          </button>
+        )}
+      </header>
+
+      {erro !== null && (
+        <p role="alert" className="erro">
+          {erro}
+        </p>
+      )}
+
+      {criando && (
+        <FormularioDeProposta
+          ocupado={ocupado}
+          aoEnviar={async (proposta) => {
+            if (await executar(() => api.proporConceitoComCards(proposta))) setCriando(false);
+          }}
+          aoCancelar={() => {
+            setCriando(false);
+          }}
+        />
+      )}
+
+      {carga.fase === "carregando" && <p role="status">Carregando…</p>}
+
+      {carga.fase === "falha" && (
+        <section className="aviso">
+          <p role="alert">{carga.mensagem}</p>
+          <button type="button" onClick={recarregar}>
+            Tentar de novo
+          </button>
+        </section>
+      )}
+
+      {carga.fase === "pronta" && carga.propostas.length === 0 && !criando && (
+        <section className="aviso">
+          <h2>Nada esperando você</h2>
+          <p>
+            O que o ChatGPT ou o Claude propuserem aparece aqui para você aprovar. Também dá para
+            criar um conceito em “Novo conceito”.
+          </p>
+        </section>
+      )}
+
+      {carga.fase === "pronta" &&
+        carga.propostas.map((proposta) => (
+          <GrupoDoConceito
+            key={proposta.conceito_id}
+            proposta={proposta}
+            api={api}
+            ocupado={ocupado}
+            executar={executar}
+          />
+        ))}
+    </main>
+  );
+}
+
+interface PropsDoGrupo {
+  proposta: PropostasDoConceito;
+  api: ApiDeAprovacao;
+  ocupado: boolean;
+  executar: Executar;
+}
+
+function GrupoDoConceito({ proposta, api, ocupado, executar }: PropsDoGrupo) {
+  const [editando, setEditando] = useState(false);
+  const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
+  const { conceito_id: id, nome, area, cards } = proposta;
+  const proposto = proposta.situacao === "proposto";
+  const quantos = cards.length;
+  const idDoTitulo = `conceito-${id}`;
+
+  return (
+    <section className="grupo" aria-labelledby={idDoTitulo}>
+      {editando ? (
+        <FormularioDeConceito
+          nome={nome}
+          area={area}
+          ocupado={ocupado}
+          aoSalvar={async (novoNome, novaArea) => {
+            if (await executar(() => api.editarConceito(id, novoNome, novaArea))) {
+              setEditando(false);
+            }
+          }}
+          aoCancelar={() => {
+            setEditando(false);
+          }}
+        />
+      ) : (
+        <header className="cabeca-do-grupo">
+          <h2 id={idDoTitulo}>{nome}</h2>
+          {area !== null && <span className="area">{area}</span>}
+          <span className={proposto ? "selo" : "selo selo-neutro"}>
+            {proposto ? "conceito proposto" : "conceito já aprovado"}
+          </span>
+        </header>
+      )}
+
+      {proposto && !editando && !confirmandoDescarte && (
+        <div className="acoes">
+          <button
+            type="button"
+            className="principal"
+            disabled={ocupado}
+            onClick={() => void executar(() => api.aprovarConceitoComCards(id))}
+          >
+            {quantos === 0
+              ? "Aprovar conceito"
+              : `Aprovar tudo (${contar(quantos, "card", "cards")})`}
+          </button>
+          {quantos > 0 && (
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => void executar(() => api.aprovarConceito(id))}
+            >
+              Aprovar só o conceito
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() => {
+              setEditando(true);
+            }}
+          >
+            Editar conceito
+          </button>
+          <button
+            type="button"
+            className="perigo"
+            disabled={ocupado}
+            onClick={() => {
+              setConfirmandoDescarte(true);
+            }}
+          >
+            Descartar conceito
+          </button>
+        </div>
+      )}
+
+      {confirmandoDescarte && (
+        <div className="confirmacao">
+          <p>
+            Descartar “{nome}”
+            {quantos > 0 &&
+              ` e ${quantos === 1 ? "o card proposto" : `os ${String(quantos)} cards propostos`} dele`}
+            ? Não dá para desfazer.
+          </p>
+          <div className="acoes">
+            <button
+              type="button"
+              className="perigo"
+              disabled={ocupado}
+              onClick={() => void executar(() => api.descartarConceito(id))}
+            >
+              Sim, descartar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmandoDescarte(false);
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!proposto && quantos > 1 && (
+        <div className="acoes">
+          <button
+            type="button"
+            className="principal"
+            disabled={ocupado}
+            onClick={() => void executar(() => api.aprovarConceitoComCards(id))}
+          >
+            Aprovar os {quantos} cards
+          </button>
+        </div>
+      )}
+
+      {quantos > 0 && (
+        <ul className="cards-propostos">
+          {cards.map((card) => (
+            <li key={card.id}>
+              <CardProposto
+                card={card}
+                conceitoAprovado={!proposto}
+                api={api}
+                ocupado={ocupado}
+                executar={executar}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+interface PropsDoCard {
+  card: CardDaProposta;
+  conceitoAprovado: boolean;
+  api: ApiDeAprovacao;
+  ocupado: boolean;
+  executar: Executar;
+}
+
+function CardProposto({ card, conceitoAprovado, api, ocupado, executar }: PropsDoCard) {
+  const [editando, setEditando] = useState(false);
+
+  if (editando) {
+    return (
+      <FormularioDeCard
+        frente={card.frente}
+        verso={card.verso}
+        ocupado={ocupado}
+        aoSalvar={async (frente, verso) => {
+          if (await executar(() => api.editarCard(card.id, frente, verso))) setEditando(false);
+        }}
+        aoCancelar={() => {
+          setEditando(false);
+        }}
+      />
+    );
+  }
+
+  return (
+    <article className="card-proposto" aria-label={`Card: ${card.frente}`}>
+      <p className="frente">{card.frente}</p>
+      <p className="verso">{card.verso}</p>
+      <div className="acoes">
+        {conceitoAprovado && (
+          <button
+            type="button"
+            className="principal"
+            disabled={ocupado}
+            onClick={() => void executar(() => api.aprovarCard(card.id))}
+          >
+            Aprovar card
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={() => {
+            setEditando(true);
+          }}
+        >
+          Editar card
+        </button>
+        <button
+          type="button"
+          className="perigo"
+          disabled={ocupado}
+          onClick={() => void executar(() => api.descartarCard(card.id))}
+        >
+          Descartar card
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function aoEnviarFormulario(acao: () => void) {
+  return (evento: SyntheticEvent) => {
+    evento.preventDefault();
+    acao();
+  };
+}
+
+interface PropsDoFormularioDeConceito {
+  nome: string;
+  area: string | null;
+  ocupado: boolean;
+  aoSalvar: (nome: string, area: string | null) => Promise<void>;
+  aoCancelar: () => void;
+}
+
+function FormularioDeConceito(props: PropsDoFormularioDeConceito) {
+  const [nome, setNome] = useState(props.nome);
+  const [area, setArea] = useState(props.area ?? "");
+
+  return (
+    <form
+      className="formulario"
+      aria-label="Editar conceito"
+      onSubmit={aoEnviarFormulario(() => void props.aoSalvar(nome, area.trim() || null))}
+    >
+      <label>
+        Nome do conceito
+        <input
+          value={nome}
+          required
+          onChange={(e) => {
+            setNome(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        Área (opcional)
+        <input
+          value={area}
+          onChange={(e) => {
+            setArea(e.target.value);
+          }}
+        />
+      </label>
+      <BotoesDoFormulario rotulo="Salvar" ocupado={props.ocupado} aoCancelar={props.aoCancelar} />
+    </form>
+  );
+}
+
+interface PropsDoFormularioDeCard {
+  frente: string;
+  verso: string;
+  ocupado: boolean;
+  aoSalvar: (frente: string, verso: string) => Promise<void>;
+  aoCancelar: () => void;
+}
+
+function FormularioDeCard(props: PropsDoFormularioDeCard) {
+  const [frente, setFrente] = useState(props.frente);
+  const [verso, setVerso] = useState(props.verso);
+
+  return (
+    <form
+      className="formulario"
+      aria-label="Editar card"
+      onSubmit={aoEnviarFormulario(() => void props.aoSalvar(frente, verso))}
+    >
+      <label>
+        Frente
+        <textarea
+          value={frente}
+          required
+          rows={2}
+          onChange={(e) => {
+            setFrente(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        Verso
+        <textarea
+          value={verso}
+          required
+          rows={3}
+          onChange={(e) => {
+            setVerso(e.target.value);
+          }}
+        />
+      </label>
+      <BotoesDoFormulario rotulo="Salvar" ocupado={props.ocupado} aoCancelar={props.aoCancelar} />
+    </form>
+  );
+}
+
+interface PropsDoFormularioDeProposta {
+  ocupado: boolean;
+  aoEnviar: (proposta: PropostaNova) => Promise<void>;
+  aoCancelar: () => void;
+}
+
+function FormularioDeProposta({ ocupado, aoEnviar, aoCancelar }: PropsDoFormularioDeProposta) {
+  const [nome, setNome] = useState("");
+  const [area, setArea] = useState("");
+  const [linhas, setLinhas] = useState<LinhaDeCard[]>([{ chave: 0, frente: "", verso: "" }]);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  function mudarLinha(chave: number, campo: "frente" | "verso", valor: string) {
+    setLinhas((atuais) =>
+      atuais.map((linha) => (linha.chave === chave ? { ...linha, [campo]: valor } : linha)),
+    );
+  }
+
+  function enviar() {
+    const montagem = montarProposta(nome, area, linhas);
+    if (!montagem.ok) {
+      setAviso(montagem.erro);
+      return;
+    }
+    setAviso(null);
+    void aoEnviar(montagem.proposta);
+  }
+
+  return (
+    <form
+      className="formulario grupo"
+      aria-label="Novo conceito"
+      onSubmit={aoEnviarFormulario(enviar)}
+    >
+      <h2>Novo conceito</h2>
+      <p className="dica">Tudo nasce proposto: depois é só aprovar aqui embaixo.</p>
+      <label>
+        Nome do conceito
+        <input
+          value={nome}
+          onChange={(e) => {
+            setNome(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        Área (opcional)
+        <input
+          value={area}
+          onChange={(e) => {
+            setArea(e.target.value);
+          }}
+        />
+      </label>
+
+      {linhas.map((linha, indice) => (
+        <fieldset key={linha.chave} className="linha-de-card">
+          <legend>Card {indice + 1}</legend>
+          <label>
+            Frente do card {indice + 1}
+            <textarea
+              value={linha.frente}
+              rows={2}
+              onChange={(e) => {
+                mudarLinha(linha.chave, "frente", e.target.value);
+              }}
+            />
+          </label>
+          <label>
+            Verso do card {indice + 1}
+            <textarea
+              value={linha.verso}
+              rows={2}
+              onChange={(e) => {
+                mudarLinha(linha.chave, "verso", e.target.value);
+              }}
+            />
+          </label>
+          {linhas.length > 1 && (
+            <button
+              type="button"
+              className="perigo"
+              onClick={() => {
+                setLinhas((atuais) => atuais.filter((outra) => outra.chave !== linha.chave));
+              }}
+            >
+              Remover card {indice + 1}
+            </button>
+          )}
+        </fieldset>
+      ))}
+
+      <button
+        type="button"
+        onClick={() => {
+          setLinhas((atuais) => [
+            ...atuais,
+            { chave: Math.max(...atuais.map((l) => l.chave)) + 1, frente: "", verso: "" },
+          ]);
+        }}
+      >
+        + Adicionar card
+      </button>
+
+      {aviso !== null && (
+        <p role="alert" className="erro">
+          {aviso}
+        </p>
+      )}
+      <BotoesDoFormulario rotulo="Criar proposta" ocupado={ocupado} aoCancelar={aoCancelar} />
+    </form>
+  );
+}
+
+function BotoesDoFormulario({
+  rotulo,
+  ocupado,
+  aoCancelar,
+}: {
+  rotulo: string;
+  ocupado: boolean;
+  aoCancelar: () => void;
+}) {
+  return (
+    <div className="acoes">
+      <button type="submit" className="principal" disabled={ocupado}>
+        {rotulo}
+      </button>
+      <button type="button" onClick={aoCancelar}>
+        Cancelar
+      </button>
+    </div>
+  );
+}

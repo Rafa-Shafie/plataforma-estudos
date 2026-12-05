@@ -63,6 +63,12 @@ class Conceito(RaizDeAgregado):
         self._exigir_proposto("descartado")
         self._situacao = SituacaoDeAprovacao.DESCARTADO
 
+    def editar(self, *, nome: str, area: str | None) -> None:
+        """O Rafael corrige a proposta antes de aprovar. Depois de aprovado, não muda (ADR 0024)."""
+        self._exigir_proposto("editado")
+        self._nome = _validar_nome(nome)
+        self._area = _normalizar_area(area)
+
     def _exigir_proposto(self, destino: str) -> None:
         if self._situacao is not SituacaoDeAprovacao.PROPOSTO:
             raise TransicaoDeConceitoInvalida(

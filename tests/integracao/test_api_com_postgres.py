@@ -121,6 +121,49 @@ def test_listas_de_aprovacao_leem_do_banco(fabrica: sessionmaker[Session]) -> No
     assert cards[0]["origem"] == "manual"
 
 
+def test_a_tela_de_aprovacao_sobre_o_banco(fabrica: sessionmaker[Session]) -> None:
+    """Conceito e cards na mesma transação, nos dois esquemas (ADR 0025)."""
+    relogio = RelogioFixo(MEIO_DIA)
+    ids = GeradorDeIdsSequencial()
+    cliente = TestClient(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
+    heap = cliente.post("/api/propostas", json={"nome": "Heap", **CARDS}).json()
+    pilha = cliente.post("/api/propostas", json={"nome": "Pilha", **CARDS}).json()
+
+    propostas = cliente.get("/api/propostas").json()
+    assert [(p["nome"], len(p["cards"])) for p in propostas] == [("Heap", 3), ("Pilha", 3)]
+
+    editado = cliente.put(f"/api/cards/{heap['card_ids'][0]}", json={"frente": "F?", "verso": "V."})
+    assert editado.status_code == 204
+    aprovados = cliente.post(f"/api/conceitos/{heap['conceito_id']}/aprovar-com-cards").json()
+    assert aprovados == {"ids": heap["card_ids"]}
+    assert cliente.post(f"/api/conceitos/{pilha['conceito_id']}/descartar").status_code == 204
+
+    assert cliente.get("/api/propostas").json() == []
+    novos = cliente.get("/api/sessao").json()["novos"]  # limite de 2 novos por dia
+    assert [(card["frente"], card["verso"]) for card in novos][:1] == [("F?", "V.")]
+    with fabrica() as sessao:
+        por_situacao: dict[str, int] = dict(
+            sessao.execute(
+                text("select situacao, count(*) from pratica.card group by situacao")
+            ).all()
+        )
+    assert por_situacao == {"ativo": 3, "descartado": 3}
+
+
+def test_proposta_recusada_nao_deixa_conceito_no_banco(fabrica: sessionmaker[Session]) -> None:
+    cliente = TestClient(
+        criar_app(_aplicacao(fabrica, RelogioFixo(MEIO_DIA), GeradorDeIdsSequencial()).transacao)
+    )
+    cards_com_um_vazio = {"cards": [*CARDS["cards"], {"frente": "sem verso", "verso": ""}]}
+
+    resposta = cliente.post("/api/propostas", json={"nome": "Heap", **cards_com_um_vazio})
+
+    assert resposta.status_code == 422
+    with fabrica() as sessao:
+        assert sessao.execute(text("select count(*) from conhecimento.conceito")).scalar_one() == 0
+        assert sessao.execute(text("select count(*) from pratica.card")).scalar_one() == 0
+
+
 def test_se_algo_falha_no_meio_nada_fica_pela_metade(fabrica: sessionmaker[Session]) -> None:
     relogio = RelogioFixo(MEIO_DIA)
     ids = GeradorDeIdsSequencial()

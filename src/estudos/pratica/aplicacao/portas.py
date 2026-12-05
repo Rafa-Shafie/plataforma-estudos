@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from datetime import date, datetime
 from typing import Protocol
 
+from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
@@ -54,6 +55,12 @@ class RepositorioDeCards(Protocol):
 
     def listar_por_situacao(self, *, situacao: SituacaoDoCard) -> Sequence[Card]:
         """Os cards naquela situação, do mais antigo (por criação) ao mais novo; empate pelo id."""
+        ...
+
+    def listar_do_conceito(
+        self, *, conceito_id: ConceitoId, situacao: SituacaoDoCard
+    ) -> Sequence[Card]:
+        """Os cards do conceito naquela situação, do mais antigo (por criação); empate pelo id."""
         ...
 
 

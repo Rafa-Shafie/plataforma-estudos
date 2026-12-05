@@ -1,0 +1,225 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { ErroDaApi } from "../api/cliente";
+import { ApiFalsa, umaProposta, umCardProposto } from "../teste/apiFalsa";
+import { Aprovacao } from "./Aprovacao";
+
+const HEAP = umaProposta("c1", {
+  nome: "Heap",
+  area: "Árvores",
+  cards: [umCardProposto("k1", "O que é um heap?"), umCardProposto("k2", "Custo de inserir?")],
+});
+
+async function grupo(nome: string) {
+  return screen.findByRole("region", { name: nome });
+}
+
+describe("Aprovacao", () => {
+  it("mostra cada conceito com os cards propostos dele", async () => {
+    render(<Aprovacao api={new ApiFalsa([HEAP])} />);
+
+    const heap = await grupo("Heap");
+    expect(within(heap).getByText("Árvores")).toBeInTheDocument();
+    expect(within(heap).getByText("conceito proposto")).toBeInTheDocument();
+    expect(within(heap).getByText("O que é um heap?")).toBeInTheDocument();
+    expect(within(heap).getByText("verso k1")).toBeInTheDocument();
+    expect(within(heap).getByRole("button", { name: "Aprovar tudo (2 cards)" })).toBeEnabled();
+  });
+
+  it("sem nada esperando, diz isso", async () => {
+    render(<Aprovacao api={new ApiFalsa([])} />);
+
+    expect(await screen.findByText("Nada esperando você")).toBeInTheDocument();
+  });
+
+  it("aprovar tudo manda uma decisão só e recarrega a lista", async () => {
+    const api = new ApiFalsa([HEAP], []);
+    const aoMudarPendentes = vi.fn();
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} aoMudarPendentes={aoMudarPendentes} />);
+
+    await usuario.click(
+      within(await grupo("Heap")).getByRole("button", { name: "Aprovar tudo (2 cards)" }),
+    );
+
+    expect(await screen.findByText("Nada esperando você")).toBeInTheDocument();
+    expect(api.acoes).toEqual(["aprovarConceitoComCards:c1"]);
+    expect(aoMudarPendentes.mock.calls).toEqual([[3], [0]]);
+  });
+
+  it("dá para aprovar só o conceito", async () => {
+    const api = new ApiFalsa([HEAP]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(
+      within(await grupo("Heap")).getByRole("button", { name: "Aprovar só o conceito" }),
+    );
+
+    expect(api.acoes).toEqual(["aprovarConceito:c1"]);
+  });
+
+  it("descartar o conceito pede confirmação e avisa que os cards vão junto", async () => {
+    const api = new ApiFalsa([HEAP]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const heap = await grupo("Heap");
+
+    await usuario.click(within(heap).getByRole("button", { name: "Descartar conceito" }));
+    expect(
+      within(heap).getByText(/e os 2 cards propostos dele\? Não dá para desfazer\./),
+    ).toBeVisible();
+    await usuario.click(within(heap).getByRole("button", { name: "Cancelar" }));
+    expect(api.acoes).toEqual([]);
+
+    await usuario.click(within(heap).getByRole("button", { name: "Descartar conceito" }));
+    await usuario.click(within(heap).getByRole("button", { name: "Sim, descartar" }));
+
+    expect(api.acoes).toEqual(["descartarConceito:c1"]);
+  });
+
+  it("enquanto o conceito é proposto, card não se aprova sozinho", async () => {
+    render(<Aprovacao api={new ApiFalsa([HEAP])} />);
+    const card = await screen.findByRole("article", { name: "Card: O que é um heap?" });
+
+    expect(within(card).queryByRole("button", { name: "Aprovar card" })).not.toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: "Descartar card" })).toBeInTheDocument();
+  });
+
+  it("card novo de conceito já aprovado: aprovar ou descartar um por um", async () => {
+    const aprovado = umaProposta("c2", {
+      nome: "Pilha",
+      situacao: "aprovado",
+      cards: [umCardProposto("k3", "LIFO?"), umCardProposto("k4", "Push?")],
+    });
+    const api = new ApiFalsa([aprovado]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const pilha = await grupo("Pilha");
+
+    expect(within(pilha).getByText("conceito já aprovado")).toBeInTheDocument();
+    expect(
+      within(pilha).queryByRole("button", { name: "Descartar conceito" }),
+    ).not.toBeInTheDocument();
+
+    const lifo = within(pilha).getByRole("article", { name: "Card: LIFO?" });
+    await usuario.click(within(lifo).getByRole("button", { name: "Aprovar card" }));
+    const push = await screen.findByRole("article", { name: "Card: Push?" });
+    await usuario.click(within(push).getByRole("button", { name: "Descartar card" }));
+    await usuario.click(
+      await within(await grupo("Pilha")).findByRole("button", { name: "Aprovar os 2 cards" }),
+    );
+
+    expect(api.acoes).toEqual(["aprovarCard:k3", "descartarCard:k4", "aprovarConceitoComCards:c2"]);
+  });
+
+  it("editar um card proposto", async () => {
+    const api = new ApiFalsa([HEAP]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const card = await screen.findByRole("article", { name: "Card: O que é um heap?" });
+
+    await usuario.click(within(card).getByRole("button", { name: "Editar card" }));
+    const formulario = screen.getByRole("form", { name: "Editar card" });
+    const frente = within(formulario).getByLabelText("Frente");
+    await usuario.clear(frente);
+    await usuario.type(frente, "O que é um min-heap?");
+    await usuario.click(within(formulario).getByRole("button", { name: "Salvar" }));
+
+    expect(api.acoes).toEqual(["editarCard:k1:O que é um min-heap?:verso k1"]);
+    expect(screen.queryByRole("form", { name: "Editar card" })).not.toBeInTheDocument();
+  });
+
+  it("editar o conceito, tirando a área", async () => {
+    const api = new ApiFalsa([HEAP]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(
+      within(await grupo("Heap")).getByRole("button", { name: "Editar conceito" }),
+    );
+    const formulario = screen.getByRole("form", { name: "Editar conceito" });
+    await usuario.clear(within(formulario).getByLabelText("Nome do conceito"));
+    await usuario.type(within(formulario).getByLabelText("Nome do conceito"), "Min-heap");
+    await usuario.clear(within(formulario).getByLabelText("Área (opcional)"));
+    await usuario.click(within(formulario).getByRole("button", { name: "Salvar" }));
+
+    expect(api.acoes).toEqual(["editarConceito:c1:Min-heap:null"]);
+  });
+
+  it("se o servidor recusar a edição, avisa e o formulário continua aberto", async () => {
+    const api = new ApiFalsa([HEAP]);
+    api.falhaNaProximaAcao = "A frente do card não pode ser vazia.";
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const card = await screen.findByRole("article", { name: "Card: O que é um heap?" });
+
+    await usuario.click(within(card).getByRole("button", { name: "Editar card" }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "A frente do card não pode ser vazia.",
+    );
+    expect(screen.getByRole("form", { name: "Editar card" })).toBeInTheDocument();
+  });
+
+  it("criar um conceito novo com cards", async () => {
+    const api = new ApiFalsa([], [umaProposta("c9", { nome: "Fila" })]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    await screen.findByText("Nada esperando você");
+
+    await usuario.click(screen.getByRole("button", { name: "Novo conceito" }));
+    const formulario = screen.getByRole("form", { name: "Novo conceito" });
+    await usuario.type(within(formulario).getByLabelText("Nome do conceito"), "Fila");
+    await usuario.type(within(formulario).getByLabelText("Frente do card 1"), "FIFO?");
+    await usuario.type(within(formulario).getByLabelText("Verso do card 1"), "Primeiro a sair.");
+    await usuario.click(within(formulario).getByRole("button", { name: "+ Adicionar card" }));
+    await usuario.type(within(formulario).getByLabelText("Frente do card 2"), "Enfileirar?");
+    await usuario.type(within(formulario).getByLabelText("Verso do card 2"), "No fim.");
+    await usuario.click(within(formulario).getByRole("button", { name: "Criar proposta" }));
+
+    expect(await grupo("Fila")).toBeInTheDocument();
+    expect(api.propostasCriadas).toEqual([
+      {
+        nome: "Fila",
+        area: null,
+        cards: [
+          { frente: "FIFO?", verso: "Primeiro a sair." },
+          { frente: "Enfileirar?", verso: "No fim." },
+        ],
+      },
+    ]);
+    expect(screen.queryByRole("form", { name: "Novo conceito" })).not.toBeInTheDocument();
+  });
+
+  it("formulário novo incompleto avisa e não envia", async () => {
+    const api = new ApiFalsa([]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Novo conceito" }));
+    const formulario = screen.getByRole("form", { name: "Novo conceito" });
+    await usuario.type(within(formulario).getByLabelText("Nome do conceito"), "Fila");
+    await usuario.type(within(formulario).getByLabelText("Frente do card 1"), "só a frente");
+    await usuario.click(within(formulario).getByRole("button", { name: "Criar proposta" }));
+
+    expect(within(formulario).getByRole("alert")).toHaveTextContent(
+      "Cada card precisa de frente e verso.",
+    );
+    expect(api.acoes).toEqual([]);
+  });
+
+  it("se a lista não carregar, avisa e deixa tentar de novo", async () => {
+    const api = new ApiFalsa(new ErroDaApi("Não consegui falar com o servidor."), [HEAP]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não consegui falar");
+    await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
+
+    expect(await grupo("Heap")).toBeInTheDocument();
+  });
+});

@@ -6,8 +6,8 @@ Fonte: briefing seção 5.2 e ADRs 0003 e 0005. Na F0 existem só as pastas e as
 
 | Contexto | Responsabilidade | Modelo | Publica (contratos) | Consome |
 |---|---|---|---|---|
-| **Conhecimento** | Conceitos, áreas, relações, estados | DDD tático: agregado `Conceito` | `ConceitoMudouDeEstado`, `ConceitoReativado`, identificador e consulta de conceito | nada de outros contextos |
-| **Prática** | Cards, agenda, sessões, tentativas, plano da semana | DDD tático: agregados `Card`, `Sessao`, `Tentativa` | `RevisaoRegistrada`, `TentativaRegistrada` | identificador e estado do conceito (Conhecimento) |
+| **Conhecimento** | Conceitos, áreas, relações, estados | DDD tático: agregado `Conceito` | `ConceitoMudouDeEstado`, `ConceitoReativado`, identificador, consulta e comandos de conceito (propor, aprovar, descartar; ADR 0025) | nada de outros contextos |
+| **Prática** | Cards, agenda, sessões, tentativas, plano da semana | DDD tático: agregados `Card`, `Sessao`, `Tentativa` | `RevisaoRegistrada`, `TentativaRegistrada` | identificador e estado do conceito; comandos de conceito, para decidir conceito e cards juntos (Conhecimento, ADR 0025) |
 | **Avaliação** | Domínio por conceito, calibração, gargalos, prontidão, previsão, relatórios, política de avaliação | Lado de leitura (CQRS leve), sem agregados | consultas de fraqueza, prontidão e plano | eventos de Prática e de Conhecimento, para manter modelos de leitura próprios |
 | **Ingestão** | Cursos, materiais, ementa, despejo, importação, deduplicação | Pipeline com aprovação humana | `ConceitoPropostoAprovado` | identificador de conceito e pedido de criação (Conhecimento) |
 
@@ -24,7 +24,7 @@ Tudo isso é verificado por `.importlinter` (ver ADR 0004).
 ## Quem fala com quem
 
 ```
-Ingestão ──pede criação / lê conceito──▶ Conhecimento ◀──lê conceito/estado── Prática
+Ingestão ──pede criação / lê conceito──▶ Conhecimento ◀──lê/comanda conceito── Prática
                                               │                                  │
                                        eventos (contratos)               eventos (contratos)
                                               └──────────▶ Avaliação ◀───────────┘

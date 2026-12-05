@@ -6,10 +6,17 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
+    AprovarConceitoComCards,
+    DescartarConceitoComCards,
+)
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
+from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
+from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
 from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
+from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.dominio.card import OrigemDoCard
@@ -33,7 +40,7 @@ class Cenario:
         self.cards = RepositorioDeCardsEmMemoria()
         self.revisoes = RepositorioDeRevisoesEmMemoria()
         self.agendador = AgendadorDeTeste()
-        self.conceitos = ConsultaDeConceitosFalsa()
+        self.conceitos = ConsultaDeConceitosFalsa(self.ids)
         self.publicador = PublicadorEmMemoria()
         self.parametros = ParametrosDeRevisao(
             limite_de_novos_por_dia=limite_de_novos,
@@ -75,6 +82,29 @@ class Cenario:
     def listar_cards(self) -> ListarCards:
         return ListarCards(cards=self.cards)
 
+    def editar_card(self) -> EditarCard:
+        return EditarCard(cards=self.cards)
+
+    def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards:
+        return AprovarConceitoComCards(
+            cards=self.cards, conceitos=self.conceitos, comandos=self.conceitos
+        )
+
+    def descartar_conceito_com_cards(self) -> DescartarConceitoComCards:
+        return DescartarConceitoComCards(cards=self.cards, comandos=self.conceitos)
+
+    def propor_conceito_com_cards(self) -> ProporConceitoComCards:
+        return ProporConceitoComCards(
+            cards=self.cards,
+            conceitos=self.conceitos,
+            comandos=self.conceitos,
+            ids=self.ids,
+            relogio=self.relogio,
+        )
+
+    def listar_propostas(self) -> ListarPropostas:
+        return ListarPropostas(cards=self.cards, conceitos=self.conceitos)
+
     def iniciar_sessao(self) -> IniciarSessao:
         return IniciarSessao(
             cards=self.cards,
@@ -84,10 +114,22 @@ class Cenario:
         )
 
     # Atalhos para montar o ponto de partida do teste.
-    def conceito(self, situacao: SituacaoDeAprovacao = SituacaoDeAprovacao.APROVADO) -> ConceitoId:
+    def conceito(
+        self,
+        situacao: SituacaoDeAprovacao = SituacaoDeAprovacao.APROVADO,
+        *,
+        nome: str = "conceito",
+    ) -> ConceitoId:
         conceito_id = ConceitoId(self.ids.novo())
-        self.conceitos.definir(conceito_id, situacao)
+        self.conceitos.definir(conceito_id, situacao, nome=nome)
         return conceito_id
+
+    def cards_propostos(self, conceito_id: ConceitoId, *frentes: str) -> list[CardId]:
+        return self.propor_cards().executar(
+            conceito_id=conceito_id,
+            cards=[CardProposto(frente=frente, verso="resposta") for frente in frentes],
+            origem=OrigemDoCard.MANUAL,
+        )
 
     def card_ativo(self, conceito_id: ConceitoId, frente: str = "pergunta?") -> CardId:
         """Propõe e aprova um card, como o Rafael faria na tela de aprovação."""

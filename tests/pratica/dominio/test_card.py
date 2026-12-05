@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
@@ -130,6 +131,28 @@ def test_card_descartado_nao_volta() -> None:
 
     with pytest.raises(TransicaoDeCardInvalida):
         card.aprovar()
+
+
+def test_card_proposto_pode_ser_editado() -> None:
+    card = _card_proposto()
+    novo = PerguntaResposta(frente="O que é um min-heap?", verso="O menor fica na raiz.")
+
+    card.editar(conteudo=novo)
+
+    assert card.conteudo == novo
+    assert card.situacao is SituacaoDoCard.PROPOSTO
+
+
+@pytest.mark.parametrize("decidir", [Card.aprovar, Card.descartar])
+def test_card_decidido_nao_pode_ser_editado(decidir: Callable[[Card], None]) -> None:
+    card = _card_proposto()
+    original = card.conteudo
+    decidir(card)
+
+    with pytest.raises(TransicaoDeCardInvalida):
+        card.editar(conteudo=PerguntaResposta(frente="outra", verso="coisa"))
+
+    assert card.conteudo == original
 
 
 def test_card_proposto_nao_pode_ser_respondido() -> None:

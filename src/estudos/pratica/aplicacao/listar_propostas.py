@@ -1,0 +1,75 @@
+"""Caso de uso: o que espera a decisão do Rafael, agrupado por conceito (ADR 0025).
+
+Entra cada conceito proposto (mesmo sem cards) e cada conceito com cards propostos (ex.: cards
+novos para um conceito já aprovado). Serve à tela de aprovação e, na fatia 6, ao MCP.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    ConsultaDeConceitos,
+    SituacaoDeAprovacao,
+)
+from estudos.pratica.aplicacao.portas import RepositorioDeCards
+from estudos.pratica.contratos.card import CardId
+from estudos.pratica.dominio.card import Card, OrigemDoCard, SituacaoDoCard
+
+
+@dataclass(frozen=True)
+class CardDaProposta:
+    card_id: CardId
+    frente: str
+    verso: str
+    origem: OrigemDoCard
+    criado_em: datetime
+
+
+@dataclass(frozen=True)
+class PropostasDoConceito:
+    conceito_id: ConceitoId
+    nome: str
+    area: str | None
+    situacao: SituacaoDeAprovacao
+    cards: tuple[CardDaProposta, ...]
+
+
+class ListarPropostas:
+    def __init__(self, *, cards: RepositorioDeCards, conceitos: ConsultaDeConceitos) -> None:
+        self._cards = cards
+        self._conceitos = conceitos
+
+    def executar(self) -> tuple[PropostasDoConceito, ...]:
+        """Por nome do conceito (sem diferenciar maiúsculas); os cards, do mais antigo."""
+        cards_por_conceito: dict[ConceitoId, list[CardDaProposta]] = {}
+        for card in self._cards.listar_por_situacao(situacao=SituacaoDoCard.PROPOSTO):
+            cards_por_conceito.setdefault(card.conceito_id, []).append(_da_proposta(card))
+
+        resumos = {resumo.conceito_id: resumo for resumo in self._conceitos.propostos()}
+        resumos.update(self._conceitos.resumos(cards_por_conceito.keys() - resumos.keys()))
+        # Um card sem conceito não acontece: ProporCards exige que o conceito exista.
+
+        ordenados = sorted(resumos.values(), key=lambda r: (r.nome.casefold(), r.conceito_id))
+        return tuple(
+            PropostasDoConceito(
+                conceito_id=resumo.conceito_id,
+                nome=resumo.nome,
+                area=resumo.area,
+                situacao=resumo.situacao,
+                cards=tuple(cards_por_conceito.get(resumo.conceito_id, ())),
+            )
+            for resumo in ordenados
+        )
+
+
+def _da_proposta(card: Card) -> CardDaProposta:
+    return CardDaProposta(
+        card_id=card.id,
+        frente=card.conteudo.frente,
+        verso=card.conteudo.verso,
+        origem=card.origem,
+        criado_em=card.criado_em,
+    )

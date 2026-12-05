@@ -18,11 +18,12 @@ from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.adaptadores.saida.repositorio_de_conceitos import (
     RepositorioDeConceitosPostgres,
 )
-from estudos.conhecimento.aplicacao.consulta_de_conceitos import ConsultaDeConceitosPeloRepositorio
-from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import (
-    AprovarConceito,
-    DescartarConceito,
+from estudos.conhecimento.aplicacao.comandos_de_conceitos import (
+    ComandosDeConceitosPelosCasosDeUso,
 )
+from estudos.conhecimento.aplicacao.consulta_de_conceitos import ConsultaDeConceitosPeloRepositorio
+from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
+from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.portas import RepositorioDeConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
@@ -35,11 +36,18 @@ from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDe
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
+from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
+    AprovarConceitoComCards,
+    DescartarConceitoComCards,
+)
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
+from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
+from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
 from estudos.pratica.aplicacao.portas import Agendador, RepositorioDeCards, RepositorioDeRevisoes
 from estudos.pratica.aplicacao.propor_cards import ProporCards
+from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
@@ -63,8 +71,12 @@ class CasosDeUso:
 
     def __init__(self, portas: Portas) -> None:
         self._portas = portas
-        # Prática consulta Conhecimento só pela interface publicada em `contratos` (ADR 0005).
+        # Prática consulta e comanda Conhecimento só pelo que ele publica em `contratos`
+        # (ADR 0005 e ADR 0025).
         self._consulta_de_conceitos = ConsultaDeConceitosPeloRepositorio(conceitos=portas.conceitos)
+        self._comandos_de_conceitos = ComandosDeConceitosPelosCasosDeUso(
+            conceitos=portas.conceitos, ids=portas.ids
+        )
 
     # Conhecimento
     def propor_conceito(self) -> ProporConceito:
@@ -73,8 +85,8 @@ class CasosDeUso:
     def aprovar_conceito(self) -> AprovarConceito:
         return AprovarConceito(conceitos=self._portas.conceitos)
 
-    def descartar_conceito(self) -> DescartarConceito:
-        return DescartarConceito(conceitos=self._portas.conceitos)
+    def editar_conceito(self) -> EditarConceito:
+        return EditarConceito(conceitos=self._portas.conceitos)
 
     def listar_conceitos(self) -> ListarConceitos:
         return ListarConceitos(conceitos=self._portas.conceitos)
@@ -115,6 +127,34 @@ class CasosDeUso:
 
     def listar_cards(self) -> ListarCards:
         return ListarCards(cards=self._portas.cards)
+
+    def editar_card(self) -> EditarCard:
+        return EditarCard(cards=self._portas.cards)
+
+    # Conceito e cards de uma vez (ADR 0025)
+    def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards:
+        return AprovarConceitoComCards(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            comandos=self._comandos_de_conceitos,
+        )
+
+    def descartar_conceito_com_cards(self) -> DescartarConceitoComCards:
+        return DescartarConceitoComCards(
+            cards=self._portas.cards, comandos=self._comandos_de_conceitos
+        )
+
+    def propor_conceito_com_cards(self) -> ProporConceitoComCards:
+        return ProporConceitoComCards(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            comandos=self._comandos_de_conceitos,
+            ids=self._portas.ids,
+            relogio=self._portas.relogio,
+        )
+
+    def listar_propostas(self) -> ListarPropostas:
+        return ListarPropostas(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
 
 
 class Aplicacao:
