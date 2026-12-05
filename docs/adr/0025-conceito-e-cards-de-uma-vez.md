@@ -1,6 +1,6 @@
 # 0025 — Decidir sobre o conceito e os cards dele de uma vez
 
-- **Status:** Proposta · **Data:** 2026-12-04 · **Origem:** ADR 0005 (contratos entre contextos), ADR 0019 (aprovação) e ADR 0024 (PWA); decisões do Rafael na conversa de 2026-12-03
+- **Status:** Aceita (2026-12-05) · **Data:** 2026-12-04 · **Origem:** ADR 0005 (contratos entre contextos), ADR 0019 (aprovação) e ADR 0024 (PWA); decisões do Rafael na conversa de 2026-12-03
 
 ## Contexto
 Na tela de aprovação (fatia 5b), o Rafael decide sobre um conceito e os cards dele juntos: "aprovar tudo", descartar o conceito, criar um conceito já com cards. O conceito é de Conhecimento e os cards são de Prática. Até aqui, Prática só **consultava** Conhecimento (`ConsultaDeConceitos`). Decidir os dois numa transação exige que um caso de uso mexa nos dois.
