@@ -1,6 +1,6 @@
 # 0026 — Endereço público: subdomínios do rafashafie.site
 
-- **Status:** Proposta · **Data:** 2026-12-05 · **Origem:** ADR 0016 (hospedagem opção A), ADR 0023 (API sem login até a fatia 7) e ADR 0024 (PWA no iPhone); decisão do Rafael com o Claude do projeto em 2026-12-05
+- **Status:** Aceita (2026-12-05) · **Data:** 2026-12-05 · **Origem:** ADR 0016 (hospedagem opção A), ADR 0023 (API sem login até a fatia 7) e ADR 0024 (PWA no iPhone); decisão do Rafael com o Claude do projeto em 2026-12-05
 
 ## Contexto
 A opção A (ADR 0016) põe a API e o MCP no notebook, atrás do Cloudflare Tunnel e do Access. Falta um endereço público: o Tunnel com endereço fixo e o Access precisam de um domínio com o DNS no Cloudflare. Sem ele, o iPhone não alcança a PWA (que também precisa de HTTPS para instalar), e o ChatGPT e o Claude não alcançam o MCP, porque chamam o servidor a partir da nuvem deles. O briefing pede custo recorrente zero e nada exposto sem login.
