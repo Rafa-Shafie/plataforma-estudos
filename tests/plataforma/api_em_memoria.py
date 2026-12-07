@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import time
 
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from estudos.plataforma.api import criar_app
@@ -20,6 +21,16 @@ from tests.pratica.aplicacao.fakes import (
     RepositorioDeCardsEmMemoria,
     RepositorioDeRevisoesEmMemoria,
 )
+
+
+def cliente_local(app: FastAPI, *, raise_server_exceptions: bool = True) -> TestClient:
+    """Um navegador no próprio notebook: é o único pedido que entra sem login (ADR 0028)."""
+    return TestClient(
+        app,
+        base_url="http://127.0.0.1:8000",
+        client=("127.0.0.1", 50000),
+        raise_server_exceptions=raise_server_exceptions,
+    )
 
 
 class AplicacaoEmMemoria:
@@ -51,4 +62,4 @@ class AplicacaoEmMemoria:
         yield self.casos
 
     def cliente(self) -> TestClient:
-        return TestClient(criar_app(self.transacao))
+        return cliente_local(criar_app(self.transacao))

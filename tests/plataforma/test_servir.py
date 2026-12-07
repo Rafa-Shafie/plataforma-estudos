@@ -1,4 +1,4 @@
-"""Sem login, a API nunca pode escutar fora do próprio computador (ADR 0023)."""
+"""A API nunca escuta fora do próprio computador (ADR 0023): de fora, só pelo túnel."""
 
 from __future__ import annotations
 

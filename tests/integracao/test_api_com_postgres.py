@@ -18,6 +18,7 @@ from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
 from estudos.pratica.adaptadores.saida.agendador_fsrs import AgendadorFsrs
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 from tests.fakes.comum import GeradorDeIdsSequencial, RelogioFixo
+from tests.plataforma.api_em_memoria import cliente_local
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
 
 pytestmark = pytest.mark.integracao
@@ -76,7 +77,7 @@ def _preparar_cards_ativos(cliente: TestClient) -> list[str]:
 def test_um_dia_de_estudo_pela_api(fabrica: sessionmaker[Session]) -> None:
     relogio = RelogioFixo(MEIO_DIA)
     ids = GeradorDeIdsSequencial()
-    cliente = TestClient(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
+    cliente = cliente_local(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
     card_ids = _preparar_cards_ativos(cliente)
 
     # Limite de 2 novos por dia, 3 cards aprovados.
@@ -107,7 +108,7 @@ def test_um_dia_de_estudo_pela_api(fabrica: sessionmaker[Session]) -> None:
 def test_listas_de_aprovacao_leem_do_banco(fabrica: sessionmaker[Session]) -> None:
     relogio = RelogioFixo(MEIO_DIA)
     ids = GeradorDeIdsSequencial()
-    cliente = TestClient(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
+    cliente = cliente_local(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
     conceito_id = cliente.post("/api/conceitos", json={"nome": "Heap"}).json()["id"]
     card_ids = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]
 
@@ -123,7 +124,7 @@ def test_a_tela_de_aprovacao_sobre_o_banco(fabrica: sessionmaker[Session]) -> No
     """Conceito e cards na mesma transação, nos dois esquemas (ADR 0025)."""
     relogio = RelogioFixo(MEIO_DIA)
     ids = GeradorDeIdsSequencial()
-    cliente = TestClient(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
+    cliente = cliente_local(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
     heap = cliente.post("/api/propostas", json={"nome": "Heap", **CARDS}).json()
     pilha = cliente.post("/api/propostas", json={"nome": "Pilha", **CARDS}).json()
 
@@ -149,7 +150,7 @@ def test_a_tela_de_aprovacao_sobre_o_banco(fabrica: sessionmaker[Session]) -> No
 
 
 def test_proposta_recusada_nao_deixa_conceito_no_banco(fabrica: sessionmaker[Session]) -> None:
-    cliente = TestClient(
+    cliente = cliente_local(
         criar_app(_aplicacao(fabrica, RelogioFixo(MEIO_DIA), GeradorDeIdsSequencial()).transacao)
     )
     cards_com_um_vazio = {"cards": [*CARDS["cards"], {"frente": "sem verso", "verso": ""}]}
@@ -165,12 +166,12 @@ def test_proposta_recusada_nao_deixa_conceito_no_banco(fabrica: sessionmaker[Ses
 def test_se_algo_falha_no_meio_nada_fica_pela_metade(fabrica: sessionmaker[Session]) -> None:
     relogio = RelogioFixo(MEIO_DIA)
     ids = GeradorDeIdsSequencial()
-    cliente_bom = TestClient(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
+    cliente_bom = cliente_local(criar_app(_aplicacao(fabrica, relogio, ids).transacao))
     card_ids = _preparar_cards_ativos(cliente_bom)
     app_com_outbox_fora = criar_app(
         _aplicacao(fabrica, relogio, ids, publicador_falha=True).transacao
     )
-    cliente_ruim = TestClient(app_com_outbox_fora, raise_server_exceptions=False)
+    cliente_ruim = cliente_local(app_com_outbox_fora, raise_server_exceptions=False)
 
     resposta = cliente_ruim.post(f"/api/cards/{card_ids[0]}/resposta", json={"nota": "bom"})
 
@@ -189,7 +190,7 @@ def test_a_aplicacao_montada_do_ambiente_funciona_de_ponta_a_ponta(
     """Relógio e ids do sistema, FSRS, banco e configuração: a composição de produção."""
     url = banco.url.render_as_string(hide_password=False)
     monkeypatch.setenv("ESTUDOS_BANCO_URL", url)
-    cliente = TestClient(criar_app_do_ambiente())
+    cliente = cliente_local(criar_app_do_ambiente())
 
     assert cliente.get("/api/saude").json() == {"status": "ok"}
     card_ids = _preparar_cards_ativos(cliente)  # limite padrão de 10 novos: cabem os 3

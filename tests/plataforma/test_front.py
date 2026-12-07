@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
 from estudos.plataforma.api import criar_app
 from estudos.plataforma.configuracao import PASTA_DO_FRONT_PADRAO, Configuracao
-from tests.plataforma.api_em_memoria import AplicacaoEmMemoria
+from tests.plataforma.api_em_memoria import AplicacaoEmMemoria, cliente_local
 
 URL = "postgresql+psycopg://estudos:estudos@127.0.0.1:5432/estudos"
 
@@ -21,7 +19,9 @@ def _pwa(pasta: Path) -> Path:
 
 
 def test_com_a_pwa_compilada_a_raiz_entrega_o_app(tmp_path: Path) -> None:
-    cliente = TestClient(criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=_pwa(tmp_path)))
+    cliente = cliente_local(
+        criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=_pwa(tmp_path))
+    )
 
     raiz = cliente.get("/")
     script = cliente.get("/assets/app.js")
@@ -34,14 +34,16 @@ def test_com_a_pwa_compilada_a_raiz_entrega_o_app(tmp_path: Path) -> None:
 
 
 def test_a_api_continua_respondendo_com_a_pwa_montada(tmp_path: Path) -> None:
-    cliente = TestClient(criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=_pwa(tmp_path)))
+    cliente = cliente_local(
+        criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=_pwa(tmp_path))
+    )
 
     assert cliente.get("/api/saude").json() == {"status": "ok"}
     assert cliente.get("/api/sessao").status_code == 200
 
 
 def test_sem_a_pwa_compilada_a_api_sobe_mesmo_assim(tmp_path: Path) -> None:
-    cliente = TestClient(criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=tmp_path))
+    cliente = cliente_local(criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=tmp_path))
 
     assert cliente.get("/").status_code == 404
     assert cliente.get("/api/saude").status_code == 200

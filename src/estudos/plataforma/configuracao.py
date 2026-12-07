@@ -1,11 +1,13 @@
 """Configuração do Rafael, lida das variáveis de ambiente (ADR 0016 e ADR 0023).
 
 Os padrões são os valores decididos nas ADRs 0018 e 0021. Só a URL do banco é obrigatória.
+O login do Cloudflare Access (ADR 0028) é opcional: sem ele, nada que venha de fora entra.
 """
 
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import time
@@ -20,6 +22,18 @@ VARIAVEL_DO_FUSO = "ESTUDOS_FUSO"
 VARIAVEL_DA_VIRADA_DO_DIA = "ESTUDOS_VIRADA_DO_DIA"
 VARIAVEL_DA_RETENCAO = "ESTUDOS_RETENCAO_DESEJADA"
 VARIAVEL_DA_PASTA_DO_FRONT = "ESTUDOS_PASTA_DO_FRONT"
+VARIAVEL_DA_EQUIPE_DO_ACCESS = "ESTUDOS_ACCESS_EQUIPE"
+VARIAVEL_DO_ENDERECO_DA_PWA = "ESTUDOS_ACCESS_PWA_ENDERECO"
+VARIAVEL_DO_AUD_DA_PWA = "ESTUDOS_ACCESS_PWA_AUD"
+VARIAVEL_DO_ENDERECO_DO_MCP = "ESTUDOS_ACCESS_MCP_ENDERECO"
+VARIAVEL_DO_AUD_DO_MCP = "ESTUDOS_ACCESS_MCP_AUD"
+VARIAVEIS_DO_ACCESS = (
+    VARIAVEL_DA_EQUIPE_DO_ACCESS,
+    VARIAVEL_DO_ENDERECO_DA_PWA,
+    VARIAVEL_DO_AUD_DA_PWA,
+    VARIAVEL_DO_ENDERECO_DO_MCP,
+    VARIAVEL_DO_AUD_DO_MCP,
+)
 
 LIMITE_DE_NOVOS_PADRAO = 10
 FUSO_PADRAO = "America/Sao_Paulo"
@@ -34,6 +48,29 @@ class ConfiguracaoInvalida(RuntimeError):
 
 
 @dataclass(frozen=True)
+class AplicacaoDoAccess:
+    """Uma aplicação do Access: o endereço público dela e a marca (AUD) que ela assina."""
+
+    endereco: str
+    aud: str
+
+
+@dataclass(frozen=True)
+class ConfiguracaoDoAccess:
+    equipe: str
+    pwa: AplicacaoDoAccess
+    mcp: AplicacaoDoAccess
+
+    @property
+    def emissor(self) -> str:
+        return f"https://{self.equipe}"
+
+    @property
+    def url_das_chaves(self) -> str:
+        return f"{self.emissor}/cdn-cgi/access/certs"
+
+
+@dataclass(frozen=True)
 class Configuracao:
     banco_url: str
     limite_de_novos_por_dia: int = LIMITE_DE_NOVOS_PADRAO
@@ -41,6 +78,7 @@ class Configuracao:
     virada_do_dia: time = VIRADA_DO_DIA_PADRAO
     retencao_desejada: float = RETENCAO_DESEJADA_PADRAO
     pasta_do_front: Path = PASTA_DO_FRONT_PADRAO
+    access: ConfiguracaoDoAccess | None = None
 
     def parametros_de_revisao(self) -> ParametrosDeRevisao:
         return ParametrosDeRevisao(
@@ -67,6 +105,7 @@ class Configuracao:
             virada_do_dia=_ler(env, VARIAVEL_DA_VIRADA_DO_DIA, VIRADA_DO_DIA_PADRAO, _hora),
             retencao_desejada=_ler(env, VARIAVEL_DA_RETENCAO, RETENCAO_DESEJADA_PADRAO, _retencao),
             pasta_do_front=_ler(env, VARIAVEL_DA_PASTA_DO_FRONT, PASTA_DO_FRONT_PADRAO, Path),
+            access=_access(env),
         )
 
 
@@ -78,6 +117,51 @@ def _ler[T](env: Mapping[str, str], variavel: str, padrao: T, converter: Callabl
         return converter(texto.strip())
     except ValueError as erro:
         raise ConfiguracaoInvalida(f"{variavel}={texto!r}: {erro}") from erro
+
+
+def _access(env: Mapping[str, str]) -> ConfiguracaoDoAccess | None:
+    """As cinco variáveis do Access, ou nenhuma: pela metade é sempre engano."""
+    faltando = [nome for nome in VARIAVEIS_DO_ACCESS if not env.get(nome, "").strip()]
+    if len(faltando) == len(VARIAVEIS_DO_ACCESS):
+        return None
+    if faltando:
+        raise ConfiguracaoInvalida(
+            f"Login do Access pela metade: defina também {', '.join(faltando)}."
+        )
+    pwa = AplicacaoDoAccess(
+        endereco=_ler(env, VARIAVEL_DO_ENDERECO_DA_PWA, "", _endereco_publico),
+        aud=env[VARIAVEL_DO_AUD_DA_PWA].strip(),
+    )
+    mcp = AplicacaoDoAccess(
+        endereco=_ler(env, VARIAVEL_DO_ENDERECO_DO_MCP, "", _endereco_publico),
+        aud=env[VARIAVEL_DO_AUD_DO_MCP].strip(),
+    )
+    if pwa.endereco == mcp.endereco or pwa.aud == mcp.aud:
+        raise ConfiguracaoInvalida(
+            "A PWA e o MCP precisam de endereços e AUDs diferentes: com os mesmos, o login "
+            "do ChatGPT e do Claude abriria a aprovação (ADR 0028)."
+        )
+    equipe = _ler(env, VARIAVEL_DA_EQUIPE_DO_ACCESS, "", _equipe_do_access)
+    return ConfiguracaoDoAccess(equipe=equipe, pwa=pwa, mcp=mcp)
+
+
+def _sem_https(texto: str) -> str:
+    return texto.lower().removeprefix("https://").rstrip("/")
+
+
+def _equipe_do_access(texto: str) -> str:
+    equipe = _sem_https(texto)
+    if not re.fullmatch(r"[a-z0-9-]+\.cloudflareaccess\.com", equipe):
+        raise ValueError("use o domínio da equipe (ex.: minha-equipe.cloudflareaccess.com).")
+    return equipe
+
+
+def _endereco_publico(texto: str) -> str:
+    endereco = _sem_https(texto)
+    # Termina em letras: assim um IP (como 127.0.0.1) não passa por endereço público.
+    if not re.fullmatch(r"([a-z0-9-]+\.)+[a-z]{2,}", endereco):
+        raise ValueError("use só o nome do endereço público (ex.: estudos.exemplo.com).")
+    return endereco
 
 
 def _inteiro_nao_negativo(texto: str) -> int:
