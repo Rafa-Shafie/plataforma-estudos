@@ -1,6 +1,6 @@
 # 0031 — Corrigir e suspender o que já foi aprovado
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 4); a ADR 0019 deixou em aberto
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 4); a ADR 0019 deixou em aberto
 
 ## Contexto
 Um erro de digitação ou uma resposta imprecisa não podem exigir recriar o card, e nada aprovado é apagado (ADR 0011). Hoje só se edita o que ainda é proposta (ADR 0024 e ADR 0025).

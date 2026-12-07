@@ -1,6 +1,6 @@
 # 0029 — Despejo: o primeiro caso de uso da Ingestão
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 2); ADR 0005 e ADR 0025
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 2); ADR 0005 e ADR 0025
 
 ## Contexto
 O despejo é o que o Rafael lembra de uma aula, escrito de memória. O assistente compara, aponta lacunas e propõe. É preciso saber depois de onde veio cada proposta, sem pôr regra na ferramenta MCP.

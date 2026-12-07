@@ -1,6 +1,6 @@
 # 0028 — O login do MCP só vale para o MCP
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** ADR 0026 (dois endereços) e testes da fatia 6a; não está no adendo
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** ADR 0026 (dois endereços) e testes da fatia 6a; não está no adendo
 
 ## Contexto
 A API e o MCP rodam no mesmo programa, e os dois endereços chegam a ele. O Access manda um comprovante assinado (JWT) com a marca (AUD) da aplicação; nos testes de 2026-12-07 todas as chamadas do ChatGPT e do Claude chegaram com ele. Conferir apenas "há um login válido" deixaria o login do conector chamar as rotas de aprovação.

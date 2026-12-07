@@ -1,6 +1,6 @@
 # 0032 — Prévia do intervalo e desfazer a última resposta
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 5); a ADR 0024 deixou fora da F1
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 5); a ADR 0024 deixou fora da F1
 
 ## Contexto
 A prévia ensina o espaçamento e o desfazer corrige um toque errado. Mas o histórico de revisões é permanente (ADR 0022) e cada resposta publica um evento.

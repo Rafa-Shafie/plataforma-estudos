@@ -1,6 +1,6 @@
 # 0037 — Confiança antes de revelar a resposta
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 6); ADR 0018; decisão do Rafael ao aprovar o plano de 2026-12-07
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 6); ADR 0018; decisão do Rafael ao aprovar o plano de 2026-12-07
 
 ## Contexto
 A calibração compara a confiança marcada antes com o acerto depois. Uma revisão feita sem a marca nunca mais pode ser calibrada. A ADR 0018 deixava a confiança para a F2.

@@ -1,6 +1,6 @@
 # 0039 — Currículo, o quinto contexto
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 8); ADR 0003, ADR 0005 e ADR 0014
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 8); ADR 0003, ADR 0005 e ADR 0014
 
 ## Contexto
 Cursos (da faculdade, autorais e externos), tema e módulo, ementa, nível-alvo, grade e semestres precisam de um dono. Hoje o mapa põe curso, material e ementa na Ingestão.

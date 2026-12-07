@@ -1,6 +1,6 @@
 # 0038 — Evidência genérica e nomes estáveis para os eventos
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 7); ADR 0005 e ADR 0006
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 7); ADR 0005 e ADR 0006
 
 ## Contexto
 Além da revisão, fixação, lista, simulado, prova, explicação e projeto dizem algo sobre um conceito. Hoje o outbox grava como tipo de cada evento o caminho do módulo Python: renomear um arquivo quebraria a releitura do histórico. E o outbox tem uma marca só de "publicado".

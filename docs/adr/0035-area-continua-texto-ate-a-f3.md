@@ -1,6 +1,6 @@
 # 0035 — Área continua texto até a F3
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 3)
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 2 (item 3)
 
 ## Contexto
 Hoje a área é texto livre. Com o currículo, o mesmo conceito aparece em várias disciplinas.

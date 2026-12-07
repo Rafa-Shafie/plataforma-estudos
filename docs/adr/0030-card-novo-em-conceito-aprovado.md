@@ -1,6 +1,6 @@
 # 0030 — Card novo em conceito aprovado, pela PWA
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 3); a ADR 0025 deixou para depois
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 3); a ADR 0025 deixou para depois
 
 ## Contexto
 A API já aceita propor um card para um conceito aprovado, mas a PWA não tem onde fazer isso. Também não há como pedir à API os cards de um conceito só.

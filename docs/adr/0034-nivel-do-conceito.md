@@ -1,6 +1,6 @@
 # 0034 — Nível do conceito
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seções 2 (item 2) e 3
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seções 2 (item 2) e 3
 
 ## Contexto
 Saber até onde um conceito vai muda o que se cobra dele. O assistente já vai marcar o nível ao propor.

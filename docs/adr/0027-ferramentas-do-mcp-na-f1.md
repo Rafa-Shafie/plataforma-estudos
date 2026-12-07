@@ -1,6 +1,6 @@
 # 0027 — MCP da F1: quatro ferramentas, e o MCP nunca aprova
 
-- **Status:** Proposta · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 1); ADR 0010 e ADR 0019
+- **Status:** Aceita (2026-12-07) · **Data:** 2026-12-07 · **Origem:** adendo v1.2, seção 1 (ponto 1); ADR 0010 e ADR 0019
 
 ## Contexto
 Na F1 o ChatGPT e o Claude entram pelo MCP. A ADR 0019 já diz que o que a IA cria nasce proposto; faltava dizer quais ferramentas existem. Sem busca, o assistente cria conceitos e cards repetidos. E o texto que ele manda pode ter erro ou uma instrução injetada por um material que leu.
