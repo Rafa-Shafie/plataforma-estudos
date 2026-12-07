@@ -25,6 +25,18 @@ Com um MCP mínimo atrás do túnel, cuja ferramenta de escrita não grava nada 
 
 O resultado é registrado aqui; se mudar a decisão, numa ADR nova.
 
+## Resultado dos testes (2026-12-07)
+Os quatro passaram. A decisão não muda e o plano B não foi preciso.
+
+1. O ChatGPT (web) conectou e executou a ferramenta de escrita.
+2. O Claude (web) conectou. A falha relatada em anthropics/claude-ai-mcp#410 não se repetiu.
+3. No iPhone, os apps do ChatGPT e do Claude chamaram a ferramenta, sem adicionar o conector de novo.
+4. A PWA foi para a Tela de Início com o nome "Estudos", abre em tela cheia e, fechada e reaberta, não pediu login de novo. O vencimento da sessão do Access não foi testado.
+
+O que se aprendeu para a fatia 6:
+- Toda chamada ao MCP chegou com o cabeçalho `Cf-Access-Jwt-Assertion`: emissor é o domínio da equipe no Zero Trust, a audiência é a aplicação do MCP no Access, e o token vale cerca de 15 minutos.
+- O método de login das duas aplicações é o código por e-mail (One-time PIN). Com o método "Cloudflare", a tela pedia chave de segurança.
+
 ## Plano B
 - Se o ChatGPT falhar no Managed OAuth: o MCP faz o próprio OAuth, com o Access em *bypass* só no endereço do MCP; ou o MCP fica só no Claude.
 - Se o portfólio trocar de domínio: um `.com.br` próprio (cerca de R$ 40 por ano).

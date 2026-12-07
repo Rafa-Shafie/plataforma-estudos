@@ -1,7 +1,10 @@
 {
   "required_status_checks": {
     "strict": true,
-    "checks": [{ "context": "ruff, mypy, import-linter e pytest" }]
+    "checks": [
+      { "context": "ruff, mypy, import-linter e pytest" },
+      { "context": "front (eslint, tsc, prettier, vitest e build)" }
+    ]
   },
   "required_pull_request_reviews": { "required_approving_review_count": 0 },
   "enforce_admins": true,
