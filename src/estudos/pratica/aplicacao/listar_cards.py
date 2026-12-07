@@ -7,8 +7,8 @@ from datetime import datetime
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
-from estudos.pratica.contratos.card import CardId
-from estudos.pratica.dominio.card import OrigemDoCard, SituacaoDoCard
+from estudos.pratica.contratos.card import CardId, OrigemDoCard
+from estudos.pratica.dominio.card import SituacaoDoCard
 
 
 @dataclass(frozen=True)

@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import Self
 
 from estudos.compartilhado.raiz_de_agregado import RaizDeAgregado
-from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    NivelDoConceito,
+    SituacaoDeAprovacao,
+)
 from estudos.conhecimento.dominio.erros import (
     NomeDeConceitoInvalido,
     TransicaoDeConceitoInvalida,
@@ -28,16 +32,25 @@ class Conceito(RaizDeAgregado):
         nome: str,
         area: str | None,
         situacao: SituacaoDeAprovacao,
+        nivel: NivelDoConceito | None = None,
     ) -> None:
         super().__init__()
         self._id = id
         self._nome = _validar_nome(nome)
         self._area = _normalizar_area(area)
         self._situacao = situacao
+        self._nivel = nivel
 
     @classmethod
-    def propor(cls, *, id: ConceitoId, nome: str, area: str | None = None) -> Self:
-        return cls(id=id, nome=nome, area=area, situacao=SituacaoDeAprovacao.PROPOSTO)
+    def propor(
+        cls,
+        *,
+        id: ConceitoId,
+        nome: str,
+        area: str | None = None,
+        nivel: NivelDoConceito | None = None,
+    ) -> Self:
+        return cls(id=id, nome=nome, area=area, nivel=nivel, situacao=SituacaoDeAprovacao.PROPOSTO)
 
     @property
     def id(self) -> ConceitoId:
@@ -55,6 +68,10 @@ class Conceito(RaizDeAgregado):
     def situacao(self) -> SituacaoDeAprovacao:
         return self._situacao
 
+    @property
+    def nivel(self) -> NivelDoConceito | None:
+        return self._nivel
+
     def aprovar(self) -> None:
         self._exigir_proposto("aprovado")
         self._situacao = SituacaoDeAprovacao.APROVADO
@@ -63,11 +80,15 @@ class Conceito(RaizDeAgregado):
         self._exigir_proposto("descartado")
         self._situacao = SituacaoDeAprovacao.DESCARTADO
 
-    def editar(self, *, nome: str, area: str | None) -> None:
-        """O Rafael corrige a proposta antes de aprovar. Depois de aprovado, não muda (ADR 0024)."""
+    def editar(self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None) -> None:
+        """O Rafael corrige a proposta antes de aprovar. Depois de aprovado, não muda (ADR 0024).
+
+        Substitui os três campos: quem não manda a área ou o nível deixa o conceito sem eles.
+        """
         self._exigir_proposto("editado")
         self._nome = _validar_nome(nome)
         self._area = _normalizar_area(area)
+        self._nivel = nivel
 
     def _exigir_proposto(self, destino: str) -> None:
         if self._situacao is not SituacaoDeAprovacao.PROPOSTO:

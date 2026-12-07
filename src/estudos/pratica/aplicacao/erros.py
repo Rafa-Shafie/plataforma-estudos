@@ -25,6 +25,10 @@ class ConceitoDescartado(ErroDeAplicacao):
         self.conceito_id = conceito_id
 
 
+class PedidoGrandeDemais(ErroDeAplicacao):
+    """Um pedido de cards passou do limite por chamada (ADR 0027)."""
+
+
 class ConceitoNaoAprovado(ErroDeAplicacao):
     def __init__(self, conceito_id: ConceitoId) -> None:
         super().__init__(f"Aprove o conceito {conceito_id} antes de aprovar os cards dele.")

@@ -10,11 +10,11 @@ import pytest
 
 from estudos.compartilhado.instante import InstanteSemFuso
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, OrigemDoCard, SituacaoDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.conteudo import PerguntaResposta, TipoDeCard
 from estudos.pratica.dominio.erros import (
     CardNaoEstaAtivo,

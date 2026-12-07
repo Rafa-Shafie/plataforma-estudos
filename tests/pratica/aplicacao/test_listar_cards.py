@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from estudos.pratica.aplicacao.listar_cards import CardListado
-from estudos.pratica.aplicacao.propor_cards import CardProposto
-from estudos.pratica.dominio.card import OrigemDoCard, SituacaoDoCard
+from estudos.pratica.contratos.card import CardProposto, OrigemDoCard
+from estudos.pratica.dominio.card import SituacaoDoCard
 from tests.pratica.aplicacao.cenario import MEIO_DIA, Cenario
 
 

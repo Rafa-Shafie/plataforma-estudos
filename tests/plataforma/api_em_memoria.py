@@ -13,6 +13,7 @@ from estudos.plataforma.composicao import CasosDeUso, Portas
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 from tests.conhecimento.aplicacao.fakes import RepositorioDeConceitosEmMemoria
 from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, RelogioFixo
+from tests.ingestao.aplicacao.fakes import RepositorioDeDespejosEmMemoria
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
 from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
@@ -32,6 +33,7 @@ class AplicacaoEmMemoria:
                 conceitos=RepositorioDeConceitosEmMemoria(),
                 cards=RepositorioDeCardsEmMemoria(),
                 revisoes=RepositorioDeRevisoesEmMemoria(),
+                despejos=RepositorioDeDespejosEmMemoria(),
                 publicador=self.publicador,
                 agendador=AgendadorDeTeste(),
                 relogio=self.relogio,

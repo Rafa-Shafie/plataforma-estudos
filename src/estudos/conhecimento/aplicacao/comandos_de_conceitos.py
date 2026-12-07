@@ -9,7 +9,7 @@ from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import (
 )
 from estudos.conhecimento.aplicacao.portas import RepositorioDeConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
-from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
 
 
 class ComandosDeConceitosPelosCasosDeUso:
@@ -22,9 +22,11 @@ class ComandosDeConceitosPelosCasosDeUso:
         self._conceitos = conceitos
         self._ids = ids
 
-    def propor(self, *, nome: str, area: str | None) -> ConceitoId:
+    def propor(
+        self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
+    ) -> ConceitoId:
         return ProporConceito(conceitos=self._conceitos, ids=self._ids).executar(
-            nome=nome, area=area
+            nome=nome, area=area, nivel=nivel
         )
 
     def aprovar(self, conceito_id: ConceitoId) -> None:

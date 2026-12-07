@@ -13,9 +13,8 @@ from estudos.pratica.aplicacao.erros import (
     ConceitoInexistente,
     ConceitoNaoAprovado,
 )
-from estudos.pratica.aplicacao.propor_cards import CardProposto
-from estudos.pratica.contratos.card import CardId
-from estudos.pratica.dominio.card import OrigemDoCard, SituacaoDoCard
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
+from estudos.pratica.dominio.card import SituacaoDoCard
 from estudos.pratica.dominio.erros import ConteudoDeCardInvalido, TransicaoDeCardInvalida
 from tests.pratica.aplicacao.cenario import MEIO_DIA, Cenario
 

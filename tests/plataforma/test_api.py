@@ -69,7 +69,13 @@ def test_do_conceito_proposto_ate_responder_o_card(cliente: TestClient) -> None:
 
     propostos = cliente.get("/api/conceitos", params={"situacao": "proposto"}).json()
     assert propostos == [
-        {"id": conceito_id, "nome": "Heap", "area": "Árvores", "situacao": "proposto"}
+        {
+            "id": conceito_id,
+            "nome": "Heap",
+            "area": "Árvores",
+            "situacao": "proposto",
+            "nivel": None,
+        }
     ]
 
     cliente.post(f"/api/conceitos/{conceito_id}/aprovar")

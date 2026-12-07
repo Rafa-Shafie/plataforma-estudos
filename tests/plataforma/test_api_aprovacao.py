@@ -56,6 +56,7 @@ def test_propor_conceito_com_cards_e_ver_na_lista_de_propostas(cliente: TestClie
             "conceito_id": criado["conceito_id"],
             "nome": "Heap",
             "area": "Árvores",
+            "nivel": None,
             "situacao": "proposto",
             "cards": [
                 {
@@ -75,6 +76,19 @@ def test_propor_conceito_com_cards_e_ver_na_lista_de_propostas(cliente: TestClie
             ],
         }
     ]
+
+
+def test_o_nivel_entra_na_proposta_e_pode_ser_corrigido(cliente: TestClient) -> None:
+    criado = _propor(cliente, {"nome": "Heap", "nivel": "avancado"})
+    conceito = f"/api/conceitos/{criado['conceito_id']}"
+    [antes] = cliente.get("/api/propostas").json()
+
+    editado = cliente.put(conceito, json={"nome": "Heap", "nivel": "basico"})
+
+    assert editado.status_code == 204
+    [depois] = cliente.get("/api/propostas").json()
+    assert (antes["nivel"], depois["nivel"]) == ("avancado", "basico")
+    _erro(cliente.put(conceito, json={"nome": "Heap", "nivel": "mestre"}), 422, "pedido_invalido")
 
 
 def test_proposta_pode_vir_sem_cards_e_sem_area(cliente: TestClient) -> None:

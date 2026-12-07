@@ -35,6 +35,8 @@ $env:ESTUDOS_BANCO_URL = "postgresql+psycopg://estudos:estudos@127.0.0.1:5432/es
 uv run alembic upgrade head
 ```
 
+**Depois de atualizar o projeto, rode essas três linhas de novo.** O `alembic upgrade head` aplica só o que falta e não apaga dados; sem ele, o código novo pode procurar uma coluna que o seu banco ainda não tem.
+
 Use `127.0.0.1` e não `localhost` na URL: no Windows, `localhost` tenta o IPv6 primeiro e cada conexão demora cerca de 9 segundos. Se o terminal disser que o `uv` não existe, feche o VS Code por completo e abra de novo: um terminal só enxerga programas instalados antes de ele abrir.
 
 ### API local
@@ -66,7 +68,7 @@ Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 
 - **Usar:** na raiz do projeto, `npm --prefix web run build`; depois suba a API (acima) e abra **`http://127.0.0.1:8000/`**. As duas coisas num comando só: `npm --prefix web run build; uv run python scripts/servir.py`. O build só precisa ser refeito quando a PWA muda.
   - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil).
-  - Aba **Aprovar:** o que foi proposto, por conceito. "Aprovar tudo" aprova o conceito e os cards dele de uma vez; dá para editar ou descartar antes. "Novo conceito" cria um conceito com cards (nasce proposto).
+  - Aba **Aprovar:** o que foi proposto, por conceito. "Aprovar tudo" aprova o conceito e os cards dele de uma vez; dá para editar ou descartar antes. "Novo conceito" cria um conceito com cards (nasce proposto). O nível do conceito (básico, intermediário, avançado) é opcional e pode ser corrigido ao editar.
 - **Desenvolver:** com a API no ar, em `web/`, `npm run dev` e abra `http://127.0.0.1:5173/` (o Vite repassa `/api` para a API).
 - **Travas do front:** `npm run verificar` (ESLint, tsc, Prettier, Vitest e build). O GitHub roda o mesmo num job próprio.
 

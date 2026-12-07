@@ -4,11 +4,13 @@ import {
   mensagemDe,
   type ApiDeAprovacao,
   type CardDaProposta,
+  type NivelDoConceito,
   type PropostaNova,
   type PropostasDoConceito,
 } from "../api/cliente";
 import { contar } from "../texto";
 import { contarPendentes, montarProposta, type LinhaDeCard } from "./formulario";
+import { lerNivel, NIVEIS } from "./nivel";
 
 type Carga =
   | { fase: "carregando" }
@@ -155,7 +157,7 @@ interface PropsDoGrupo {
 function GrupoDoConceito({ proposta, api, ocupado, executar }: PropsDoGrupo) {
   const [editando, setEditando] = useState(false);
   const [confirmandoDescarte, setConfirmandoDescarte] = useState(false);
-  const { conceito_id: id, nome, area, cards } = proposta;
+  const { conceito_id: id, nome, area, nivel, cards } = proposta;
   const proposto = proposta.situacao === "proposto";
   const quantos = cards.length;
   const idDoTitulo = `conceito-${id}`;
@@ -166,9 +168,10 @@ function GrupoDoConceito({ proposta, api, ocupado, executar }: PropsDoGrupo) {
         <FormularioDeConceito
           nome={nome}
           area={area}
+          nivel={nivel}
           ocupado={ocupado}
-          aoSalvar={async (novoNome, novaArea) => {
-            if (await executar(() => api.editarConceito(id, novoNome, novaArea))) {
+          aoSalvar={async (novoNome, novaArea, novoNivel) => {
+            if (await executar(() => api.editarConceito(id, novoNome, novaArea, novoNivel))) {
               setEditando(false);
             }
           }}
@@ -180,6 +183,7 @@ function GrupoDoConceito({ proposta, api, ocupado, executar }: PropsDoGrupo) {
         <header className="cabeca-do-grupo">
           <h2 id={idDoTitulo}>{nome}</h2>
           {area !== null && <span className="area">{area}</span>}
+          {nivel !== null && <span className="area">{NIVEIS[nivel]}</span>}
           <span className={proposto ? "selo" : "selo selo-neutro"}>
             {proposto ? "conceito proposto" : "conceito já aprovado"}
           </span>
@@ -361,23 +365,52 @@ function aoEnviarFormulario(acao: () => void) {
   };
 }
 
+function SeletorDeNivel({
+  valor,
+  aoMudar,
+}: {
+  valor: NivelDoConceito | null;
+  aoMudar: (nivel: NivelDoConceito | null) => void;
+}) {
+  return (
+    <label>
+      Nível (opcional)
+      <select
+        value={valor ?? ""}
+        onChange={(e) => {
+          aoMudar(lerNivel(e.target.value));
+        }}
+      >
+        <option value="">Não definido</option>
+        {Object.entries(NIVEIS).map(([nivel, rotulo]) => (
+          <option key={nivel} value={nivel}>
+            {rotulo}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 interface PropsDoFormularioDeConceito {
   nome: string;
   area: string | null;
+  nivel: NivelDoConceito | null;
   ocupado: boolean;
-  aoSalvar: (nome: string, area: string | null) => Promise<void>;
+  aoSalvar: (nome: string, area: string | null, nivel: NivelDoConceito | null) => Promise<void>;
   aoCancelar: () => void;
 }
 
 function FormularioDeConceito(props: PropsDoFormularioDeConceito) {
   const [nome, setNome] = useState(props.nome);
   const [area, setArea] = useState(props.area ?? "");
+  const [nivel, setNivel] = useState(props.nivel);
 
   return (
     <form
       className="formulario"
       aria-label="Editar conceito"
-      onSubmit={aoEnviarFormulario(() => void props.aoSalvar(nome, area.trim() || null))}
+      onSubmit={aoEnviarFormulario(() => void props.aoSalvar(nome, area.trim() || null, nivel))}
     >
       <label>
         Nome do conceito
@@ -398,6 +431,7 @@ function FormularioDeConceito(props: PropsDoFormularioDeConceito) {
           }}
         />
       </label>
+      <SeletorDeNivel valor={nivel} aoMudar={setNivel} />
       <BotoesDoFormulario rotulo="Salvar" ocupado={props.ocupado} aoCancelar={props.aoCancelar} />
     </form>
   );
@@ -457,6 +491,7 @@ interface PropsDoFormularioDeProposta {
 function FormularioDeProposta({ ocupado, aoEnviar, aoCancelar }: PropsDoFormularioDeProposta) {
   const [nome, setNome] = useState("");
   const [area, setArea] = useState("");
+  const [nivel, setNivel] = useState<NivelDoConceito | null>(null);
   const [linhas, setLinhas] = useState<LinhaDeCard[]>([{ chave: 0, frente: "", verso: "" }]);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -467,7 +502,7 @@ function FormularioDeProposta({ ocupado, aoEnviar, aoCancelar }: PropsDoFormular
   }
 
   function enviar() {
-    const montagem = montarProposta(nome, area, linhas);
+    const montagem = montarProposta(nome, area, linhas, nivel);
     if (!montagem.ok) {
       setAviso(montagem.erro);
       return;
@@ -502,6 +537,7 @@ function FormularioDeProposta({ ocupado, aoEnviar, aoCancelar }: PropsDoFormular
           }}
         />
       </label>
+      <SeletorDeNivel valor={nivel} aoMudar={setNivel} />
 
       {linhas.map((linha, indice) => (
         <fieldset key={linha.chave} className="linha-de-card">

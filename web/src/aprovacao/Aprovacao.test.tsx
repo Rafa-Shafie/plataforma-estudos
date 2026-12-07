@@ -149,6 +149,56 @@ describe("Aprovacao", () => {
     expect(api.acoes).toEqual(["editarConceito:c1:Min-heap:null"]);
   });
 
+  it("mostra o nível e não o perde ao editar o nome", async () => {
+    const api = new ApiFalsa([{ ...HEAP, nivel: "avancado" }]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const heap = await grupo("Heap");
+    expect(within(heap).getByText("Avançado")).toBeInTheDocument();
+
+    await usuario.click(within(heap).getByRole("button", { name: "Editar conceito" }));
+    const formulario = screen.getByRole("form", { name: "Editar conceito" });
+    await usuario.clear(within(formulario).getByLabelText("Nome do conceito"));
+    await usuario.type(within(formulario).getByLabelText("Nome do conceito"), "Min-heap");
+    await usuario.click(within(formulario).getByRole("button", { name: "Salvar" }));
+
+    expect(api.acoes).toEqual(["editarConceito:c1:Min-heap:Árvores:avancado"]);
+  });
+
+  it("corrigir o nível antes de aprovar", async () => {
+    const api = new ApiFalsa([HEAP]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(
+      within(await grupo("Heap")).getByRole("button", { name: "Editar conceito" }),
+    );
+    const formulario = screen.getByRole("form", { name: "Editar conceito" });
+    await usuario.selectOptions(
+      within(formulario).getByLabelText("Nível (opcional)"),
+      "Intermediário",
+    );
+    await usuario.click(within(formulario).getByRole("button", { name: "Salvar" }));
+
+    expect(api.acoes).toEqual(["editarConceito:c1:Heap:Árvores:intermediario"]);
+  });
+
+  it("criar um conceito novo com nível", async () => {
+    const api = new ApiFalsa([]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Novo conceito" }));
+    const formulario = screen.getByRole("form", { name: "Novo conceito" });
+    await usuario.type(within(formulario).getByLabelText("Nome do conceito"), "Fila");
+    await usuario.selectOptions(within(formulario).getByLabelText("Nível (opcional)"), "Básico");
+    await usuario.click(within(formulario).getByRole("button", { name: "Criar proposta" }));
+
+    expect(api.propostasCriadas).toEqual([
+      { nome: "Fila", area: null, nivel: "basico", cards: [] },
+    ]);
+  });
+
   it("se o servidor recusar a edição, avisa e o formulário continua aberto", async () => {
     const api = new ApiFalsa([HEAP]);
     api.falhaNaProximaAcao = "A frente do card não pode ser vazia.";

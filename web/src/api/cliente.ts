@@ -11,6 +11,7 @@ export type Resposta = components["schemas"]["RespostaOut"];
 export type PropostasDoConceito = components["schemas"]["PropostasDoConceitoOut"];
 export type CardDaProposta = components["schemas"]["CardDaPropostaOut"];
 export type PropostaNova = components["schemas"]["PropostaNovaIn"];
+export type NivelDoConceito = components["schemas"]["NivelDoConceito"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -33,7 +34,12 @@ export interface ApiDeRevisao {
 export interface ApiDeAprovacao {
   listarPropostas(): Promise<PropostasDoConceito[]>;
   proporConceitoComCards(proposta: PropostaNova): Promise<void>;
-  editarConceito(conceitoId: string, nome: string, area: string | null): Promise<void>;
+  editarConceito(
+    conceitoId: string,
+    nome: string,
+    area: string | null,
+    nivel: NivelDoConceito | null,
+  ): Promise<void>;
   editarCard(cardId: string, frente: string, verso: string): Promise<void>;
   aprovarConceito(conceitoId: string): Promise<void>;
   aprovarConceitoComCards(conceitoId: string): Promise<void>;
@@ -57,11 +63,11 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
     listarPropostas: () => comDados(() => cliente.GET("/api/propostas")),
     proporConceitoComCards: (proposta) =>
       semDados(() => cliente.POST("/api/propostas", { body: proposta })),
-    editarConceito: (conceitoId, nome, area) =>
+    editarConceito: (conceitoId, nome, area, nivel) =>
       semDados(() =>
         cliente.PUT("/api/conceitos/{conceito_id}", {
           ...noConceito(conceitoId),
-          body: { nome, area },
+          body: { nome, area, nivel },
         }),
       ),
     editarCard: (cardId, frente, verso) =>

@@ -8,11 +8,9 @@ from uuid import UUID
 import pytest
 
 from estudos.pratica.aplicacao.erros import CardNaoEncontrado
-from estudos.pratica.aplicacao.propor_cards import CardProposto
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
-from estudos.pratica.dominio.card import OrigemDoCard
 from estudos.pratica.dominio.erros import CardNaoEstaAtivo
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO, Cenario
 from tests.pratica.aplicacao.fakes import INTERVALOS

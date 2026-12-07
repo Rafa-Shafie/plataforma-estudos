@@ -8,6 +8,7 @@ from alembic import context
 from sqlalchemy import Connection, create_engine, pool
 
 from estudos.conhecimento.adaptadores.saida.modelos import Base as BaseDeConhecimento
+from estudos.ingestao.adaptadores.saida.modelos import Base as BaseDeIngestao
 from estudos.plataforma.persistencia.outbox import Base as BaseDaPlataforma
 from estudos.plataforma.persistencia.sessao import url_do_banco
 from estudos.pratica.adaptadores.saida.modelos import Base as BaseDePratica
@@ -20,6 +21,7 @@ if configuracao.config_file_name is not None:
 METADADOS = [
     BaseDeConhecimento.metadata,
     BaseDePratica.metadata,
+    BaseDeIngestao.metadata,
     BaseDaPlataforma.metadata,
 ]
 ESQUEMAS = {metadados.schema for metadados in METADADOS}

@@ -138,7 +138,7 @@ export interface paths {
         get?: never;
         /**
          * Editar Conceito
-         * @description Corrige nome e área. Só enquanto o conceito está proposto (ADR 0024).
+         * @description Corrige nome, área e nível. Só enquanto o conceito está proposto (ADR 0024).
          */
         put: operations["editar_conceito"];
         post?: never;
@@ -400,6 +400,7 @@ export interface components {
         ConceitoEditadoIn: {
             /** Area */
             area?: string | null;
+            nivel?: components["schemas"]["NivelDoConceito"] | null;
             /** Nome */
             nome: string;
         };
@@ -407,6 +408,7 @@ export interface components {
         ConceitoNovoIn: {
             /** Area */
             area?: string | null;
+            nivel?: components["schemas"]["NivelDoConceito"] | null;
             /** Nome */
             nome: string;
         };
@@ -419,6 +421,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            nivel: components["schemas"]["NivelDoConceito"] | null;
             /** Nome */
             nome: string;
             situacao: components["schemas"]["SituacaoDeAprovacao"];
@@ -434,6 +437,14 @@ export interface components {
             mensagem: string;
         };
         /**
+         * NivelDoConceito
+         * @description Até onde o conceito vai, na régua do profissional de TI (ADR 0034).
+         *
+         *     É do conceito, não do quanto o Rafael sabe dele.
+         * @enum {string}
+         */
+        NivelDoConceito: "basico" | "intermediario" | "avancado";
+        /**
          * Nota
          * @description Quatro notas, na ordem do pior para o melhor desempenho de recuperação.
          * @enum {string}
@@ -441,7 +452,7 @@ export interface components {
         Nota: "errei" | "dificil" | "bom" | "facil";
         /**
          * OrigemDoCard
-         * @description De onde o card veio. Novas origens entram junto com a fase que as cria.
+         * @description De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).
          * @enum {string}
          */
         OrigemDoCard: "manual" | "despejo";
@@ -464,6 +475,7 @@ export interface components {
             area?: string | null;
             /** Cards */
             cards?: components["schemas"]["CardNovoIn"][];
+            nivel?: components["schemas"]["NivelDoConceito"] | null;
             /** Nome */
             nome: string;
         };
@@ -481,6 +493,7 @@ export interface components {
              * Format: uuid
              */
             conceito_id: string;
+            nivel: components["schemas"]["NivelDoConceito"] | null;
             /** Nome */
             nome: string;
             situacao: components["schemas"]["SituacaoDeAprovacao"];

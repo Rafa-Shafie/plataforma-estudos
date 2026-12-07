@@ -22,6 +22,17 @@ class SituacaoDeAprovacao(StrEnum):
     DESCARTADO = "descartado"
 
 
+class NivelDoConceito(StrEnum):
+    """Até onde o conceito vai, na régua do profissional de TI (ADR 0034).
+
+    É do conceito, não do quanto o Rafael sabe dele.
+    """
+
+    BASICO = "basico"
+    INTERMEDIARIO = "intermediario"
+    AVANCADO = "avancado"
+
+
 @dataclass(frozen=True)
 class ResumoDeConceito:
     """O que outro contexto pode mostrar de um conceito (ex.: na tela de aprovação)."""
@@ -30,6 +41,7 @@ class ResumoDeConceito:
     nome: str
     area: str | None
     situacao: SituacaoDeAprovacao
+    nivel: NivelDoConceito | None = None
 
 
 class ConsultaDeConceitos(Protocol):
@@ -52,6 +64,13 @@ class ConsultaDeConceitos(Protocol):
         """Os conceitos esperando o Rafael, por nome (sem diferenciar maiúsculas)."""
         ...
 
+    def buscar(self, termo: str) -> Sequence[ResumoDeConceito]:
+        """Conceitos propostos e aprovados cujo nome ou área tem todas as palavras do termo.
+
+        Não diferencia acento nem maiúscula. Termo vazio traz todos. Por nome (ADR 0027).
+        """
+        ...
+
 
 class ComandosDeConceitos(Protocol):
     """Comandos que Conhecimento oferece aos outros contextos (ADR 0025).
@@ -60,7 +79,9 @@ class ComandosDeConceitos(Protocol):
     transação. As regras continuam em Conhecimento: os erros dele sobem como estão.
     """
 
-    def propor(self, *, nome: str, area: str | None) -> ConceitoId: ...
+    def propor(
+        self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
+    ) -> ConceitoId: ...
 
     def aprovar(self, conceito_id: ConceitoId) -> None: ...
 

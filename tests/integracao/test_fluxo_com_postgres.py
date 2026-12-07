@@ -25,11 +25,10 @@ from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
 )
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao, SessaoDeRevisao
-from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
+from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.contratos.nota import Nota
-from estudos.pratica.dominio.card import OrigemDoCard
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 from tests.fakes.comum import GeradorDeIdsSequencial, RelogioFixo
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
@@ -198,4 +197,4 @@ def test_o_tipo_do_evento_e_o_esperado_pelo_consumidor(fabrica: sessionmaker[Ses
     with fabrica() as sessao:
         tipos = sessao.execute(text("select tipo from plataforma.outbox")).scalars().all()
 
-    assert tipos == ["estudos.pratica.contratos.eventos.RevisaoRegistrada"]
+    assert tipos == ["pratica.revisao_registrada.v1"]
