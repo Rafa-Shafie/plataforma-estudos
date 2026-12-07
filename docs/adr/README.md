@@ -34,3 +34,16 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0024](0024-pwa-revisao-e-aprovacao.md) | PWA da F1: revisão e aprovação | Aceita |
 | [0025](0025-conceito-e-cards-de-uma-vez.md) | Decidir sobre o conceito e os cards dele de uma vez | Aceita |
 | [0026](0026-endereco-publico.md) | Endereço público: subdomínios do rafashafie.site | Aceita |
+| [0027](0027-ferramentas-do-mcp-na-f1.md) | MCP da F1: quatro ferramentas, e o MCP nunca aprova | Aceita |
+| [0028](0028-login-do-mcp-so-vale-para-o-mcp.md) | O login do MCP só vale para o MCP | Aceita |
+| [0029](0029-despejo-na-ingestao.md) | Despejo: o primeiro caso de uso da Ingestão | Aceita |
+| [0030](0030-card-novo-em-conceito-aprovado.md) | Card novo em conceito aprovado, pela PWA | Aceita |
+| [0031](0031-corrigir-e-suspender-o-aprovado.md) | Corrigir e suspender o que já foi aprovado | Aceita |
+| [0032](0032-previa-do-intervalo-e-desfazer.md) | Prévia do intervalo e desfazer a última resposta | Aceita |
+| [0033](0033-situacao-estado-e-evidencia.md) | Situação, estado de revisão e nível de evidência | Aceita |
+| [0034](0034-nivel-do-conceito.md) | Nível do conceito | Aceita |
+| [0035](0035-area-continua-texto-ate-a-f3.md) | Área continua texto até a F3 | Aceita |
+| [0036](0036-tipos-e-origens-de-card.md) | Tipos e origens de card entram quando forem usados | Aceita |
+| [0037](0037-confianca-antes-de-revelar.md) | Confiança antes de revelar a resposta | Aceita |
+| [0038](0038-evidencia-e-nomes-de-eventos.md) | Evidência genérica e nomes estáveis para os eventos | Aceita |
+| [0039](0039-curriculo-quinto-contexto.md) | Currículo, o quinto contexto | Aceita |
