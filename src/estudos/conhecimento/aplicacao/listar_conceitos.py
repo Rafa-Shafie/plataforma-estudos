@@ -5,7 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from estudos.conhecimento.aplicacao.portas import RepositorioDeConceitos
-from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    NivelDoConceito,
+    SituacaoDeAprovacao,
+)
 
 
 @dataclass(frozen=True)
@@ -14,6 +18,7 @@ class ConceitoListado:
     nome: str
     area: str | None
     situacao: SituacaoDeAprovacao
+    nivel: NivelDoConceito | None = None
 
 
 class ListarConceitos:
@@ -27,6 +32,7 @@ class ListarConceitos:
                 nome=conceito.nome,
                 area=conceito.area,
                 situacao=conceito.situacao,
+                nivel=conceito.nivel,
             )
             for conceito in self._conceitos.listar(situacao=situacao)
         )

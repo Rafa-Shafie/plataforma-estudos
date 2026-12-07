@@ -6,7 +6,7 @@ nasce junto com o dado, a projeção nunca diverge do Postgres: ou os dois exist
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict
 from datetime import date, datetime
 from enum import Enum
@@ -18,8 +18,19 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from estudos.compartilhado.evento import EventoDeDominio
+from estudos.pratica.contratos.eventos import RevisaoRegistrada
 
 ESQUEMA = "plataforma"
+
+# O nome com que cada evento fica gravado, para sempre (ADR 0038). Ele não muda quando o código
+# muda de lugar; mudou o formato do evento, entra uma versão nova (`.v2`).
+NOMES_DOS_EVENTOS: Mapping[type[EventoDeDominio], str] = {
+    RevisaoRegistrada: "pratica.revisao_registrada.v1",
+}
+
+
+class EventoSemNome(RuntimeError):
+    """Um evento novo precisa de um nome em NOMES_DOS_EVENTOS antes de ser gravado."""
 
 
 class Base(DeclarativeBase):
@@ -39,7 +50,9 @@ class OutboxRegistro(Base):
 
 def serializar_evento(evento: EventoDeDominio) -> tuple[str, dict[str, Any]]:
     """Devolve (tipo, dados) do evento, com os dados já prontos para virar JSON."""
-    tipo = f"{type(evento).__module__}.{type(evento).__qualname__}"
+    tipo = NOMES_DOS_EVENTOS.get(type(evento))
+    if tipo is None:
+        raise EventoSemNome(f"Evento sem nome no outbox: {type(evento).__qualname__}.")
     return tipo, _para_json(asdict(evento))
 
 

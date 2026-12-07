@@ -10,7 +10,10 @@ from sqlalchemy import Connection, Engine, text
 
 RAIZ_DO_PROJETO = Path(__file__).resolve().parents[1]
 
-TABELAS = "conhecimento.conceito, pratica.card, pratica.revisao, plataforma.outbox"
+TABELAS = (
+    "conhecimento.conceito, pratica.card, pratica.revisao, "
+    "ingestao.despejo, ingestao.proposta_do_despejo, plataforma.outbox"
+)
 
 
 def configuracao_do_alembic(conexao: Connection) -> Config:

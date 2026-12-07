@@ -3,6 +3,7 @@ import {
   ErroDaApi,
   type Api,
   type CardDaProposta,
+  type NivelDoConceito,
   type Nota,
   type PropostaNova,
   type PropostasDoConceito,
@@ -39,6 +40,7 @@ export function umaProposta(
     conceito_id: conceitoId,
     nome: `Conceito ${conceitoId}`,
     area: null,
+    nivel: null,
     situacao: "proposto",
     cards: [],
     ...parcial,
@@ -80,8 +82,14 @@ export class ApiFalsa implements Api {
     return this.acao("proporConceitoComCards");
   }
 
-  editarConceito(conceitoId: string, nome: string, area: string | null): Promise<void> {
-    return this.acao(`editarConceito:${conceitoId}:${nome}:${String(area)}`);
+  editarConceito(
+    conceitoId: string,
+    nome: string,
+    area: string | null,
+    nivel: NivelDoConceito | null,
+  ): Promise<void> {
+    const sufixo = nivel === null ? "" : `:${nivel}`;
+    return this.acao(`editarConceito:${conceitoId}:${nome}:${String(area)}${sufixo}`);
   }
 
   editarCard(cardId: string, frente: string, verso: string): Promise<void> {

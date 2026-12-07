@@ -14,11 +14,11 @@ from estudos.conhecimento.contratos.conceito import (
     ComandosDeConceitos,
     ConceitoId,
     ConsultaDeConceitos,
+    NivelDoConceito,
 )
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
-from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
-from estudos.pratica.contratos.card import CardId
-from estudos.pratica.dominio.card import OrigemDoCard
+from estudos.pratica.aplicacao.propor_cards import ProporCards
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.dominio.conteudo import PerguntaResposta
 
 
@@ -51,12 +51,13 @@ class ProporConceitoComCards:
         area: str | None,
         cards: Sequence[CardProposto],
         origem: OrigemDoCard,
+        nivel: NivelDoConceito | None = None,
     ) -> ConceitoComCardsPropostos:
         # Confere os cards antes de criar o conceito: um card inválido não deixa nada pela metade.
         for pedido in cards:
             PerguntaResposta(frente=pedido.frente, verso=pedido.verso)
 
-        conceito_id = self._comandos.propor(nome=nome, area=area)
+        conceito_id = self._comandos.propor(nome=nome, area=area, nivel=nivel)
         card_ids = ProporCards(
             cards=self._cards, conceitos=self._conceitos, ids=self._ids, relogio=self._relogio
         ).executar(conceito_id=conceito_id, cards=cards, origem=origem)

@@ -10,6 +10,7 @@ from estudos.conhecimento.contratos.conceito import (
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
+from estudos.conhecimento.dominio.busca import combina
 from estudos.conhecimento.dominio.conceito import Conceito
 
 
@@ -39,6 +40,18 @@ class ConsultaDeConceitosPeloRepositorio:
             for conceito in self._conceitos.listar(situacao=SituacaoDeAprovacao.PROPOSTO)
         ]
 
+    def buscar(self, termo: str) -> Sequence[ResumoDeConceito]:
+        # Filtra em memória: são os conceitos de uma pessoa só, e assim o fake e o banco
+        # buscam igual, sem depender de extensão ou collation do Postgres.
+        encontrados = [
+            conceito
+            for situacao in (SituacaoDeAprovacao.PROPOSTO, SituacaoDeAprovacao.APROVADO)
+            for conceito in self._conceitos.listar(situacao=situacao)
+            if combina(conceito, termo)
+        ]
+        encontrados.sort(key=lambda conceito: (conceito.nome.casefold(), conceito.id))
+        return [_resumo(conceito) for conceito in encontrados]
+
 
 def _resumo(conceito: Conceito) -> ResumoDeConceito:
     return ResumoDeConceito(
@@ -46,4 +59,5 @@ def _resumo(conceito: Conceito) -> ResumoDeConceito:
         nome=conceito.nome,
         area=conceito.area,
         situacao=conceito.situacao,
+        nivel=conceito.nivel,
     )

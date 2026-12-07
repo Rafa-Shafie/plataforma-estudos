@@ -1,6 +1,6 @@
 // Monta o pedido do formulário "Novo conceito". O servidor valida de novo (ADR 0025); aqui é só
 // para avisar antes de enviar.
-import type { PropostaNova } from "../api/cliente";
+import type { NivelDoConceito, PropostaNova } from "../api/cliente";
 
 export interface LinhaDeCard {
   chave: number;
@@ -14,6 +14,7 @@ export function montarProposta(
   nome: string,
   area: string,
   linhas: readonly LinhaDeCard[],
+  nivel: NivelDoConceito | null = null,
 ): Montagem {
   if (!nome.trim()) return { ok: false, erro: "Dê um nome ao conceito." };
   const cards = [];
@@ -24,7 +25,9 @@ export function montarProposta(
     if (!frente || !verso) return { ok: false, erro: "Cada card precisa de frente e verso." };
     cards.push({ frente, verso });
   }
-  return { ok: true, proposta: { nome: nome.trim(), area: area.trim() || null, cards } };
+  const proposta: PropostaNova = { nome: nome.trim(), area: area.trim() || null, cards };
+  if (nivel !== null) proposta.nivel = nivel;
+  return { ok: true, proposta };
 }
 
 /** Quantas decisões esperam o Rafael: cada conceito proposto e cada card proposto. */

@@ -8,18 +8,19 @@ from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Engine, MetaData, inspect
 
 from estudos.conhecimento.adaptadores.saida.modelos import Base as BaseDeConhecimento
+from estudos.ingestao.adaptadores.saida.modelos import Base as BaseDeIngestao
 from estudos.plataforma.persistencia.outbox import Base as BaseDaPlataforma
 from estudos.pratica.adaptadores.saida.modelos import Base as BaseDePratica
 from tests.banco import desmigrar, limpar_tabelas, migrar
 
 pytestmark = pytest.mark.integracao
 
-ESQUEMAS = {"conhecimento", "pratica", "plataforma"}
+ESQUEMAS = {"conhecimento", "pratica", "ingestao", "plataforma"}
 
 
 def _todos_os_modelos() -> MetaData:
     unido = MetaData()
-    for base in (BaseDeConhecimento, BaseDePratica, BaseDaPlataforma):
+    for base in (BaseDeConhecimento, BaseDePratica, BaseDeIngestao, BaseDaPlataforma):
         for tabela in base.metadata.tables.values():
             tabela.to_metadata(unido)
     return unido

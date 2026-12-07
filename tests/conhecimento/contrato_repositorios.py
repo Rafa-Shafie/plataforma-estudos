@@ -5,7 +5,11 @@ from __future__ import annotations
 from uuid import UUID
 
 from estudos.conhecimento.aplicacao.portas import RepositorioDeConceitos
-from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    NivelDoConceito,
+    SituacaoDeAprovacao,
+)
 from estudos.conhecimento.dominio.conceito import Conceito
 
 ID = ConceitoId(UUID(int=1))
@@ -80,6 +84,18 @@ class ContratoDoRepositorioDeConceitos:
         conceitos.salvar(Conceito.propor(id=ID, nome="Heap"))
 
         assert list(conceitos.obter_varios(set())) == []
+
+    def test_guarda_o_nivel_ou_a_falta_dele(self, conceitos: RepositorioDeConceitos) -> None:
+        sem_nivel = ConceitoId(UUID(int=2))
+        conceitos.salvar(Conceito.propor(id=ID, nome="Heap", nivel=NivelDoConceito.AVANCADO))
+        conceitos.salvar(Conceito.propor(id=sem_nivel, nome="Pilha"))
+
+        com, sem = conceitos.obter(ID), conceitos.obter(sem_nivel)
+
+        assert com is not None
+        assert com.nivel is NivelDoConceito.AVANCADO
+        assert sem is not None
+        assert sem.nivel is None
 
     def test_salvar_de_novo_guarda_a_edicao(self, conceitos: RepositorioDeConceitos) -> None:
         conceito = Conceito.propor(id=ID, nome="Heap", area="Árvores")

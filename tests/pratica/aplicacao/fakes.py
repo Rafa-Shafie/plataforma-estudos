@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.conhecimento.contratos.conceito import (
     ConceitoId,
+    NivelDoConceito,
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
@@ -70,9 +71,10 @@ class ConsultaDeConceitosFalsa:
         *,
         nome: str = "conceito",
         area: str | None = None,
+        nivel: NivelDoConceito | None = None,
     ) -> None:
         self._conceitos[conceito_id] = ResumoDeConceito(
-            conceito_id=conceito_id, nome=nome, area=area, situacao=situacao
+            conceito_id=conceito_id, nome=nome, area=area, situacao=situacao, nivel=nivel
         )
 
     # ConsultaDeConceitos
@@ -91,12 +93,24 @@ class ConsultaDeConceitosFalsa:
         ]
         return sorted(propostos, key=lambda r: (r.nome.casefold(), r.conceito_id))
 
+    def buscar(self, termo: str) -> Sequence[ResumoDeConceito]:
+        # A regra de verdade (acentos, área, palavras) é testada em Conhecimento.
+        achados = [
+            r
+            for r in self._conceitos.values()
+            if r.situacao is not SituacaoDeAprovacao.DESCARTADO
+            and termo.casefold() in r.nome.casefold()
+        ]
+        return sorted(achados, key=lambda r: (r.nome.casefold(), r.conceito_id))
+
     # ComandosDeConceitos
-    def propor(self, *, nome: str, area: str | None) -> ConceitoId:
+    def propor(
+        self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
+    ) -> ConceitoId:
         if not nome.strip():
             raise RegraDeConhecimentoNoFake("nome vazio")
         conceito_id = ConceitoId(self._ids.novo())
-        self.definir(conceito_id, SituacaoDeAprovacao.PROPOSTO, nome=nome, area=area)
+        self.definir(conceito_id, SituacaoDeAprovacao.PROPOSTO, nome=nome, area=area, nivel=nivel)
         return conceito_id
 
     def aprovar(self, conceito_id: ConceitoId) -> None:
@@ -111,7 +125,7 @@ class ConsultaDeConceitosFalsa:
             raise RegraDeConhecimentoNoFake("conceito não existe")
         if resumo.situacao is not SituacaoDeAprovacao.PROPOSTO:
             raise RegraDeConhecimentoNoFake(f"conceito {resumo.situacao.value}")
-        self.definir(conceito_id, destino, nome=resumo.nome, area=resumo.area)
+        self.definir(conceito_id, destino, nome=resumo.nome, area=resumo.area, nivel=resumo.nivel)
 
 
 class RepositorioDeCardsEmMemoria:

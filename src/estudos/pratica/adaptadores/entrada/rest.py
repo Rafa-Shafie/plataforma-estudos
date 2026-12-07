@@ -15,7 +15,11 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    NivelDoConceito,
+    SituacaoDeAprovacao,
+)
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -27,16 +31,17 @@ from estudos.pratica.aplicacao.erros import (
     ConceitoDescartado,
     ConceitoInexistente,
     ConceitoNaoAprovado,
+    PedidoGrandeDemais,
 )
 from estudos.pratica.aplicacao.iniciar_sessao import CardParaRevisar, IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas, PropostasDoConceito
-from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
+from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.contratos.nota import Nota
-from estudos.pratica.dominio.card import OrigemDoCard, SituacaoDoCard
+from estudos.pratica.dominio.card import SituacaoDoCard
 from estudos.pratica.dominio.erros import (
     CardNaoEstaAtivo,
     ConteudoDeCardInvalido,
@@ -52,6 +57,7 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     TransicaoDeCardInvalida: 409,
     CardNaoEstaAtivo: 409,
     ConteudoDeCardInvalido: 422,
+    PedidoGrandeDemais: 422,
 }
 
 
@@ -151,6 +157,7 @@ class PropostaNovaIn(BaseModel):
 
     nome: str
     area: str | None = None
+    nivel: NivelDoConceito | None = None
     cards: list[CardNovoIn] = Field(default_factory=list)
 
 
@@ -173,6 +180,7 @@ class PropostasDoConceitoOut(BaseModel):
     conceito_id: UUID
     nome: str
     area: str | None
+    nivel: NivelDoConceito | None
     situacao: SituacaoDeAprovacao
     cards: list[CardDaPropostaOut]
 
@@ -192,6 +200,7 @@ def _propostas(propostas: PropostasDoConceito) -> PropostasDoConceitoOut:
         conceito_id=propostas.conceito_id,
         nome=propostas.nome,
         area=propostas.area,
+        nivel=propostas.nivel,
         situacao=propostas.situacao,
         cards=[
             CardDaPropostaOut(
@@ -294,6 +303,7 @@ def criar_router(transacao: Transacao) -> APIRouter:
             criado = casos.propor_conceito_com_cards().executar(
                 nome=pedido.nome,
                 area=pedido.area,
+                nivel=pedido.nivel,
                 cards=[CardProposto(frente=c.frente, verso=c.verso) for c in pedido.cards],
                 origem=OrigemDoCard.MANUAL,
             )

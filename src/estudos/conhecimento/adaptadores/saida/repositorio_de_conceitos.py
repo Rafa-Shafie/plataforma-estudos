@@ -8,7 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from estudos.conhecimento.adaptadores.saida.modelos import ConceitoRegistro
-from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    NivelDoConceito,
+    SituacaoDeAprovacao,
+)
 from estudos.conhecimento.dominio.conceito import Conceito
 
 
@@ -42,6 +46,7 @@ class RepositorioDeConceitosPostgres:
                 nome=conceito.nome,
                 area=conceito.area,
                 situacao=conceito.situacao.value,
+                nivel=None if conceito.nivel is None else conceito.nivel.value,
             )
         )
         self._sessao.flush()
@@ -53,4 +58,5 @@ def _para_dominio(registro: ConceitoRegistro) -> Conceito:
         nome=registro.nome,
         area=registro.area,
         situacao=SituacaoDeAprovacao(registro.situacao),
+        nivel=None if registro.nivel is None else NivelDoConceito(registro.nivel),
     )

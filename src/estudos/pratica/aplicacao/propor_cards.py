@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
@@ -14,17 +13,9 @@ from estudos.conhecimento.contratos.conceito import (
 )
 from estudos.pratica.aplicacao.erros import ConceitoDescartado, ConceitoInexistente
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
-from estudos.pratica.contratos.card import CardId
-from estudos.pratica.dominio.card import Card, OrigemDoCard
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
+from estudos.pratica.dominio.card import Card
 from estudos.pratica.dominio.conteudo import PerguntaResposta
-
-
-@dataclass(frozen=True)
-class CardProposto:
-    """Pedido de um card de pergunta e resposta."""
-
-    frente: str
-    verso: str
 
 
 class ProporCards:

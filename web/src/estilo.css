@@ -379,6 +379,7 @@ kbd {
 }
 
 .formulario input,
+.formulario select,
 .formulario textarea {
   font: inherit;
   font-weight: 400;

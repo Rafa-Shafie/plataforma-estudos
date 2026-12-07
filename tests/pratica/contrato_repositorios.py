@@ -12,10 +12,10 @@ from uuid import UUID
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.aplicacao.portas import RepositorioDeCards, RepositorioDeRevisoes
-from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, OrigemDoCard, SituacaoDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.conteudo import PerguntaResposta
 from estudos.pratica.dominio.revisao import Revisao
 

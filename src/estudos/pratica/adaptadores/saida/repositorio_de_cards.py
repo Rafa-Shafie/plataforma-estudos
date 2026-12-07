@@ -12,9 +12,9 @@ from sqlalchemy.orm import Session
 from estudos.compartilhado.erros import ErroDeAplicacao
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.adaptadores.saida.modelos import CardRegistro
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, OrigemDoCard
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, OrigemDoCard, SituacaoDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.conteudo import ConteudoDoCard, PerguntaResposta, TipoDeCard
 
 

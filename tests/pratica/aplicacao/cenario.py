@@ -15,11 +15,10 @@ from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
-from estudos.pratica.aplicacao.propor_cards import CardProposto, ProporCards
+from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
-from estudos.pratica.contratos.card import CardId
-from estudos.pratica.dominio.card import OrigemDoCard
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, RelogioFixo
 from tests.pratica.aplicacao.fakes import (

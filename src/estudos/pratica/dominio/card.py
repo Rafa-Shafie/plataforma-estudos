@@ -9,20 +9,13 @@ from typing import Self
 from estudos.compartilhado.instante import exigir_fuso
 from estudos.compartilhado.raiz_de_agregado import RaizDeAgregado
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.conteudo import ConteudoDoCard, TipoDeCard
 from estudos.pratica.dominio.erros import CardNaoEstaAtivo, TransicaoDeCardInvalida
 from estudos.pratica.dominio.revisao import Revisao
-
-
-class OrigemDoCard(StrEnum):
-    """De onde o card veio. Novas origens entram junto com a fase que as cria."""
-
-    MANUAL = "manual"
-    DESPEJO = "despejo"
 
 
 class SituacaoDoCard(StrEnum):

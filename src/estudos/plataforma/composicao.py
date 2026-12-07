@@ -1,6 +1,6 @@
 """Raiz de composição: liga os casos de uso dos contextos às portas reais (ADR 0003 e ADR 0023).
 
-É o único lugar que conhece Conhecimento e Prática ao mesmo tempo. A rota REST (e, na fatia 6,
+É o único lugar que conhece todos os contextos ao mesmo tempo. A rota REST (e, na fatia 6,
 a ferramenta MCP) pede uma transação, recebe os casos de uso prontos e usa só eles.
 """
 
@@ -27,6 +27,11 @@ from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.portas import RepositorioDeConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
+from estudos.ingestao.adaptadores.saida.repositorio_de_despejos import (
+    RepositorioDeDespejosPostgres,
+)
+from estudos.ingestao.aplicacao.portas import RepositorioDeDespejos
+from estudos.ingestao.aplicacao.registrar_despejo import RegistrarDespejo
 from estudos.plataforma.configuracao import Configuracao
 from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
 from estudos.plataforma.persistencia.sessao import criar_engine, criar_fabrica_de_sessoes
@@ -36,6 +41,8 @@ from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDe
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
+from estudos.pratica.aplicacao.comandos_de_cards import ComandosDeCardsPelosCasosDeUso
+from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -59,6 +66,7 @@ class Portas:
     conceitos: RepositorioDeConceitos
     cards: RepositorioDeCards
     revisoes: RepositorioDeRevisoes
+    despejos: RepositorioDeDespejos
     publicador: PublicadorDeEventos
     agendador: Agendador
     relogio: Relogio
@@ -67,7 +75,7 @@ class Portas:
 
 
 class CasosDeUso:
-    """Os casos de uso dos dois contextos, ligados às mesmas portas (uma transação)."""
+    """Os casos de uso dos contextos, ligados às mesmas portas (uma transação)."""
 
     def __init__(self, portas: Portas) -> None:
         self._portas = portas
@@ -156,6 +164,27 @@ class CasosDeUso:
     def listar_propostas(self) -> ListarPropostas:
         return ListarPropostas(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
 
+    def consultar_conceitos(self) -> ConsultarConceitos:
+        return ConsultarConceitos(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+
+    # Ingestão
+    def registrar_despejo(self) -> RegistrarDespejo:
+        # A Ingestão só enxerga os outros contextos pelo que eles publicam (ADR 0029).
+        # `parametros` sabe em que dia de estudo cai um instante: é o calendário dela.
+        return RegistrarDespejo(
+            despejos=self._portas.despejos,
+            calendario=self._portas.parametros,
+            conceitos=self._comandos_de_conceitos,
+            cards=ComandosDeCardsPelosCasosDeUso(
+                cards=self._portas.cards,
+                conceitos=self._consulta_de_conceitos,
+                ids=self._portas.ids,
+                relogio=self._portas.relogio,
+            ),
+            ids=self._portas.ids,
+            relogio=self._portas.relogio,
+        )
+
 
 class Aplicacao:
     """Abre uma transação do Postgres por requisição e entrega os casos de uso dela.
@@ -188,6 +217,7 @@ class Aplicacao:
                     conceitos=RepositorioDeConceitosPostgres(sessao),
                     cards=RepositorioDeCardsPostgres(sessao),
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
+                    despejos=RepositorioDeDespejosPostgres(sessao),
                     publicador=self._publicador_da_sessao(sessao),
                     agendador=self._agendador,
                     relogio=self._relogio,

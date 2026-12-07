@@ -12,11 +12,12 @@ from datetime import datetime
 from estudos.conhecimento.contratos.conceito import (
     ConceitoId,
     ConsultaDeConceitos,
+    NivelDoConceito,
     SituacaoDeAprovacao,
 )
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
-from estudos.pratica.contratos.card import CardId
-from estudos.pratica.dominio.card import Card, OrigemDoCard, SituacaoDoCard
+from estudos.pratica.contratos.card import CardId, OrigemDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,7 @@ class PropostasDoConceito:
     area: str | None
     situacao: SituacaoDeAprovacao
     cards: tuple[CardDaProposta, ...]
+    nivel: NivelDoConceito | None = None
 
 
 class ListarPropostas:
@@ -60,6 +62,7 @@ class ListarPropostas:
                 area=resumo.area,
                 situacao=resumo.situacao,
                 cards=tuple(cards_por_conceito.get(resumo.conceito_id, ())),
+                nivel=resumo.nivel,
             )
             for resumo in ordenados
         )

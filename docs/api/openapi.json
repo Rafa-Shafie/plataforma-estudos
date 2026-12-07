@@ -228,6 +228,16 @@
             ],
             "title": "Area"
           },
+          "nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -251,6 +261,16 @@
               }
             ],
             "title": "Area"
+          },
+          "nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "nome": {
             "title": "Nome",
@@ -281,6 +301,16 @@
             "title": "Id",
             "type": "string"
           },
+          "nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -293,7 +323,8 @@
           "id",
           "nome",
           "area",
-          "situacao"
+          "situacao",
+          "nivel"
         ],
         "title": "ConceitoOut",
         "type": "object"
@@ -317,6 +348,16 @@
         "title": "ErroOut",
         "type": "object"
       },
+      "NivelDoConceito": {
+        "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
+        "enum": [
+          "basico",
+          "intermediario",
+          "avancado"
+        ],
+        "title": "NivelDoConceito",
+        "type": "string"
+      },
       "Nota": {
         "description": "Quatro notas, na ordem do pior para o melhor desempenho de recuperação.",
         "enum": [
@@ -329,7 +370,7 @@
         "type": "string"
       },
       "OrigemDoCard": {
-        "description": "De onde o card veio. Novas origens entram junto com a fase que as cria.",
+        "description": "De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).",
         "enum": [
           "manual",
           "despejo"
@@ -381,6 +422,16 @@
             "title": "Cards",
             "type": "array"
           },
+          "nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -418,6 +469,16 @@
             "title": "Conceito Id",
             "type": "string"
           },
+          "nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -430,6 +491,7 @@
           "conceito_id",
           "nome",
           "area",
+          "nivel",
           "situacao",
           "cards"
         ],
@@ -1001,7 +1063,7 @@
     },
     "/api/conceitos/{conceito_id}": {
       "put": {
-        "description": "Corrige nome e área. Só enquanto o conceito está proposto (ADR 0024).",
+        "description": "Corrige nome, área e nível. Só enquanto o conceito está proposto (ADR 0024).",
         "operationId": "editar_conceito",
         "parameters": [
           {

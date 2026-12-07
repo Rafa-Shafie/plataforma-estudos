@@ -25,7 +25,7 @@ def test_o_evento_vira_tipo_mais_dados_prontos_para_json() -> None:
 
     tipo, dados = serializar_evento(evento)
 
-    assert tipo == "estudos.pratica.contratos.eventos.RevisaoRegistrada"
+    assert tipo == "pratica.revisao_registrada.v1"
     assert dados == {
         "ocorreu_em": "2026-12-02T15:00:00+00:00",
         "card_id": "00000000-0000-0000-0000-000000000001",
