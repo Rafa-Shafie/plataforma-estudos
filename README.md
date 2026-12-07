@@ -47,7 +47,7 @@ Com o banco de desenvolvimento no ar e migrado (acima):
 uv run python scripts/servir.py
 ```
 
-A API escuta só no próprio computador (ainda não há login, ADR 0023). Abra **`http://127.0.0.1:8000/docs`**: a página lista as rotas e deixa experimentar cada uma (botão *Try it out*, depois *Execute*). A raiz (`http://127.0.0.1:8000/`) mostra a PWA, se ela já tiver sido compilada (abaixo); sem isso, responde "Not Found".
+A API escuta só no próprio computador e, aqui, não pede login (ADR 0023). Abra **`http://127.0.0.1:8000/docs`**: a página lista as rotas e deixa experimentar cada uma (botão *Try it out*, depois *Execute*). A raiz (`http://127.0.0.1:8000/`) mostra a PWA, se ela já tiver sido compilada (abaixo); sem isso, responde "Not Found".
 
 Configuração por variáveis de ambiente (só a primeira é obrigatória):
 
@@ -59,6 +59,20 @@ Configuração por variáveis de ambiente (só a primeira é obrigatória):
 | `ESTUDOS_VIRADA_DO_DIA` | `03:00` |
 | `ESTUDOS_RETENCAO_DESEJADA` | `0.9` |
 | `ESTUDOS_PASTA_DO_FRONT` | `web/dist` (a PWA compilada) |
+
+#### Login de quem vem de fora (Cloudflare Access, ADR 0028)
+
+O que chega pela internet (pelo túnel) só entra com o login do Access, que o próprio servidor confere. O login do MCP (ChatGPT e Claude) só abre `/mcp`; o da PWA abre o resto. **Sem as variáveis abaixo, nada de fora entra.** Defina as cinco ou nenhuma:
+
+| Variável | O que é |
+|---|---|
+| `ESTUDOS_ACCESS_EQUIPE` | domínio da equipe no Zero Trust (`<equipe>.cloudflareaccess.com`) |
+| `ESTUDOS_ACCESS_PWA_ENDERECO` | endereço público da PWA |
+| `ESTUDOS_ACCESS_PWA_AUD` | *Application Audience (AUD) Tag* da aplicação da PWA no Access |
+| `ESTUDOS_ACCESS_MCP_ENDERECO` | endereço público do MCP |
+| `ESTUDOS_ACCESS_MCP_AUD` | *Application Audience (AUD) Tag* da aplicação do MCP |
+
+Um pedido recusado aparece no terminal do servidor com o motivo.
 
 Mudou uma rota ou um formato de resposta? Regere o esquema e os tipos do front (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py` e, em `web/`, `npm run gerar:tipos`.
 

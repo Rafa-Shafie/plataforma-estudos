@@ -1,7 +1,8 @@
 """Sobe a API no notebook, só em 127.0.0.1 (ADR 0023).
 
-Ainda não há login (ele entra com o Cloudflare Access, na fatia 7), por isso o endereço não é
-configurável: a API nunca escuta fora do próprio computador. Precisa de `ESTUDOS_BANCO_URL`.
+O endereço não é configurável: a API nunca escuta fora do próprio computador. Quem vem de fora
+chega pelo túnel do Cloudflare e só entra com o login do Access (ADR 0028). Precisa de
+`ESTUDOS_BANCO_URL`.
 
     uv run python scripts/servir.py
 """

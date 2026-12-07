@@ -2,6 +2,7 @@
 
 Esta é a raiz de composição da API. As rotas moram em `adaptadores/entrada` de cada contexto;
 aqui elas ganham o prefixo `/api`, a transação por requisição e o formato único de erro.
+Na frente de tudo fica o login (ADR 0028).
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from pydantic import BaseModel
 
 from estudos.conhecimento.adaptadores.entrada import rest as rest_de_conhecimento
 from estudos.conhecimento.adaptadores.entrada.rest import CasosDeUsoDeConhecimento
+from estudos.plataforma.acesso import Porteiro, SoEntraComLogin
 from estudos.plataforma.composicao import montar_aplicacao
 from estudos.plataforma.configuracao import Configuracao
 from estudos.pratica.adaptadores.entrada import rest as rest_de_pratica
@@ -48,11 +50,18 @@ class SaudeOut(BaseModel):
     status: Literal["ok"]
 
 
-def criar_app(transacao: Transacao, *, pasta_do_front: Path | None = None) -> FastAPI:
+def criar_app(
+    transacao: Transacao,
+    *,
+    pasta_do_front: Path | None = None,
+    porteiro: Porteiro | None = None,
+) -> FastAPI:
     """Monta a API sobre uma fonte de transações (o Postgres de verdade, ou fakes nos testes).
 
     Com `pasta_do_front` (o `web/dist` compilado), a própria API entrega a PWA na raiz, para
     continuar com um processo só em produção (ADR 0017 e ADR 0024).
+
+    Sem `porteiro`, só entra o que vem do próprio computador: o resto é recusado (ADR 0028).
     """
     app = FastAPI(
         title="Plataforma de Estudos",
@@ -64,6 +73,8 @@ def criar_app(transacao: Transacao, *, pasta_do_front: Path | None = None) -> Fa
             422: {"model": ErroOut},
         },
     )
+
+    app.add_middleware(SoEntraComLogin, porteiro=porteiro)
 
     api = APIRouter(prefix=PREFIXO)
     api.include_router(rest_de_conhecimento.criar_router(transacao))
@@ -98,7 +109,10 @@ def criar_app_do_ambiente() -> FastAPI:
     """Fábrica para o servidor: lê a configuração das variáveis `ESTUDOS_*` e liga ao banco."""
     configuracao = Configuracao.do_ambiente()
     aplicacao = montar_aplicacao(configuracao)
-    return criar_app(aplicacao.transacao, pasta_do_front=configuracao.pasta_do_front)
+    porteiro = Porteiro(configuracao.access) if configuracao.access else None
+    return criar_app(
+        aplicacao.transacao, pasta_do_front=configuracao.pasta_do_front, porteiro=porteiro
+    )
 
 
 def esquema_openapi_em_texto() -> str:
