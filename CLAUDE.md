@@ -1,7 +1,7 @@
 # CLAUDE.md — Plataforma de Estudos
 
-Fonte do que foi decidido: `docs/briefing.md` (seção 0 primeiro) e `docs/adr/`. Não contradiga nada disso sem dizer por quê e sem ADR nova.
-Fase atual: **F0 (Fundação)**. Sem regra de negócio até o Rafael aprovar o início da F1.
+Fonte do que foi decidido: `docs/briefing.md` (seção 0 primeiro), `docs/briefing-v1.2-adendo.md` (onde divergir do briefing, vale o adendo; anexo: `docs/grade-estacio.md`) e `docs/adr/` (onde uma ADR aceita divergir dos dois, vale a ADR). Não contradiga nada disso sem dizer por quê e sem ADR nova.
+Fase atual: **F1 (Revisão)**, fechando: fatia 6 (MCP) e fatia 7 (pôr no ar).
 
 ## Papel
 - O Rafael **não escreve código**: orienta, aprova planos e ADRs e usa. As decisões de domínio são dele.
