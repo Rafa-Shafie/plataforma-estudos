@@ -44,6 +44,16 @@ class ResumoDeConceito:
     nivel: NivelDoConceito | None = None
 
 
+@dataclass(frozen=True)
+class PropostaDeConceito:
+    """Onde os cards de um conceito pedido devem entrar (ADR 0040)."""
+
+    conceito_id: ConceitoId
+    nome: str
+    reaproveitado: bool
+    """Já havia um conceito com o mesmo nome e área: nada novo foi criado."""
+
+
 class ConsultaDeConceitos(Protocol):
     """Consulta que Conhecimento oferece aos outros contextos.
 
@@ -82,6 +92,12 @@ class ComandosDeConceitos(Protocol):
     def propor(
         self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
     ) -> ConceitoId: ...
+
+    def propor_sem_repetir(
+        self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
+    ) -> PropostaDeConceito:
+        """Propõe o conceito, salvo se já houver um com o mesmo nome e área (ADR 0040)."""
+        ...
 
     def aprovar(self, conceito_id: ConceitoId) -> None: ...
 

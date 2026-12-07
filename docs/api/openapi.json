@@ -373,7 +373,8 @@
         "description": "De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).",
         "enum": [
           "manual",
-          "despejo"
+          "despejo",
+          "assistente"
         ],
         "title": "OrigemDoCard",
         "type": "string"

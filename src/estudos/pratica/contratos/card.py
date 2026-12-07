@@ -19,6 +19,8 @@ class OrigemDoCard(StrEnum):
 
     MANUAL = "manual"
     DESPEJO = "despejo"
+    ASSISTENTE = "assistente"
+    """A IA propôs fora de um despejo. `manual` quer dizer que o Rafael escreveu."""
 
 
 @dataclass(frozen=True)

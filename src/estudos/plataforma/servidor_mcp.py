@@ -1,0 +1,97 @@
+"""O servidor MCP: a segunda porta de entrada, para o ChatGPT e o Claude (ADR 0010 e 0027).
+
+Raiz de composição, como `api.py`: junta as ferramentas dos contextos sobre a mesma fonte de
+transações das rotas REST. Roda dentro da própria API, em `/mcp`.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import AbstractContextManager, contextmanager
+from typing import Any, Protocol
+
+import anyio
+from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
+from starlette.routing import BaseRoute
+
+from estudos.compartilhado.erros import ErroDeAplicacao, ErroDeDominio
+from estudos.ingestao.adaptadores.entrada import mcp as mcp_de_ingestao
+from estudos.ingestao.adaptadores.entrada.mcp import CasosDeUsoDeIngestaoNoMcp
+from estudos.plataforma.acesso import CAMINHO_DO_MCP
+from estudos.pratica.adaptadores.entrada import mcp as mcp_de_pratica
+from estudos.pratica.adaptadores.entrada.mcp import CasosDeUsoDePraticaNoMcp
+
+INSTRUCOES = (
+    "Plataforma de estudos do Rafael, baseada em recuperação de memória. "
+    "Você propõe; só o Rafael aprova, edita ou descarta, na PWA. "
+    "Antes de propor, use consultar_conceitos para não repetir. "
+    "Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. "
+    "Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. "
+    "Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+)
+
+
+class CasosDeUsoDoMcp(CasosDeUsoDePraticaNoMcp, CasosDeUsoDeIngestaoNoMcp, Protocol):
+    """Tudo o que as ferramentas dos contextos chamam."""
+
+
+Transacao = Callable[[], AbstractContextManager[CasosDeUsoDoMcp]]
+
+
+def criar_servidor_mcp(transacao: Transacao) -> MCPServer[Any]:
+    servidor: MCPServer[Any] = MCPServer(
+        "plataforma-de-estudos",
+        title="Plataforma de Estudos",
+        instructions=INSTRUCOES,
+        log_level="WARNING",
+    )
+    com_erros_legiveis = _regras_como_erro_da_ferramenta(transacao)
+    mcp_de_pratica.registrar_ferramentas(servidor, com_erros_legiveis)
+    mcp_de_ingestao.registrar_ferramentas(servidor, com_erros_legiveis)
+    return servidor
+
+
+def rotas_do_mcp(servidor: MCPServer[Any]) -> Sequence[BaseRoute]:
+    """A rota `/mcp` (Streamable HTTP). Quem a usa precisa rodar `servidor.session_manager`."""
+    return servidor.streamable_http_app(
+        streamable_http_path=CAMINHO_DO_MCP,
+        # Sem sessão guardada no servidor: reiniciar o notebook não derruba o conector.
+        stateless_http=True,
+        json_response=True,
+        # Host e Origin são conferidos por `SoEntraComLogin`, na frente de tudo (ADR 0028).
+        # A conferência do SDK só aceitaria o endereço local e recusaria o público.
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    ).routes
+
+
+def esquema_mcp_em_texto() -> str:
+    """O que o assistente enxerga, no formato versionado em `docs/api/mcp.json` (ADR 0027)."""
+    ferramentas = anyio.run(criar_servidor_mcp(_sem_banco).list_tools)
+    esquema = {
+        "instrucoes": INSTRUCOES,
+        "ferramentas": [
+            f.model_dump(mode="json", by_alias=True, exclude_none=True) for f in ferramentas
+        ],
+    }
+    return json.dumps(esquema, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+
+
+def _sem_banco() -> AbstractContextManager[CasosDeUsoDoMcp]:
+    raise RuntimeError("Este servidor foi montado só para gerar o esquema das ferramentas.")
+
+
+def _regras_como_erro_da_ferramenta(transacao: Transacao) -> Transacao:
+    """Regra violada vira texto que o assistente lê; o resto o SDK esconde atrás de um genérico."""
+
+    @contextmanager
+    def abrir() -> Iterator[CasosDeUsoDoMcp]:
+        try:
+            with transacao() as casos:
+                yield casos
+        except (ErroDeDominio, ErroDeAplicacao) as erro:
+            raise ToolError(str(erro)) from erro
+
+    return abrir

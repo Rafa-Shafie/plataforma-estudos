@@ -74,7 +74,20 @@ O que chega pela internet (pelo túnel) só entra com o login do Access, que o p
 
 Um pedido recusado aparece no terminal do servidor com o motivo.
 
-Mudou uma rota ou um formato de resposta? Regere o esquema e os tipos do front (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py` e, em `web/`, `npm run gerar:tipos`.
+Mudou uma rota, uma ferramenta do MCP ou um formato de resposta? Regere os esquemas e os tipos do front (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py` e, em `web/`, `npm run gerar:tipos`.
+
+### MCP (ChatGPT e Claude)
+
+O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). São quatro ferramentas, e nenhuma aprova nada (ADR 0027):
+
+| Ferramenta | O que faz |
+|---|---|
+| `consultar_conceitos` | busca o que já existe, com as frentes dos cards |
+| `listar_propostas` | o que espera a sua decisão |
+| `registrar_despejo` | guarda o que você lembrou de uma aula e propõe conceitos e cards |
+| `propor_cards` | propõe cards para um conceito que já existe |
+
+Num despejo, conceito de mesmo nome e área de um existente é reaproveitado, e a resposta avisa (ADR 0040). De fora, o conector só entra com o login do MCP (abaixo).
 
 ### PWA (revisão e aprovação)
 

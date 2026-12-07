@@ -9,7 +9,12 @@ from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import (
 )
 from estudos.conhecimento.aplicacao.portas import RepositorioDeConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
-from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
+from estudos.conhecimento.aplicacao.propor_conceito_sem_repetir import ProporConceitoSemRepetir
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    NivelDoConceito,
+    PropostaDeConceito,
+)
 
 
 class ComandosDeConceitosPelosCasosDeUso:
@@ -26,6 +31,13 @@ class ComandosDeConceitosPelosCasosDeUso:
         self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
     ) -> ConceitoId:
         return ProporConceito(conceitos=self._conceitos, ids=self._ids).executar(
+            nome=nome, area=area, nivel=nivel
+        )
+
+    def propor_sem_repetir(
+        self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
+    ) -> PropostaDeConceito:
+        return ProporConceitoSemRepetir(conceitos=self._conceitos, ids=self._ids).executar(
             nome=nome, area=area, nivel=nivel
         )
 

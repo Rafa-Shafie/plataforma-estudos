@@ -95,6 +95,28 @@ def test_endereco_que_so_parece_local_e_recusado(host: str) -> None:
     assert cliente.get("/api/sessao", headers={"host": host}).status_code == 403
 
 
+@pytest.mark.parametrize(
+    "origem", ["http://127.0.0.1:8000", "http://localhost:5173", "http://[::1]:5173"]
+)
+def test_pagina_aberta_no_proprio_notebook_continua_entrando(origem: str) -> None:
+    cliente = TestClient(
+        SoEntraComLogin(_dentro, None), base_url="http://127.0.0.1:8000", client=LOCAL
+    )
+
+    assert cliente.post("/api/propostas", headers={"origin": origem}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "origem", ["https://site.exemplo.com", "null", "http://localhost.exemplo.com"]
+)
+def test_um_site_aberto_no_navegador_nao_usa_o_servidor_local(origem: str) -> None:
+    cliente = TestClient(
+        SoEntraComLogin(_dentro, None), base_url="http://127.0.0.1:8000", client=LOCAL
+    )
+
+    assert cliente.post("/mcp", headers={"origin": origem}).status_code == 403
+
+
 # ------------------------------------------------------------------ de fora
 
 

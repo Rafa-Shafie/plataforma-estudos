@@ -184,3 +184,43 @@ def test_cards_demais_somando_tudo_sao_recusados_sem_criar_nada() -> None:
 
     assert cenario.conceitos.propostos == []
     assert cenario.cards.pedidos == []
+
+
+def test_conceito_que_ja_existe_recebe_os_cards_e_a_resposta_avisa() -> None:
+    cenario = _Cenario()
+    cenario.conceitos.existentes["Heap"] = JA_EXISTE
+
+    registrado = cenario.caso.executar(
+        texto="texto",
+        conceitos_novos=[
+            ConceitoNovoDoDespejo(nome="Heap", cards=(_card(),)),
+            ConceitoNovoDoDespejo(nome="Pilha", cards=(_card(),)),
+        ],
+    )
+
+    assert [(c.conceito_id, c.nome) for c in registrado.conceitos_reaproveitados] == [
+        (JA_EXISTE, "Heap")
+    ]
+    assert cenario.cards.pedidos[0][0] == JA_EXISTE
+    assert len(registrado.card_ids) == 2
+    # Só o que o despejo criou entra na ligação dele.
+    [despejo] = cenario.despejos.despejos
+    assert despejo.conceito_ids == registrado.conceito_ids
+    assert len(despejo.conceito_ids) == 1
+    assert JA_EXISTE not in despejo.conceito_ids
+
+
+def test_o_mesmo_conceito_duas_vezes_no_despejo_vira_um_so_sem_aviso() -> None:
+    cenario = _Cenario()
+
+    registrado = cenario.caso.executar(
+        texto="texto",
+        conceitos_novos=[
+            ConceitoNovoDoDespejo(nome="Heap", cards=(_card("a"),)),
+            ConceitoNovoDoDespejo(nome="Heap", cards=(_card("b"),)),
+        ],
+    )
+
+    assert len(registrado.conceito_ids) == 1
+    assert registrado.conceitos_reaproveitados == ()
+    assert [pedido[0] for pedido in cenario.cards.pedidos] == [registrado.conceito_ids[0]] * 2

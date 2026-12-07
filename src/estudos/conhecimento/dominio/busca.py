@@ -1,4 +1,4 @@
-"""Como um conceito é encontrado por nome e área (ADR 0027)."""
+"""Como um conceito é encontrado por nome e área (ADR 0027 e ADR 0040)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,17 @@ def combina(conceito: Conceito, termo: str) -> bool:
     """Todas as palavras do termo aparecem no nome ou na área; acento e maiúscula não contam."""
     texto = _sem_acento_nem_maiuscula(f"{conceito.nome} {conceito.area or ''}")
     return all(palavra in texto for palavra in _sem_acento_nem_maiuscula(termo).split())
+
+
+def e_o_mesmo(conceito: Conceito, outro: Conceito) -> bool:
+    """Mesmo nome e mesma área; acento, maiúscula e espaço sobrando não contam (ADR 0040)."""
+    return _chave(conceito.nome) == _chave(outro.nome) and _chave(conceito.area) == _chave(
+        outro.area
+    )
+
+
+def _chave(texto: str | None) -> str:
+    return " ".join(_sem_acento_nem_maiuscula(texto or "").split())
 
 
 def _sem_acento_nem_maiuscula(texto: str) -> str:

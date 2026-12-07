@@ -1,0 +1,572 @@
+{
+  "ferramentas": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Busca os conceitos que já existem (propostos e aprovados), com as frentes dos cards. Use antes de propor qualquer coisa, para não repetir conceito nem card.",
+      "inputSchema": {
+        "properties": {
+          "termo": {
+            "default": "",
+            "description": "Palavras do nome ou da área. Vazio traz todos.",
+            "title": "Termo",
+            "type": "string"
+          }
+        },
+        "title": "consultar_conceitosArguments",
+        "type": "object"
+      },
+      "name": "consultar_conceitos",
+      "outputSchema": {
+        "$defs": {
+          "ConceitoEncontradoOut": {
+            "properties": {
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Area"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "frentes": {
+                "description": "Frentes dos cards que valem ou esperam decisão.",
+                "items": {
+                  "type": "string"
+                },
+                "title": "Frentes",
+                "type": "array"
+              },
+              "nivel": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/NivelDoConceito"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "situacao": {
+                "$ref": "#/$defs/SituacaoDeAprovacao"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "nome",
+              "area",
+              "nivel",
+              "situacao",
+              "frentes"
+            ],
+            "title": "ConceitoEncontradoOut",
+            "type": "object"
+          },
+          "NivelDoConceito": {
+            "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
+            "enum": [
+              "basico",
+              "intermediario",
+              "avancado"
+            ],
+            "title": "NivelDoConceito",
+            "type": "string"
+          },
+          "SituacaoDeAprovacao": {
+            "description": "Um conceito nasce proposto e só vale depois de aprovado pelo Rafael (ADR 0011).\n\nNão confundir com o estado do conceito (ativo, manutenção, dormente), que só chega na F3.",
+            "enum": [
+              "proposto",
+              "aprovado",
+              "descartado"
+            ],
+            "title": "SituacaoDeAprovacao",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "conceitos": {
+            "items": {
+              "$ref": "#/$defs/ConceitoEncontradoOut"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "ficaram_de_fora": {
+            "description": "Se não for zero, refine o termo.",
+            "title": "Ficaram De Fora",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conceitos",
+          "ficaram_de_fora"
+        ],
+        "title": "ConsultaOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "O que está esperando a decisão do Rafael, agrupado por conceito.",
+      "inputSchema": {
+        "properties": {},
+        "title": "listar_propostasArguments",
+        "type": "object"
+      },
+      "name": "listar_propostas",
+      "outputSchema": {
+        "$defs": {
+          "CardPendenteOut": {
+            "properties": {
+              "card_id": {
+                "format": "uuid",
+                "title": "Card Id",
+                "type": "string"
+              },
+              "frente": {
+                "title": "Frente",
+                "type": "string"
+              },
+              "origem": {
+                "$ref": "#/$defs/OrigemDoCard"
+              },
+              "verso": {
+                "title": "Verso",
+                "type": "string"
+              }
+            },
+            "required": [
+              "card_id",
+              "frente",
+              "verso",
+              "origem"
+            ],
+            "title": "CardPendenteOut",
+            "type": "object"
+          },
+          "ConceitoPendenteOut": {
+            "properties": {
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Area"
+              },
+              "cards": {
+                "items": {
+                  "$ref": "#/$defs/CardPendenteOut"
+                },
+                "title": "Cards",
+                "type": "array"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "nivel": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/NivelDoConceito"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "situacao": {
+                "$ref": "#/$defs/SituacaoDeAprovacao",
+                "description": "`aprovado` quando só os cards esperam decisão."
+              }
+            },
+            "required": [
+              "conceito_id",
+              "nome",
+              "area",
+              "nivel",
+              "situacao",
+              "cards"
+            ],
+            "title": "ConceitoPendenteOut",
+            "type": "object"
+          },
+          "NivelDoConceito": {
+            "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
+            "enum": [
+              "basico",
+              "intermediario",
+              "avancado"
+            ],
+            "title": "NivelDoConceito",
+            "type": "string"
+          },
+          "OrigemDoCard": {
+            "description": "De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).",
+            "enum": [
+              "manual",
+              "despejo",
+              "assistente"
+            ],
+            "title": "OrigemDoCard",
+            "type": "string"
+          },
+          "SituacaoDeAprovacao": {
+            "description": "Um conceito nasce proposto e só vale depois de aprovado pelo Rafael (ADR 0011).\n\nNão confundir com o estado do conceito (ativo, manutenção, dormente), que só chega na F3.",
+            "enum": [
+              "proposto",
+              "aprovado",
+              "descartado"
+            ],
+            "title": "SituacaoDeAprovacao",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "propostas": {
+            "items": {
+              "$ref": "#/$defs/ConceitoPendenteOut"
+            },
+            "title": "Propostas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "propostas"
+        ],
+        "title": "PropostasOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Propõe cards para um conceito que já existe, fora de um despejo. Os cards nascem propostos: quem aprova é o Rafael, na aba Aprovar da PWA. Para um conceito que ainda não existe, use registrar_despejo.",
+      "inputSchema": {
+        "$defs": {
+          "CardIn": {
+            "properties": {
+              "frente": {
+                "description": "A pergunta que o Rafael tenta responder de memória.",
+                "title": "Frente",
+                "type": "string"
+              },
+              "verso": {
+                "description": "A resposta.",
+                "title": "Verso",
+                "type": "string"
+              }
+            },
+            "required": [
+              "frente",
+              "verso"
+            ],
+            "title": "CardIn",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/$defs/CardIn"
+            },
+            "minItems": 1,
+            "title": "Cards",
+            "type": "array"
+          },
+          "conceito_id": {
+            "description": "Obtido em consultar_conceitos.",
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "cards"
+        ],
+        "title": "propor_cardsArguments",
+        "type": "object"
+      },
+      "name": "propor_cards",
+      "outputSchema": {
+        "properties": {
+          "card_ids": {
+            "description": "Os cards criados, esperando o Rafael aprovar.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "frentes_repetidas": {
+            "description": "Ficaram de fora: o conceito já tinha um card com a mesma frente.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Frentes Repetidas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card_ids",
+          "frentes_repetidas"
+        ],
+        "title": "CardsPropostosOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Guarda o que o Rafael lembra de uma aula e propõe o que saiu disso, tudo ou nada. Antes, use consultar_conceitos: para o que já existe, mande os cards em cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. Tudo nasce proposto: quem aprova é o Rafael, na aba Aprovar da PWA. O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards.",
+      "inputSchema": {
+        "$defs": {
+          "CardDoDespejoIn": {
+            "properties": {
+              "frente": {
+                "description": "A pergunta que o Rafael tenta responder de memória.",
+                "title": "Frente",
+                "type": "string"
+              },
+              "verso": {
+                "description": "A resposta.",
+                "title": "Verso",
+                "type": "string"
+              }
+            },
+            "required": [
+              "frente",
+              "verso"
+            ],
+            "title": "CardDoDespejoIn",
+            "type": "object"
+          },
+          "CardsDeConceitoExistenteIn": {
+            "properties": {
+              "cards": {
+                "items": {
+                  "$ref": "#/$defs/CardDoDespejoIn"
+                },
+                "minItems": 1,
+                "title": "Cards",
+                "type": "array"
+              },
+              "conceito_id": {
+                "description": "Obtido em consultar_conceitos.",
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "cards"
+            ],
+            "title": "CardsDeConceitoExistenteIn",
+            "type": "object"
+          },
+          "ConceitoNovoIn": {
+            "properties": {
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Agrupamento do conceito; reuse as áreas que já existem.",
+                "title": "Area"
+              },
+              "cards": {
+                "items": {
+                  "$ref": "#/$defs/CardDoDespejoIn"
+                },
+                "title": "Cards",
+                "type": "array"
+              },
+              "nivel": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/NivelDoConceito"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Até onde o conceito vai: `basico` (o esperado de um júnior numa entrevista), `intermediario` (usa com autonomia e explica trade-offs) ou `avancado` (explica o mecanismo por dentro e os limites)."
+              },
+              "nome": {
+                "description": "Conceito fino, como \"Rotação em AVL\", não \"Árvores\".",
+                "title": "Nome",
+                "type": "string"
+              }
+            },
+            "required": [
+              "nome"
+            ],
+            "title": "ConceitoNovoIn",
+            "type": "object"
+          },
+          "NivelDoConceito": {
+            "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
+            "enum": [
+              "basico",
+              "intermediario",
+              "avancado"
+            ],
+            "title": "NivelDoConceito",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "cards_para_conceitos": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/CardsDeConceitoExistenteIn"
+            },
+            "title": "Cards Para Conceitos",
+            "type": "array"
+          },
+          "conceitos_novos": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ConceitoNovoIn"
+            },
+            "title": "Conceitos Novos",
+            "type": "array"
+          },
+          "texto": {
+            "description": "O que o Rafael lembrou, como ele escreveu, sem completar.",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto"
+        ],
+        "title": "registrar_despejoArguments",
+        "type": "object"
+      },
+      "name": "registrar_despejo",
+      "outputSchema": {
+        "$defs": {
+          "ConceitoReaproveitadoOut": {
+            "properties": {
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "nome"
+            ],
+            "title": "ConceitoReaproveitadoOut",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "card_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Card Ids",
+            "type": "array"
+          },
+          "conceitos_criados": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Conceitos Criados",
+            "type": "array"
+          },
+          "conceitos_reaproveitados": {
+            "description": "Enviados como novos, mas já existiam com o mesmo nome e área: os cards foram para eles. Avise o Rafael.",
+            "items": {
+              "$ref": "#/$defs/ConceitoReaproveitadoOut"
+            },
+            "title": "Conceitos Reaproveitados",
+            "type": "array"
+          },
+          "despejo_id": {
+            "format": "uuid",
+            "title": "Despejo Id",
+            "type": "string"
+          },
+          "frentes_repetidas": {
+            "description": "Ficaram de fora: o conceito já tinha um card com a mesma frente.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Frentes Repetidas",
+            "type": "array"
+          },
+          "ja_registrado": {
+            "description": "O mesmo texto já tinha entrado hoje: nada novo foi criado.",
+            "title": "Ja Registrado",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "despejo_id",
+          "ja_registrado",
+          "conceitos_criados",
+          "conceitos_reaproveitados",
+          "card_ids",
+          "frentes_repetidas"
+        ],
+        "title": "DespejoOut",
+        "type": "object"
+      }
+    }
+  ],
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe; só o Rafael aprova, edita ou descarta, na PWA. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+}

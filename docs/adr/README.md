@@ -47,3 +47,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0037](0037-confianca-antes-de-revelar.md) | Confiança antes de revelar a resposta | Aceita |
 | [0038](0038-evidencia-e-nomes-de-eventos.md) | Evidência genérica e nomes estáveis para os eventos | Aceita |
 | [0039](0039-curriculo-quinto-contexto.md) | Currículo, o quinto contexto | Aceita |
+| [0040](0040-conceito-repetido-no-despejo.md) | Conceito repetido num despejo é reaproveitado | Aceita |
