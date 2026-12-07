@@ -6,7 +6,11 @@ from collections.abc import Sequence
 from datetime import date
 
 from estudos.compartilhado.identificador import GeradorDeIds
-from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    NivelDoConceito,
+    PropostaDeConceito,
+)
 from estudos.ingestao.dominio.despejo import Despejo
 from estudos.pratica.contratos.card import (
     CardId,
@@ -35,17 +39,30 @@ class RepositorioDeDespejosEmMemoria:
 
 
 class ComandosDeConceitosAnotados:
-    """Cumpre `ComandosDeConceitos` anotando o que foi proposto."""
+    """Cumpre `ComandosDeConceitos` anotando o que foi proposto.
+
+    `existentes` faz o papel dos conceitos que já estão na plataforma, pelo nome.
+    """
 
     def __init__(self, ids: GeradorDeIds) -> None:
         self._ids = ids
         self.propostos: list[tuple[str, str | None, NivelDoConceito | None]] = []
+        self.existentes: dict[str, ConceitoId] = {}
 
     def propor(
         self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
     ) -> ConceitoId:
         self.propostos.append((nome, area, nivel))
         return ConceitoId(self._ids.novo())
+
+    def propor_sem_repetir(
+        self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
+    ) -> PropostaDeConceito:
+        if nome in self.existentes:
+            return PropostaDeConceito(self.existentes[nome], nome, reaproveitado=True)
+        conceito_id = self.propor(nome=nome, area=area, nivel=nivel)
+        self.existentes[nome] = conceito_id
+        return PropostaDeConceito(conceito_id, nome, reaproveitado=False)
 
     def aprovar(self, conceito_id: ConceitoId) -> None:
         raise AssertionError("o despejo nunca aprova")

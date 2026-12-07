@@ -76,3 +76,24 @@ def test_um_card_invalido_no_meio_nao_deixa_nada(fabrica: sessionmaker[Session])
         casos.registrar_despejo().executar(texto="t", conceitos_novos=[bom, ruim])
 
     assert _linhas(fabrica) == [0, 0, 0, 0]
+
+
+def test_um_segundo_despejo_reaproveita_o_conceito_de_mesmo_nome(
+    fabrica: sessionmaker[Session],
+) -> None:
+    aplicacao = _aplicacao(fabrica)
+
+    with aplicacao.transacao() as casos:
+        primeiro = casos.registrar_despejo().executar(
+            texto="aula 1",
+            conceitos_novos=[_conceito("Heap", CardProposto(frente="O que é?", verso="a"))],
+        )
+    with aplicacao.transacao() as casos:
+        segundo = casos.registrar_despejo().executar(
+            texto="aula 2",
+            conceitos_novos=[_conceito("heap", CardProposto(frente="Custo?", verso="b"))],
+        )
+
+    assert [c.conceito_id for c in segundo.conceitos_reaproveitados] == list(primeiro.conceito_ids)
+    assert segundo.conceito_ids == ()
+    assert _linhas(fabrica) == [2, 3, 1, 2]

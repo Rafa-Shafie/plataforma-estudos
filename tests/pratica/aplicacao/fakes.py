@@ -9,6 +9,7 @@ from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.conhecimento.contratos.conceito import (
     ConceitoId,
     NivelDoConceito,
+    PropostaDeConceito,
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
@@ -112,6 +113,11 @@ class ConsultaDeConceitosFalsa:
         conceito_id = ConceitoId(self._ids.novo())
         self.definir(conceito_id, SituacaoDeAprovacao.PROPOSTO, nome=nome, area=area, nivel=nivel)
         return conceito_id
+
+    def propor_sem_repetir(
+        self, *, nome: str, area: str | None, nivel: NivelDoConceito | None = None
+    ) -> PropostaDeConceito:
+        raise AssertionError("Prática não usa: quem reaproveita conceito é o despejo")
 
     def aprovar(self, conceito_id: ConceitoId) -> None:
         self._mudar(conceito_id, SituacaoDeAprovacao.APROVADO)

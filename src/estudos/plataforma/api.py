@@ -2,15 +2,15 @@
 
 Esta é a raiz de composição da API. As rotas moram em `adaptadores/entrada` de cada contexto;
 aqui elas ganham o prefixo `/api`, a transação por requisição e o formato único de erro.
-Na frente de tudo fica o login (ADR 0028).
+O MCP roda no mesmo programa, em `/mcp`, e na frente de tudo fica o login (ADR 0028).
 """
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping
-from contextlib import AbstractContextManager
+from collections.abc import AsyncIterator, Callable, Mapping
+from contextlib import AbstractContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Literal, Protocol
 
@@ -26,14 +26,15 @@ from estudos.conhecimento.adaptadores.entrada.rest import CasosDeUsoDeConhecimen
 from estudos.plataforma.acesso import Porteiro, SoEntraComLogin
 from estudos.plataforma.composicao import montar_aplicacao
 from estudos.plataforma.configuracao import Configuracao
+from estudos.plataforma.servidor_mcp import CasosDeUsoDoMcp, criar_servidor_mcp, rotas_do_mcp
 from estudos.pratica.adaptadores.entrada import rest as rest_de_pratica
 from estudos.pratica.adaptadores.entrada.rest import CasosDeUsoDePratica
 
 PREFIXO = "/api"
 
 
-class CasosDeUsoDaApi(CasosDeUsoDeConhecimento, CasosDeUsoDePratica, Protocol):
-    """Tudo o que as rotas dos dois contextos chamam."""
+class CasosDeUsoDaApi(CasosDeUsoDeConhecimento, CasosDeUsoDePratica, CasosDeUsoDoMcp, Protocol):
+    """Tudo o que as rotas REST e as ferramentas MCP chamam."""
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDaApi]]
@@ -63,7 +64,16 @@ def criar_app(
 
     Sem `porteiro`, só entra o que vem do próprio computador: o resto é recusado (ADR 0028).
     """
+    servidor_mcp = criar_servidor_mcp(transacao)
+    mcp = rotas_do_mcp(servidor_mcp)
+
+    @asynccontextmanager
+    async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+        async with servidor_mcp.session_manager.run():
+            yield
+
     app = FastAPI(
+        lifespan=ciclo_de_vida,
         title="Plataforma de Estudos",
         version="0.0.0",
         generate_unique_id_function=_id_da_operacao,
@@ -86,6 +96,7 @@ def criar_app(
         return SaudeOut(status="ok")
 
     app.include_router(api)
+    app.router.routes.extend(mcp)
 
     erros_http: Mapping[type[Exception], int] = {
         **rest_de_conhecimento.ERROS_HTTP,
@@ -98,7 +109,7 @@ def criar_app(
     def pedido_invalido(_: Request, erro: RequestValidationError) -> JSONResponse:
         return _resposta_de_erro(422, "pedido_invalido", _descrever(erro))
 
-    # Por último: as rotas de /api já foram registradas e têm prioridade sobre os arquivos.
+    # Por último: /api e /mcp já foram registrados e têm prioridade sobre os arquivos.
     if pasta_do_front is not None and (pasta_do_front / "index.html").is_file():
         app.mount("/", StaticFiles(directory=pasta_do_front, html=True), name="pwa")
 

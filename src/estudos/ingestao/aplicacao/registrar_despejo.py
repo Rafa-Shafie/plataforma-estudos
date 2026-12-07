@@ -14,6 +14,7 @@ from estudos.conhecimento.contratos.conceito import (
     ComandosDeConceitos,
     ConceitoId,
     NivelDoConceito,
+    PropostaDeConceito,
 )
 from estudos.ingestao.aplicacao.erros import DespejoGrandeDemais
 from estudos.ingestao.aplicacao.portas import CalendarioDeEstudo, RepositorioDeDespejos
@@ -54,6 +55,8 @@ class DespejoRegistrado:
     conceito_ids: tuple[ConceitoId, ...]
     card_ids: tuple[CardId, ...]
     frentes_repetidas: tuple[str, ...] = ()
+    conceitos_reaproveitados: tuple[PropostaDeConceito, ...] = ()
+    """Pedidos como novos, mas já existiam: os cards foram para eles (ADR 0040)."""
 
 
 class RegistrarDespejo:
@@ -98,11 +101,18 @@ class RegistrarDespejo:
             )
 
         conceito_ids: list[ConceitoId] = []
+        reaproveitados: dict[ConceitoId, PropostaDeConceito] = {}
         lotes: list[CardsParaConceito] = []
         for novo in conceitos_novos:
-            conceito_id = self._conceitos.propor(nome=novo.nome, area=novo.area, nivel=novo.nivel)
-            conceito_ids.append(conceito_id)
-            lotes.append(CardsParaConceito(conceito_id=conceito_id, cards=novo.cards))
+            proposta = self._conceitos.propor_sem_repetir(
+                nome=novo.nome, area=novo.area, nivel=novo.nivel
+            )
+            if not proposta.reaproveitado:
+                conceito_ids.append(proposta.conceito_id)
+            elif proposta.conceito_id not in conceito_ids:
+                # Repetido dentro do próprio despejo não é aviso: ele acabou de nascer.
+                reaproveitados[proposta.conceito_id] = proposta
+            lotes.append(CardsParaConceito(conceito_id=proposta.conceito_id, cards=novo.cards))
         lotes.extend(cards_para_conceitos)
 
         card_ids: list[CardId] = []
@@ -129,6 +139,7 @@ class RegistrarDespejo:
             conceito_ids=despejo.conceito_ids,
             card_ids=despejo.card_ids,
             frentes_repetidas=tuple(repetidas),
+            conceitos_reaproveitados=tuple(reaproveitados.values()),
         )
 
 

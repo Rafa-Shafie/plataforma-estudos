@@ -1,7 +1,7 @@
 """Raiz de composição: liga os casos de uso dos contextos às portas reais (ADR 0003 e ADR 0023).
 
-É o único lugar que conhece todos os contextos ao mesmo tempo. A rota REST (e, na fatia 6,
-a ferramenta MCP) pede uma transação, recebe os casos de uso prontos e usa só eles.
+É o único lugar que conhece todos os contextos ao mesmo tempo. A rota REST e a ferramenta MCP
+pedem uma transação, recebem os casos de uso prontos e usam só eles.
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
 from estudos.pratica.aplicacao.portas import Agendador, RepositorioDeCards, RepositorioDeRevisoes
 from estudos.pratica.aplicacao.propor_cards import ProporCards
+from estudos.pratica.aplicacao.propor_cards_sem_repetir import ProporCardsSemRepetir
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
@@ -127,6 +128,15 @@ class CasosDeUso:
 
     def propor_cards(self) -> ProporCards:
         return ProporCards(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            ids=self._portas.ids,
+            relogio=self._portas.relogio,
+        )
+
+    def propor_cards_sem_repetir(self) -> ProporCardsSemRepetir:
+        # O pedido de um assistente: sem repetir e com limite por chamada (ADR 0027).
+        return ProporCardsSemRepetir(
             cards=self._portas.cards,
             conceitos=self._consulta_de_conceitos,
             ids=self._portas.ids,

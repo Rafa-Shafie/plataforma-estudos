@@ -455,7 +455,7 @@ export interface components {
          * @description De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).
          * @enum {string}
          */
-        OrigemDoCard: "manual" | "despejo";
+        OrigemDoCard: "manual" | "despejo" | "assistente";
         /** PropostaCriadaOut */
         PropostaCriadaOut: {
             /** Card Ids */

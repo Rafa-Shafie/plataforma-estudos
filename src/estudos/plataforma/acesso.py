@@ -2,7 +2,9 @@
 
 - **Pedido local** (do próprio notebook) entra sem login, como na ADR 0023. Como o
   `cloudflared` também roda no notebook, o IP não basta: só é local o pedido que vem do
-  computador, pede um endereço local e não passou por proxy nenhum.
+  computador, pede um endereço local e não passou por proxy nenhum. Se o navegador disser de
+  que página o pedido saiu (`Origin`), ela também precisa ser local: um site aberto no mesmo
+  computador não usa o servidor sem login.
 - **Todo o resto é público** e precisa do comprovante (JWT) que o Access assina: o do MCP só
   abre `/mcp`, no endereço do MCP; o da PWA abre o resto, no endereço da PWA.
 - **Falha fechada:** sem configuração, sem as chaves da equipe ou na dúvida, recusa.
@@ -30,6 +32,7 @@ ESPERA_PELAS_CHAVES_EM_SEGUNDOS = 10
 MENSAGEM_DE_RECUSA = "Este pedido não tem um login válido para esta parte da plataforma."
 
 _ENDERECO_LOCAL = re.compile(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?")
+_ORIGEM_LOCAL = re.compile(rf"http://{_ENDERECO_LOCAL.pattern}")
 _IPS_LOCAIS = frozenset({"127.0.0.1", "::1"})
 
 _log = logging.getLogger("uvicorn.error")
@@ -124,6 +127,7 @@ def _e_local(scope: Scope) -> bool:
         and cliente[0] in _IPS_LOCAIS
         and len(enderecos) == 1
         and _ENDERECO_LOCAL.fullmatch(enderecos[0].lower()) is not None
+        and all(_ORIGEM_LOCAL.fullmatch(o.lower()) for o in cabecalhos.getlist("origin"))
         and not any(_posto_por_proxy(nome) for nome in cabecalhos)
     )
 
