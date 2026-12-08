@@ -28,6 +28,7 @@ def _evento(numero: int, nota: Nota = Nota.BOM) -> RevisaoRegistrada:
         nota=nota,
         dia_de_estudo=date(2026, 12, 2),
         era_nova=numero == 1,
+        confianca=None,
     )
 
 
@@ -40,7 +41,7 @@ def test_os_eventos_ficam_pendentes_e_na_ordem_em_que_foram_publicados(sessao: S
 
     assert [linha.dados["nota"] for linha in linhas] == ["bom", "errei"]
     assert linhas[0].id < linhas[1].id
-    assert {linha.tipo for linha in linhas} == {"pratica.revisao_registrada.v1"}
+    assert {linha.tipo for linha in linhas} == {"pratica.revisao_registrada.v2"}
     assert all(linha.publicado_em is None for linha in linhas)
     assert linhas[0].ocorreu_em == AGORA
     assert linhas[0].dados["card_id"] == "00000000-0000-0000-0000-000000000001"

@@ -232,6 +232,7 @@ def test_responder_registra_o_evento_revisao_registrada() -> None:
             nota=Nota.ERREI,
             dia_de_estudo=DIA,
             era_nova=True,
+            confianca=None,
         ),
     )
 

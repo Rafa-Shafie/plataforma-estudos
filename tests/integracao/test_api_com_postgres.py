@@ -100,9 +100,43 @@ def test_um_dia_de_estudo_pela_api(fabrica: sessionmaker[Session]) -> None:
     # O evento da resposta foi gravado no outbox, na mesma transação da revisão.
     with fabrica() as sessao:
         eventos = sessao.execute(text("select tipo, dados from plataforma.outbox")).all()
-    assert [evento.tipo for evento in eventos] == ["pratica.revisao_registrada.v1"]
+    assert [evento.tipo for evento in eventos] == ["pratica.revisao_registrada.v2"]
     assert eventos[0].dados["nota"] == "bom"
     assert eventos[0].dados["card_id"] == card_ids[0]
+    assert eventos[0].dados["confianca"] is None
+
+
+def test_a_confianca_marcada_fica_na_revisao_e_no_evento(fabrica: sessionmaker[Session]) -> None:
+    cliente = cliente_local(
+        criar_app(_aplicacao(fabrica, RelogioFixo(MEIO_DIA), GeradorDeIdsSequencial()).transacao)
+    )
+    card_ids = _preparar_cards_ativos(cliente)
+
+    resposta = cliente.post(
+        f"/api/cards/{card_ids[0]}/resposta", json={"nota": "errei", "confianca": "certeza"}
+    )
+
+    assert resposta.status_code == 200
+    with fabrica() as sessao:
+        gravada = sessao.execute(text("select confianca from pratica.revisao")).scalar_one()
+        dados = sessao.execute(text("select dados from plataforma.outbox")).scalar_one()
+    assert gravada == "certeza"
+    assert dados["confianca"] == "certeza"
+
+
+def test_confianca_fora_dos_quatro_graus_e_recusada(fabrica: sessionmaker[Session]) -> None:
+    cliente = cliente_local(
+        criar_app(_aplicacao(fabrica, RelogioFixo(MEIO_DIA), GeradorDeIdsSequencial()).transacao)
+    )
+    card_ids = _preparar_cards_ativos(cliente)
+
+    resposta = cliente.post(
+        f"/api/cards/{card_ids[0]}/resposta", json={"nota": "bom", "confianca": "acho"}
+    )
+
+    assert resposta.status_code == 422
+    with fabrica() as sessao:
+        assert sessao.execute(text("select count(*) from pratica.revisao")).scalar_one() == 0
 
 
 def test_listas_de_aprovacao_leem_do_banco(fabrica: sessionmaker[Session]) -> None:

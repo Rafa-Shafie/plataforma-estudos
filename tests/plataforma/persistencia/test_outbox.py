@@ -9,6 +9,7 @@ from uuid import UUID
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.plataforma.persistencia.outbox import serializar_evento
 from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 
@@ -21,11 +22,12 @@ def test_o_evento_vira_tipo_mais_dados_prontos_para_json() -> None:
         nota=Nota.BOM,
         dia_de_estudo=date(2026, 12, 2),
         era_nova=True,
+        confianca=Confianca.SEGURO,
     )
 
     tipo, dados = serializar_evento(evento)
 
-    assert tipo == "pratica.revisao_registrada.v1"
+    assert tipo == "pratica.revisao_registrada.v2"
     assert dados == {
         "ocorreu_em": "2026-12-02T15:00:00+00:00",
         "card_id": "00000000-0000-0000-0000-000000000001",
@@ -33,5 +35,6 @@ def test_o_evento_vira_tipo_mais_dados_prontos_para_json() -> None:
         "nota": "bom",
         "dia_de_estudo": "2026-12-02",
         "era_nova": True,
+        "confianca": "seguro",
     }
     assert json.loads(json.dumps(dados)) == dados

@@ -15,6 +15,7 @@ from estudos.pratica.aplicacao.portas import (
     RepositorioDeRevisoes,
 )
 from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
@@ -44,7 +45,10 @@ class ResponderCard:
         self._relogio = relogio
         self._parametros = parametros
 
-    def executar(self, *, card_id: CardId, nota: Nota) -> ResultadoDaResposta:
+    def executar(
+        self, *, card_id: CardId, nota: Nota, confianca: Confianca | None = None
+    ) -> ResultadoDaResposta:
+        """`confianca` é a marcada antes de revelar; o Rafael pode pular (ADR 0037)."""
         card = self._cards.obter(card_id)
         if card is None:
             raise CardNaoEncontrado(card_id)
@@ -57,6 +61,7 @@ class ResponderCard:
             nova_agenda=nova_agenda,
             instante=agora,
             dia_de_estudo=self._parametros.dia_de_estudo(agora),
+            confianca=confianca,
         )
 
         self._cards.salvar(card)
