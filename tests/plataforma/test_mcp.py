@@ -90,6 +90,17 @@ def test_o_esquema_versionado_e_o_atual() -> None:
     assert {f["name"] for f in json.loads(esquema_mcp_em_texto())["ferramentas"]} == FERRAMENTAS
 
 
+def test_o_assistente_le_o_que_e_um_conceito_e_o_que_e_uma_area() -> None:
+    # Sem isso, o primeiro despejo real usou a disciplina como área e juntou várias ideias.
+    ferramentas = json.loads(esquema_mcp_em_texto())["ferramentas"]
+    despejo = next(f for f in ferramentas if f["name"] == "registrar_despejo")
+    campos = despejo["inputSchema"]["$defs"]["ConceitoNovoIn"]["properties"]
+
+    assert "Uma ideia só" in campos["nome"]["description"]
+    assert "3 a 10 perguntas curtas" in campos["nome"]["description"]
+    assert "nunca o nome da disciplina" in campos["area"]["description"]
+
+
 # ------------------------------------------------------------------ cada ferramenta
 
 
