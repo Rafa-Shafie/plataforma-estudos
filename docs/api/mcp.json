@@ -414,7 +414,7 @@
                   }
                 ],
                 "default": null,
-                "description": "Agrupamento do conceito; reuse as áreas que já existem.",
+                "description": "O assunto que agrupa o conceito, como \"Árvores\" ou \"Ordenação\", nunca o nome da disciplina. Reuse as áreas que já existem.",
                 "title": "Area"
               },
               "cards": {
@@ -437,7 +437,7 @@
                 "description": "Até onde o conceito vai: `basico` (o esperado de um júnior numa entrevista), `intermediario` (usa com autonomia e explica trade-offs) ou `avancado` (explica o mecanismo por dentro e os limites)."
               },
               "nome": {
-                "description": "Conceito fino, como \"Rotação em AVL\", não \"Árvores\".",
+                "description": "Uma ideia só, sobre a qual dá para fazer de 3 a 10 perguntas curtas: \"Rotação em AVL\", não \"Árvores\". \"Merge Sort\" e \"Quick Sort\" são dois conceitos, nunca um.",
                 "title": "Nome",
                 "type": "string"
               }

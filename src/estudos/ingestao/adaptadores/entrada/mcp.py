@@ -52,9 +52,19 @@ class CardDoDespejoIn(BaseModel):
 
 
 class ConceitoNovoIn(BaseModel):
-    nome: str = Field(description='Conceito fino, como "Rotação em AVL", não "Árvores".')
+    nome: str = Field(
+        description=(
+            "Uma ideia só, sobre a qual dá para fazer de 3 a 10 perguntas curtas: "
+            '"Rotação em AVL", não "Árvores". "Merge Sort" e "Quick Sort" são dois conceitos, '
+            "nunca um."
+        )
+    )
     area: str | None = Field(
-        default=None, description="Agrupamento do conceito; reuse as áreas que já existem."
+        default=None,
+        description=(
+            'O assunto que agrupa o conceito, como "Árvores" ou "Ordenação", nunca o nome da '
+            "disciplina. Reuse as áreas que já existem."
+        ),
     )
     nivel: NivelDoConceito | None = Field(
         default=None,
