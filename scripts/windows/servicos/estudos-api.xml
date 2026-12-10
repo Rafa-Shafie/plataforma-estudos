@@ -1,0 +1,21 @@
+<!-- Serviço da API (WinSW 2.12). %BASE% é a pasta C:\Estudos\servicos (ADR 0041). -->
+<service>
+  <id>estudos-api</id>
+  <name>Estudos - API</name>
+  <description>Plataforma de Estudos: app, API e MCP, só em 127.0.0.1.</description>
+  <executable>%BASE%\..\app\.venv\Scripts\python.exe</executable>
+  <arguments>-X utf8 -u scripts\servir.py --ambiente "%BASE%\..\config\ambiente.env"</arguments>
+  <workingdirectory>%BASE%\..\app</workingdirectory>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <stoptimeout>15 sec</stoptimeout>
+  <logpath>%BASE%\..\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>5120</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+</service>

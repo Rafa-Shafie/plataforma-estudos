@@ -78,6 +78,7 @@ def test_o_ambiente_junta_o_arquivo_e_o_que_ja_estava_definido(
     assert ambiente["NOVA"] == "do-arquivo"
     assert ambiente["PYTHONUTF8"] == "1"
     assert "UV_PYTHON_INSTALL_DIR" not in ambiente
+    assert ambiente["UV_LINK_MODE"] == "copy"
 
 
 def test_o_python_ao_lado_da_copia_e_o_que_o_uv_usa(
@@ -111,6 +112,7 @@ def test_para_na_primeira_falha_e_devolve_o_codigo_dela(
         raiz=tmp_path / "app",
         executar=executar,
         achar=_achar,
+        com_servico=lambda: False,
     )
 
     assert codigo == 3
@@ -131,6 +133,7 @@ def test_com_tudo_certo_roda_todos_os_passos_com_a_configuracao(
         raiz=tmp_path / "app",
         executar=executar,
         achar=_achar,
+        com_servico=lambda: False,
     )
 
     assert codigo == 0
@@ -143,3 +146,39 @@ def test_sem_o_arquivo_de_configuracao_nada_roda(atualizar: ModuleType, tmp_path
         atualizar.main([], raiz=tmp_path, achar=_achar)
     with pytest.raises(SystemExit):
         atualizar.main(["--ambiente", str(tmp_path / "nao-existe.env")], raiz=tmp_path)
+
+
+def test_com_o_servico_ele_para_antes_de_instalar_e_volta_no_fim(
+    atualizar: ModuleType, tmp_path: Path
+) -> None:
+    etapas = atualizar.passos(
+        tmp_path, arquivo_de_ambiente=Path("amb.env"), achar=_achar, com_servico=True
+    )
+
+    nomes = [p.nome for p in etapas]
+    assert nomes[2] == "parar o servidor"
+    assert nomes[-1] == "ligar o servidor"
+    assert nomes.index("dependências do back-end") > nomes.index("parar o servidor")
+    assert etapas[2].comando[-1] == "Stop-Service -Name estudos-api -ErrorAction Stop"
+
+
+def test_se_uma_etapa_falha_com_o_servidor_parado_ele_e_ligado_de_novo(
+    atualizar: ModuleType, tmp_path: Path
+) -> None:
+    feitos: list[str] = []
+
+    def executar(passo: Any, ambiente: Mapping[str, str]) -> int:
+        feitos.append(passo.nome)
+        return 5 if passo.nome == "compilar a PWA" else 0
+
+    codigo = atualizar.main(
+        ["--ambiente", str(_configuracao(tmp_path))],
+        raiz=tmp_path / "app",
+        executar=executar,
+        achar=_achar,
+        com_servico=lambda: True,
+    )
+
+    assert codigo == 5
+    assert feitos[-2:] == ["compilar a PWA", "ligar o servidor"]
+    assert "migrações do banco" not in feitos
