@@ -101,6 +101,37 @@ Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 
 No iPhone, só depois da fatia 7 (HTTPS e endereço público, ADR 0024).
 
+### Produção no notebook (ADR 0041)
+
+A cópia que o Rafael usa fica em `C:\Estudos\`, separada da pasta de trabalho:
+
+| Pasta | O que é |
+|---|---|
+| `app\` | clone da `main`, com o `.venv` e a PWA compilada |
+| `configmbiente.env` | a configuração e as senhas, uma linha `NOME=valor` por variável (as das tabelas acima) |
+| `python\` | o Python que a cópia usa, para não depender do perfil do usuário |
+| `logs\` | registros do servidor |
+
+Montar (uma vez), no PowerShell:
+
+```
+git clone https://github.com/Rafa-Shafie/plataforma-estudos C:\Estudospp
+$env:UV_PYTHON_INSTALL_DIR = "C:\Estudos\python"
+cd C:\Estudospp
+uv sync --frozen --no-dev
+npm --prefix web ci
+npm --prefix web run build
+```
+
+Crie `C:\Estudos\configmbiente.env` e deixe só o seu usuário com acesso. Subir o servidor e atualizar, a partir de `C:\Estudospp`:
+
+```
+.venv\Scripts\python.exe -X utf8 scripts\servir.py --ambiente C:\Estudos\configmbiente.env
+.venv\Scripts\python.exe scriptstualizar.py --ambiente C:\Estudos\configmbiente.env
+```
+
+`atualizar.py` baixa a `main` (só avança), instala as dependências, recompila a PWA e aplica as migrações, mas não reinicia o servidor. Nunca edite nada dentro de `C:\Estudospp`: o que muda vem da `main`.
+
 ## Arquitetura em uma frase
 
 Monólito modular com 4 contextos (Conhecimento, Prática, Avaliação, Ingestão), cada um em `dominio/`, `aplicacao/`, `adaptadores/` e `contratos/`. As dependências entre camadas e entre contextos são verificadas pelo `import-linter` (`.importlinter`), então um import proibido reprova o build.
