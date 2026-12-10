@@ -108,38 +108,53 @@ A cópia que o Rafael usa fica em `C:\Estudos\`, separada da pasta de trabalho:
 | Pasta | O que é |
 |---|---|
 | `app\` | clone da `main`, com o `.venv` e a PWA compilada |
-| `configmbiente.env` | a configuração e as senhas, uma linha `NOME=valor` por variável (as das tabelas acima) |
+| `config\ambiente.env` | a configuração e as senhas, uma linha `NOME=valor` por variável (as das tabelas acima) |
 | `python\` | o Python que a cópia usa, para não depender do perfil do usuário |
 | `logs\` | registros do servidor |
 
 Montar (uma vez), no PowerShell:
 
 ```
-git clone https://github.com/Rafa-Shafie/plataforma-estudos C:\Estudospp
+git clone https://github.com/Rafa-Shafie/plataforma-estudos C:\Estudos\app
 $env:UV_PYTHON_INSTALL_DIR = "C:\Estudos\python"
-cd C:\Estudospp
+cd C:\Estudos\app
 uv sync --frozen --no-dev
 npm --prefix web ci
 npm --prefix web run build
 ```
 
-Crie `C:\Estudos\configmbiente.env` e deixe só o seu usuário com acesso. Subir o servidor e atualizar, a partir de `C:\Estudospp`:
+Crie `C:\Estudos\config\ambiente.env` e deixe só o seu usuário com acesso. Subir o servidor e atualizar, a partir de `C:\Estudos\app`:
 
 ```
-.venv\Scripts\python.exe -X utf8 scripts\servir.py --ambiente C:\Estudos\configmbiente.env
-.venv\Scripts\python.exe scriptstualizar.py --ambiente C:\Estudos\configmbiente.env
+.venv\Scripts\python.exe -X utf8 scripts\servir.py --ambiente C:\Estudos\config\ambiente.env
+.venv\Scripts\python.exe scripts\atualizar.py --ambiente C:\Estudos\config\ambiente.env
 ```
 
-`atualizar.py` baixa a `main` (só avança), instala as dependências, recompila a PWA, faz uma cópia do banco e aplica as migrações, mas não reinicia o servidor. Nunca edite nada dentro de `C:\Estudospp`: o que muda vem da `main`.
+`atualizar.py` baixa a `main` (só avança), instala as dependências, recompila a PWA, faz uma cópia do banco e aplica as migrações. Com os serviços instalados, ele para a API antes de instalar e a liga de novo no fim, mesmo se algo falhar; sem eles, reiniciar o servidor é com quem rodou. Nunca edite nada dentro de `C:\Estudos\app`: o que muda vem da `main`.
+
+#### Serviços do Windows
+
+Uma vez só: baixe o `WinSW.NET461.exe` da versão 2.12.0 (github.com/winsw/winsw/releases) para `C:\Estudos\servicos\` e dê dois cliques em `C:\Estudos\app\scripts\windows\instalar.cmd`, que pede permissão de administrador. Precisa do `cloudflared` instalado e do túnel já configurado em `%USERPROFILE%\.cloudflared`.
+
+O instalador:
+
+- cria os serviços `estudos-api` e `estudos-tunel`, que ligam com o Windows (início atrasado) e voltam se caírem, cada um com uma conta própria sem senha;
+- copia a configuração e a credencial do túnel para `config\tunel\`;
+- fecha `C:\Estudos` para outros usuários do computador; cada serviço lê só o que é dele;
+- recria a tarefa da cópia diária para rodar mesmo sem ninguém logado;
+- ajusta a energia: na tomada, o notebook não suspende nem hiberna, nem ao fechar a tampa;
+- confere se o servidor e o túnel responderam e guarda o registro em `logs\instalacao.log`.
+
+Rodar de novo não estraga nada, e é o que se faz quando os arquivos de `scripts\windows\servicos\` mudam. Para desfazer os serviços e a tarefa (as opções de energia ficam), rode `instalar_servicos.ps1 -Remover` num PowerShell de administrador. Parar e ligar não pede administrador: `Stop-Service estudos-api` e `Start-Service estudos-api`.
 
 #### Cópia diária no R2
 
-Precisa das ferramentas de linha de comando do PostgreSQL 18 (`pg_dump` e `pg_restore`) e, no `ambiente.env`, das variáveis `ESTUDOS_R2_ENDERECO`, `ESTUDOS_R2_BUCKET`, `ESTUDOS_R2_CHAVE` e `ESTUDOS_R2_SEGREDO` (um token do R2 só para o bucket). A partir de `C:\Estudospp`:
+Precisa das ferramentas de linha de comando do PostgreSQL 18 (`pg_dump` e `pg_restore`) e, no `ambiente.env`, das variáveis `ESTUDOS_R2_ENDERECO`, `ESTUDOS_R2_BUCKET`, `ESTUDOS_R2_CHAVE` e `ESTUDOS_R2_SEGREDO` (um token do R2 só para o bucket). A partir de `C:\Estudos\app`:
 
 ```
-.venv\Scripts\python.exe scripts\copiar.py fazer  --ambiente C:\Estudos\configmbiente.env
-.venv\Scripts\python.exe scripts\copiar.py testar --ambiente C:\Estudos\configmbiente.env
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windowsgendar_copia.ps1
+.venv\Scripts\python.exe scripts\copiar.py fazer  --ambiente C:\Estudos\config\ambiente.env
+.venv\Scripts\python.exe scripts\copiar.py testar --ambiente C:\Estudos\config\ambiente.env
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_copia.ps1
 ```
 
 `testar` baixa a cópia mais nova, restaura num Postgres descartável (precisa do Docker) e compara a contagem de cada tabela. O que a tarefa agendada fez fica em `C:\Estudos\logs\copia.log`. Ficam no R2 as 30 últimas cópias e a primeira de cada mês.

@@ -1,0 +1,20 @@
+<!-- Serviço do Cloudflare Tunnel (WinSW 2.12). %BASE% é a pasta C:\Estudos\servicos (ADR 0041). -->
+<service>
+  <id>estudos-tunel</id>
+  <name>Estudos - Tunel</name>
+  <description>Cloudflare Tunnel da Plataforma de Estudos (ADR 0026).</description>
+  <executable>C:\Program Files (x86)\cloudflared\cloudflared.exe</executable>
+  <arguments>tunnel --config "%BASE%\..\config\tunel\config.yml" --no-autoupdate --metrics 127.0.0.1:20241 run</arguments>
+  <workingdirectory>%BASE%</workingdirectory>
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <logpath>%BASE%\..\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>5120</sizeThreshold>
+    <keepFiles>4</keepFiles>
+  </log>
+</service>

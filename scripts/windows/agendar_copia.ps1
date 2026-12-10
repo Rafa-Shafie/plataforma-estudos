@@ -1,11 +1,15 @@
-# Cria (ou recria) a tarefa agendada da cópia diária (ADR 0041).
-# Não precisa de administrador: a tarefa roda com o usuário conectado. Se o notebook estiver
-# desligado ao meio-dia, ela roda assim que puder.
+﻿# Cria (ou recria) a tarefa agendada da cópia diária (ADR 0041).
+# Se o notebook estiver desligado ao meio-dia, ela roda assim que puder.
+#
+# Sem -SemLogin não precisa de administrador, e a tarefa só roda com o usuário conectado.
+# Com -SemLogin (usado pelo instalador, como administrador) roda mesmo antes do login.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_copia.ps1
 param(
     [string]$Pasta = "C:\Estudos",
-    [string]$Hora = "12:00"
+    [string]$Hora = "12:00",
+    [switch]$SemLogin,
+    [string]$Usuario = "$env:USERDOMAIN\$env:USERNAME"
 )
 
 $ErrorActionPreference = "Stop"
@@ -25,6 +29,17 @@ $opcoes = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatter
     -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15) `
     -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 10)
 
-Register-ScheduledTask -TaskName "Estudos - copia diaria" -Action $acao -Trigger $quando `
-    -Settings $opcoes -Description "Copia o banco da Plataforma de Estudos para o R2" -Force | Out-Null
+$tarefa = @{
+    TaskName    = "Estudos - copia diaria"
+    Action      = $acao
+    Trigger     = $quando
+    Settings    = $opcoes
+    Description = "Copia o banco da Plataforma de Estudos para o R2"
+    Force       = $true
+}
+if ($SemLogin) {
+    # S4U: roda como o usuário, sem guardar a senha dele e sem privilégio elevado.
+    $tarefa.Principal = New-ScheduledTaskPrincipal -UserId $Usuario -LogonType S4U -RunLevel Limited
+}
+Register-ScheduledTask @tarefa | Out-Null
 Write-Output "Tarefa 'Estudos - copia diaria' agendada para $Hora."
