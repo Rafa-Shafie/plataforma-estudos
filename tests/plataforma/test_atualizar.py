@@ -33,7 +33,9 @@ def _achar(nome: str) -> str:
 def test_os_passos_seguem_a_ordem_e_so_avancam_a_main(
     atualizar: ModuleType, tmp_path: Path
 ) -> None:
-    etapas = atualizar.passos(tmp_path, achar=_achar, python="py")
+    etapas = atualizar.passos(
+        tmp_path, arquivo_de_ambiente=Path("amb.env"), achar=_achar, python="py"
+    )
 
     assert [(p.nome, p.comando) for p in etapas] == [
         ("baixar a main", ["/ferramentas/git", "fetch", "origin", "main"]),
@@ -41,6 +43,10 @@ def test_os_passos_seguem_a_ordem_e_so_avancam_a_main(
         ("dependências do back-end", ["/ferramentas/uv", "sync", "--frozen", "--no-dev"]),
         ("dependências do front", ["/ferramentas/npm", "ci"]),
         ("compilar a PWA", ["/ferramentas/npm", "run", "build"]),
+        (
+            "cópia antes de migrar",
+            ["py", "scripts/copiar.py", "fazer", "--ambiente", "amb.env"],
+        ),
         ("migrações do banco", ["py", "-m", "alembic", "upgrade", "head"]),
     ]
     assert {p.nome: p.pasta for p in etapas if p.pasta != tmp_path} == {
@@ -51,7 +57,11 @@ def test_os_passos_seguem_a_ordem_e_so_avancam_a_main(
 
 def test_ferramenta_ausente_diz_qual(atualizar: ModuleType, tmp_path: Path) -> None:
     with pytest.raises(atualizar.FerramentaAusente, match="npm"):
-        atualizar.passos(tmp_path, achar=lambda nome: None if nome == "npm" else _achar(nome))
+        atualizar.passos(
+            tmp_path,
+            arquivo_de_ambiente=tmp_path,
+            achar=lambda nome: None if nome == "npm" else _achar(nome),
+        )
 
 
 def test_o_ambiente_junta_o_arquivo_e_o_que_ja_estava_definido(
@@ -124,7 +134,7 @@ def test_com_tudo_certo_roda_todos_os_passos_com_a_configuracao(
     )
 
     assert codigo == 0
-    assert len(vistos) == 6
+    assert len(vistos) == 7
     assert all(v["ESTUDOS_BANCO_URL"] == "postgresql+psycopg://u:s@h/b" for v in vistos)
 
 

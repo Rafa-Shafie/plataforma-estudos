@@ -130,7 +130,21 @@ Crie `C:\Estudos\configmbiente.env` e deixe só o seu usuário com acesso. Subi
 .venv\Scripts\python.exe scriptstualizar.py --ambiente C:\Estudos\configmbiente.env
 ```
 
-`atualizar.py` baixa a `main` (só avança), instala as dependências, recompila a PWA e aplica as migrações, mas não reinicia o servidor. Nunca edite nada dentro de `C:\Estudospp`: o que muda vem da `main`.
+`atualizar.py` baixa a `main` (só avança), instala as dependências, recompila a PWA, faz uma cópia do banco e aplica as migrações, mas não reinicia o servidor. Nunca edite nada dentro de `C:\Estudospp`: o que muda vem da `main`.
+
+#### Cópia diária no R2
+
+Precisa das ferramentas de linha de comando do PostgreSQL 18 (`pg_dump` e `pg_restore`) e, no `ambiente.env`, das variáveis `ESTUDOS_R2_ENDERECO`, `ESTUDOS_R2_BUCKET`, `ESTUDOS_R2_CHAVE` e `ESTUDOS_R2_SEGREDO` (um token do R2 só para o bucket). A partir de `C:\Estudospp`:
+
+```
+.venv\Scripts\python.exe scripts\copiar.py fazer  --ambiente C:\Estudos\configmbiente.env
+.venv\Scripts\python.exe scripts\copiar.py testar --ambiente C:\Estudos\configmbiente.env
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windowsgendar_copia.ps1
+```
+
+`testar` baixa a cópia mais nova, restaura num Postgres descartável (precisa do Docker) e compara a contagem de cada tabela. O que a tarefa agendada fez fica em `C:\Estudos\logs\copia.log`. Ficam no R2 as 30 últimas cópias e a primeira de cada mês.
+
+Para voltar a uma cópia: baixe o arquivo no painel do R2 e rode `pg_restore --no-owner --no-privileges --exit-on-error -d "<url de um banco vazio>" arquivo.dump`.
 
 ## Arquitetura em uma frase
 

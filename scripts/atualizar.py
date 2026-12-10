@@ -5,7 +5,8 @@ Rode na pasta da cópia de produção (nunca na pasta de trabalho), com o Python
     .venv\\Scripts\\python.exe scripts\\atualizar.py --ambiente C:\\Estudos\\config\\ambiente.env
 
 Baixa a `main` (só avança, nunca mistura), instala as dependências do `uv.lock`, recompila a
-PWA e aplica as migrações do banco. Não reinicia o servidor: quem atualiza decide a hora.
+PWA, faz uma cópia do banco (`copiar.py`) e só então aplica as migrações.
+Não reinicia o servidor: quem atualiza decide a hora.
 Para na primeira etapa que falhar e devolve o código de saída dela.
 """
 
@@ -45,6 +46,7 @@ class FerramentaAusente(RuntimeError):
 def passos(
     raiz: Path,
     *,
+    arquivo_de_ambiente: Path,
     achar: Callable[[str], str | None] = shutil.which,
     python: str = sys.executable,
 ) -> list[Passo]:
@@ -62,6 +64,11 @@ def passos(
         Passo("dependências do back-end", [uv, "sync", "--frozen", "--no-dev"], raiz),
         Passo("dependências do front", [npm, "ci"], web),
         Passo("compilar a PWA", [npm, "run", "build"], web),
+        Passo(
+            "cópia antes de migrar",
+            [python, "scripts/copiar.py", "fazer", "--ambiente", str(arquivo_de_ambiente)],
+            raiz,
+        ),
         Passo("migrações do banco", [python, "-m", "alembic", "upgrade", "head"], raiz),
     ]
 
@@ -104,7 +111,7 @@ def main(
         parser.error(f"arquivo de configuração não encontrado: {opcoes.ambiente}")
     try:
         variaveis = ler_arquivo_de_ambiente(opcoes.ambiente)
-        etapas = passos(raiz, achar=achar)
+        etapas = passos(raiz, arquivo_de_ambiente=opcoes.ambiente, achar=achar)
     except (ArquivoDeAmbienteInvalido, FerramentaAusente) as erro:
         parser.error(str(erro))
 
