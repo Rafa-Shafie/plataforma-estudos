@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from tests.banco import limpar_tabelas, migrar
 
 # Mesma imagem do desenvolvimento local (docker-compose.yml): Postgres com pgvector (ADR 0006).
-IMAGEM_DO_BANCO = "pgvector/pgvector:pg17"
+IMAGEM_DO_BANCO = "pgvector/pgvector:pg18"
 
 
 @pytest.fixture(scope="session")

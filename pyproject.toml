@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20.1",
+    "boto3>=1.44.23",
     "fastapi>=0.165.0",
     "fsrs>=6.3.4",
     "mcp>=2",
@@ -18,6 +19,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "boto3-stubs[s3]>=1.44.22",
     "httpx>=0.29.0",
     "hypothesis>=6.100",
     "import-linter>=2.1",
