@@ -6,6 +6,8 @@ import {
   type Automacao,
   type CardDaProposta,
   type CardSuspenso,
+  type ItemDaFila,
+  type MudancaNaFila,
   type NivelDoConceito,
   type Nota,
   type PropostaNova,
@@ -62,6 +64,23 @@ export function umSuspenso(id: string, frente = `frente ${id}`): CardSuspenso {
   };
 }
 
+export function umItemDaFila(id: string, parcial: Partial<ItemDaFila> = {}): ItemDaFila {
+  return {
+    item_id: id,
+    nome: `Assunto ${id}`,
+    area: "Sistemas Distribuídos",
+    prioridade: "media",
+    andamento: "pendente",
+    origem: "projeto",
+    origem_detalhe: null,
+    contexto: `Motivo ${id}`,
+    aprofundamento: null,
+    registrado_em: "2026-12-02T12:00:00-03:00",
+    conceito_id: null,
+    ...parcial,
+  };
+}
+
 export function umaAutomacao(parcial: Partial<Automacao> = {}): Automacao {
   return {
     ligada: false,
@@ -94,6 +113,18 @@ export class ApiFalsa implements Api {
   responder(cardId: string, nota: Nota): Promise<Resposta> {
     this.respostas.push({ cardId, nota });
     return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+  }
+
+  /** Uma lista, ou a falha que a próxima busca devolve. */
+  fila: ItemDaFila[] | ErroDaApi = [];
+
+  buscarFila(): Promise<ItemDaFila[]> {
+    if (this.fila instanceof ErroDaApi) return Promise.reject(this.fila);
+    return Promise.resolve(this.fila);
+  }
+
+  mudarItemDaFila(itemId: string, mudanca: MudancaNaFila): Promise<void> {
+    return this.acao(`mudarItemDaFila:${itemId}:${JSON.stringify(mudanca)}`);
   }
 
   suspensos: CardSuspenso[] = [];

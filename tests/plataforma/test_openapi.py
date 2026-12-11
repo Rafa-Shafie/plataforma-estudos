@@ -64,6 +64,9 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         # Conferência por um segundo modelo (ADR 0046)
         "listar_para_conferir",
         "dar_parecer",
+        # Fila de aprendizado (ADR 0047)
+        "consultar_fila_de_aprendizado",
+        "mudar_item_da_fila",
     }
 
 

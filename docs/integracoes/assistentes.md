@@ -2,7 +2,7 @@
 
 Para o Dot, o Claude, o ChatGPT ou o Codex. Situação em 11/12/2026.
 
-O Sabiá é a plataforma de estudos do Rafael, baseada em recuperação de memória. Ele é a fonte do que foi estudado e revisado. Você **lê** a atividade e **propõe** conteúdo. Você nunca responde um card, aprova, edita, suspende, muda intervalo ou liga a automação: não há ferramenta para isso.
+O Sabiá é a plataforma de estudos do Rafael, baseada em recuperação de memória. Ele é a fonte do que foi estudado e revisado. Você **lê** a atividade, **anota** o que falta aprender e **propõe** conteúdo. Você nunca responde um card, aprova, edita, suspende, muda intervalo ou liga a automação: não há ferramenta para isso.
 
 ## Conexão
 
@@ -27,6 +27,8 @@ Se a chamada falhar (erro 502 ou 530, tempo esgotado, pedido de login), a fonte 
 | `consultar_historico` | `de`, `ate`, `area`, `conceito_id`, `pagina`, `por_pagina` (1 a 200; padrão 100) | não |
 | `resumo_de_estudo` | `de`, `ate`, `area` | não |
 | `consultar_despejos` | `de`, `ate`, `pagina`, `por_pagina` | não |
+| `consultar_fila_de_aprendizado` | `andamento`, `prioridade`, `termo` | não |
+| `registrar_na_fila_de_aprendizado` | `itens*` (1 a 20) | anota |
 | `propor_cards` | `conceito_id*`, `cards*` | propõe |
 | `registrar_despejo` | `texto*`, `conceitos_novos`, `cards_para_conceitos` | propõe |
 
@@ -109,6 +111,39 @@ Resposta, com a aprovação automática ligada (ids abreviados):
 
 **A semana:** `resumo_de_estudo {"de": "2026-11-30", "ate": "2026-12-06"}` traz revisões por dia, nota e área, os conceitos e frentes com mais "errei" e "difícil", `entraram_no_periodo {pela_politica, pelo_rafael, pela_conferencia}` e `cards_agora {ativos, esperando_aprovacao, descartados, suspensos}`. Os motivos dos retidos vêm em `listar_propostas`, no campo `retido_por` de cada card.
 
+## Fila de aprendizado: o que ele ainda não estudou (ADR 0047)
+
+Card é só para o que o Rafael **já estudou**. O que apareceu num projeto, curso, livro ou conversa e ele ainda não estudou vai para a fila. Registrar não cria conceito nem card, e marcar como estudado também não.
+
+O método dele: problema real → fundamentos teóricos → implementação → testes e reflexão → revisão no Sabiá → documentação no Segundo Cérebro → utilização e melhoria. A fila é o começo; o card vem na revisão, depois de estudar.
+
+1. `consultar_fila_de_aprendizado` primeiro. Se o assunto já está lá com outro nome ("N+1" e "Consultas N mais 1"), use o nome que está: o servidor não reconhece sinônimo.
+2. `registrar_na_fila_de_aprendizado`:
+
+```json
+{"itens": [{
+  "nome": "Idempotência",
+  "area": "Sistemas Distribuídos",
+  "prioridade": "alta",
+  "origem": "projeto",
+  "origem_detalhe": "automações",
+  "contexto": "O mesmo evento pode chegar duas vezes e não pode duplicar registro."
+}]}
+```
+
+- `origem`: `projeto`, `curso`, `livro`, `artigo`, `conversa` ou `outro`.
+- `prioridade`: `alta` (trava o que ele está fazendo agora), `media` ou `baixa`. É sugestão sua; depois de criado, só ele muda, na PWA. O mesmo vale para o andamento.
+- `contexto` até 500 caracteres. **Nunca** nome de empresa ou de cliente, dado interno do trabalho, dado pessoal nem enunciado de prova. O servidor recusa e-mail e número longo, e só isso.
+
+| Desfecho | O que aconteceu | O que fazer |
+|---|---|---|
+| `criado` | entrou na fila | avisar em uma linha |
+| `ja_na_fila` | nada mudou | não insistir |
+| `reaberto` / `aprofundado` | com `aprofundar: true`, guardou o novo motivo; o estudado ou adiado voltou a pendente | avisar |
+| `parecido` | **não** entrou: há um item de nome parecido, devolvido em `item` | se é o mesmo assunto, deixar; se é outro, repetir com `confirmo_que_e_diferente: true` |
+
+`item.conceito_id` preenchido quer dizer que o Sabiá já tem um conceito com esse nome: veja os cards em `consultar_conceitos` e não proponha de novo.
+
 ## Como criar cards
 
 - Só a partir do que o Rafael lembrou ou pediu num contexto de estudo identificado. Nunca de conversa casual.
@@ -151,6 +186,12 @@ Mantenha o histórico numa **planilha privada** do Rafael, uma linha por ocorrê
 - Em fim de semana flexível, vale ter feito no dia ou na janela, não na hora exata.
 - Três não concluídas confirmadas em duas semanas: pergunte se o objetivo ainda importa. Ofereça mudar horário, reduzir, dividir, automatizar, substituir ou pausar. O que é essencial ou tem prazo ganha alternativa, não cancelamento.
 - No máximo 3 mudanças por revisão semanal, com evidência, expectativa e data para reavaliar. Sugerir não é mudar: a agenda só muda com o ok dele. Nunca mexa nas revisões calculadas pelo Sabiá.
+
+## Texto para colar nas instruções de cada projeto
+
+Para o ChatGPT (instruções do projeto), o Claude (instruções do projeto) ou o Claude Code (`CLAUDE.md`):
+
+> Você tem o conector do Sabiá. Quando aparecer, neste trabalho, um conceito técnico que eu preciso aprender e ainda não estudei, consulte a fila de aprendizado e registre lá (sem criar card), com a origem, o porquê em uma frase e a prioridade que você sugere. Me diga em uma linha o que registrou. Só proponha card do que eu disser que já estudei. Nunca escreva no Sabiá nome de empresa ou cliente, dado interno ou dado pessoal.
 
 ## Texto para colar no Dot
 

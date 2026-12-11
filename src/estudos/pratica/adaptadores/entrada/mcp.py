@@ -46,7 +46,9 @@ DESCRICAO_DE_PROPOR = (
     "motivo). Desligada, tudo espera. Com a conferência ligada, o que passaria direto espera um "
     "segundo modelo (aguardando_conferencia). Diga a ele quantos entraram, quantos esperam a "
     "conferência e quantos ficaram. "
-    "Para um conceito que ainda não existe, use registrar_despejo."
+    "Para um conceito que ainda não existe, use registrar_despejo. "
+    "Se o Rafael ainda não estudou o assunto, não crie card: use "
+    "registrar_na_fila_de_aprendizado."
 )
 DESCRICAO_DE_MODELO = (
     "O nome do modelo que escreveu os cards, como você se identifica. Fica registrado."

@@ -7,6 +7,7 @@ from typing import Protocol
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.conhecimento.dominio.conceito import Conceito
+from estudos.conhecimento.dominio.fila_de_aprendizado import ItemDaFila, ItemId
 
 
 class RepositorioDeConceitos(Protocol):
@@ -24,4 +25,20 @@ class RepositorioDeConceitos(Protocol):
 
     def listar(self, *, situacao: SituacaoDeAprovacao) -> Sequence[Conceito]:
         """Os conceitos naquela situação, por nome (sem diferenciar maiúsculas) e depois por id."""
+        ...
+
+
+class RepositorioDaFila(Protocol):
+    """A fila de aprendizado (ADR 0047)."""
+
+    def travar(self) -> None:
+        """Até o fim da transação, ninguém mais procura repetido e registra ao mesmo tempo."""
+        ...
+
+    def obter(self, item_id: ItemId) -> ItemDaFila | None: ...
+
+    def salvar(self, item: ItemDaFila) -> None: ...
+
+    def listar(self) -> Sequence[ItemDaFila]:
+        """Todos os itens, do mais antigo ao mais novo e depois por id."""
         ...

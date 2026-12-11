@@ -1,11 +1,13 @@
-"""Fake do repositório de conceitos."""
+"""Fakes dos repositórios de Conhecimento."""
 
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
+from copy import copy
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.conhecimento.dominio.conceito import Conceito
+from estudos.conhecimento.dominio.fila_de_aprendizado import ItemDaFila, ItemId
 
 
 class RepositorioDeConceitosEmMemoria:
@@ -27,3 +29,24 @@ class RepositorioDeConceitosEmMemoria:
     def listar(self, *, situacao: SituacaoDeAprovacao) -> Sequence[Conceito]:
         na_situacao = [c for c in self._conceitos.values() if c.situacao is situacao]
         return sorted(na_situacao, key=lambda conceito: (conceito.nome.casefold(), conceito.id))
+
+
+class RepositorioDaFilaEmMemoria:
+    """Guarda cópias, como o banco: mudar o item sem salvar não muda o que está guardado."""
+
+    def __init__(self) -> None:
+        self._itens: dict[ItemId, ItemDaFila] = {}
+
+    def travar(self) -> None:
+        pass  # não há concorrência em memória
+
+    def obter(self, item_id: ItemId) -> ItemDaFila | None:
+        item = self._itens.get(item_id)
+        return None if item is None else copy(item)
+
+    def salvar(self, item: ItemDaFila) -> None:
+        self._itens[item.id] = copy(item)
+
+    def listar(self) -> Sequence[ItemDaFila]:
+        em_ordem = sorted(self._itens.values(), key=lambda item: (item.registrado_em, item.id))
+        return [copy(item) for item in em_ordem]

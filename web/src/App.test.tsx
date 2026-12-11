@@ -34,6 +34,17 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Revisão" })).toBeInTheDocument();
   });
 
+  it("a aba Aprender abre a fila pelo endereço", async () => {
+    const usuario = userEvent.setup();
+    render(<App api={new ApiFalsa([])} />);
+    await screen.findByRole("heading", { name: "Revisão" });
+
+    await usuario.click(screen.getByRole("link", { name: "Aprender" }));
+
+    expect(await screen.findByRole("heading", { name: "Aprender" })).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/aprender");
+  });
+
   it("um endereço com #/aprovar abre direto na aprovação", async () => {
     window.location.hash = "#/aprovar";
     render(<App api={new ApiFalsa([])} />);

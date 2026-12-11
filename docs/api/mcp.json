@@ -6,6 +6,500 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "A fila de aprendizado do Rafael: o que ele quer estudar, na ordem (em estudo, pendentes por prioridade, adiados e estudados). Use antes de registrar, para não repetir. Só lê.",
+      "inputSchema": {
+        "$defs": {
+          "Andamento": {
+            "enum": [
+              "pendente",
+              "em_estudo",
+              "estudado",
+              "adiado"
+            ],
+            "title": "Andamento",
+            "type": "string"
+          },
+          "Prioridade": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa"
+            ],
+            "title": "Prioridade",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "andamento": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Andamento"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "prioridade": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Prioridade"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "termo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Palavras do nome ou da área. Vazio: tudo.",
+            "title": "Termo"
+          }
+        },
+        "title": "consultar_fila_de_aprendizadoArguments",
+        "type": "object"
+      },
+      "name": "consultar_fila_de_aprendizado",
+      "outputSchema": {
+        "$defs": {
+          "Andamento": {
+            "enum": [
+              "pendente",
+              "em_estudo",
+              "estudado",
+              "adiado"
+            ],
+            "title": "Andamento",
+            "type": "string"
+          },
+          "ItemDaFilaOut": {
+            "properties": {
+              "andamento": {
+                "$ref": "#/$defs/Andamento"
+              },
+              "aprofundamento": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O que mais se quer saber, se pedido depois.",
+                "title": "Aprofundamento"
+              },
+              "area": {
+                "title": "Area",
+                "type": "string"
+              },
+              "conceito_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O conceito de mesmo nome que já existe no Sabiá, se houver.",
+                "title": "Conceito Id"
+              },
+              "contexto": {
+                "description": "Por que aprender.",
+                "title": "Contexto",
+                "type": "string"
+              },
+              "item_id": {
+                "format": "uuid",
+                "title": "Item Id",
+                "type": "string"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "origem": {
+                "$ref": "#/$defs/TipoDeOrigem"
+              },
+              "origem_detalhe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Origem Detalhe"
+              },
+              "prioridade": {
+                "$ref": "#/$defs/Prioridade"
+              },
+              "registrado_em": {
+                "format": "date-time",
+                "title": "Registrado Em",
+                "type": "string"
+              }
+            },
+            "required": [
+              "item_id",
+              "nome",
+              "area",
+              "prioridade",
+              "andamento",
+              "origem",
+              "origem_detalhe",
+              "contexto",
+              "aprofundamento",
+              "registrado_em",
+              "conceito_id"
+            ],
+            "title": "ItemDaFilaOut",
+            "type": "object"
+          },
+          "Prioridade": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa"
+            ],
+            "title": "Prioridade",
+            "type": "string"
+          },
+          "TipoDeOrigem": {
+            "enum": [
+              "projeto",
+              "curso",
+              "livro",
+              "artigo",
+              "conversa",
+              "outro"
+            ],
+            "title": "TipoDeOrigem",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "ficaram_de_fora": {
+            "description": "Se não for zero, filtre.",
+            "title": "Ficaram De Fora",
+            "type": "integer"
+          },
+          "itens": {
+            "items": {
+              "$ref": "#/$defs/ItemDaFilaOut"
+            },
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "itens",
+          "ficaram_de_fora"
+        ],
+        "title": "FilaOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Anota na fila de aprendizado do Rafael o que ele precisa estudar e ainda não estudou, visto num projeto, curso, livro ou conversa. Não cria card nem conceito: card só depois que ele estudar. Antes, use consultar_fila_de_aprendizado: se o assunto já está lá com outro nome, use o nome que está. Cada registro volta com um desfecho: criado; ja_na_fila (nada mudou); reaberto ou aprofundado (com aprofundar); parecido (não foi criado: se o item devolvido é o mesmo assunto, deixe assim; se é outro, repita com confirmo_que_e_diferente). A prioridade que vale é a dele: depois de criado o item, só ele muda, na PWA. Nunca escreva nome de empresa ou cliente, dado interno do trabalho, dado pessoal nem enunciado de prova. No máximo 20 itens por vez.",
+      "inputSchema": {
+        "$defs": {
+          "ItemParaAFilaIn": {
+            "properties": {
+              "aprofundar": {
+                "default": false,
+                "description": "O assunto já está na fila e ele precisa ir mais fundo: o contexto vira o novo motivo e o item estudado ou adiado volta a pendente.",
+                "title": "Aprofundar",
+                "type": "boolean"
+              },
+              "area": {
+                "description": "O assunto que agrupa. Reuse as áreas que já existem.",
+                "title": "Area",
+                "type": "string"
+              },
+              "confirmo_que_e_diferente": {
+                "default": false,
+                "description": "Só depois de um desfecho parecido: você conferiu que é outro assunto. Nunca na primeira tentativa.",
+                "title": "Confirmo Que E Diferente",
+                "type": "boolean"
+              },
+              "contexto": {
+                "description": "Por que ele precisa aprender, em uma ou duas frases (até 500 caracteres).",
+                "title": "Contexto",
+                "type": "string"
+              },
+              "nome": {
+                "description": "Uma ideia só, curta: \"Idempotência\", não \"Backend\".",
+                "title": "Nome",
+                "type": "string"
+              },
+              "origem": {
+                "$ref": "#/$defs/TipoDeOrigem",
+                "description": "De onde veio a necessidade."
+              },
+              "origem_detalhe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Nome curto do projeto, curso ou livro dele. Nunca nome de empresa ou de cliente.",
+                "title": "Origem Detalhe"
+              },
+              "prioridade": {
+                "$ref": "#/$defs/Prioridade",
+                "description": "A sua sugestão; ele ajusta na PWA."
+              }
+            },
+            "required": [
+              "nome",
+              "area",
+              "prioridade",
+              "origem",
+              "contexto"
+            ],
+            "title": "ItemParaAFilaIn",
+            "type": "object"
+          },
+          "Prioridade": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa"
+            ],
+            "title": "Prioridade",
+            "type": "string"
+          },
+          "TipoDeOrigem": {
+            "enum": [
+              "projeto",
+              "curso",
+              "livro",
+              "artigo",
+              "conversa",
+              "outro"
+            ],
+            "title": "TipoDeOrigem",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/$defs/ItemParaAFilaIn"
+            },
+            "minItems": 1,
+            "title": "Itens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "itens"
+        ],
+        "title": "registrar_na_fila_de_aprendizadoArguments",
+        "type": "object"
+      },
+      "name": "registrar_na_fila_de_aprendizado",
+      "outputSchema": {
+        "$defs": {
+          "Andamento": {
+            "enum": [
+              "pendente",
+              "em_estudo",
+              "estudado",
+              "adiado"
+            ],
+            "title": "Andamento",
+            "type": "string"
+          },
+          "Desfecho": {
+            "enum": [
+              "criado",
+              "ja_na_fila",
+              "reaberto",
+              "aprofundado",
+              "parecido"
+            ],
+            "title": "Desfecho",
+            "type": "string"
+          },
+          "ItemDaFilaOut": {
+            "properties": {
+              "andamento": {
+                "$ref": "#/$defs/Andamento"
+              },
+              "aprofundamento": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O que mais se quer saber, se pedido depois.",
+                "title": "Aprofundamento"
+              },
+              "area": {
+                "title": "Area",
+                "type": "string"
+              },
+              "conceito_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O conceito de mesmo nome que já existe no Sabiá, se houver.",
+                "title": "Conceito Id"
+              },
+              "contexto": {
+                "description": "Por que aprender.",
+                "title": "Contexto",
+                "type": "string"
+              },
+              "item_id": {
+                "format": "uuid",
+                "title": "Item Id",
+                "type": "string"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "origem": {
+                "$ref": "#/$defs/TipoDeOrigem"
+              },
+              "origem_detalhe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Origem Detalhe"
+              },
+              "prioridade": {
+                "$ref": "#/$defs/Prioridade"
+              },
+              "registrado_em": {
+                "format": "date-time",
+                "title": "Registrado Em",
+                "type": "string"
+              }
+            },
+            "required": [
+              "item_id",
+              "nome",
+              "area",
+              "prioridade",
+              "andamento",
+              "origem",
+              "origem_detalhe",
+              "contexto",
+              "aprofundamento",
+              "registrado_em",
+              "conceito_id"
+            ],
+            "title": "ItemDaFilaOut",
+            "type": "object"
+          },
+          "Prioridade": {
+            "enum": [
+              "alta",
+              "media",
+              "baixa"
+            ],
+            "title": "Prioridade",
+            "type": "string"
+          },
+          "RegistroOut": {
+            "properties": {
+              "desfecho": {
+                "$ref": "#/$defs/Desfecho"
+              },
+              "item": {
+                "$ref": "#/$defs/ItemDaFilaOut",
+                "description": "O item criado ou achado; em `parecido`, aquele com que o seu se parece."
+              },
+              "nome": {
+                "description": "O nome como você mandou.",
+                "title": "Nome",
+                "type": "string"
+              }
+            },
+            "required": [
+              "nome",
+              "desfecho",
+              "item"
+            ],
+            "title": "RegistroOut",
+            "type": "object"
+          },
+          "TipoDeOrigem": {
+            "enum": [
+              "projeto",
+              "curso",
+              "livro",
+              "artigo",
+              "conversa",
+              "outro"
+            ],
+            "title": "TipoDeOrigem",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "registros": {
+            "items": {
+              "$ref": "#/$defs/RegistroOut"
+            },
+            "title": "Registros",
+            "type": "array"
+          }
+        },
+        "required": [
+          "registros"
+        ],
+        "title": "RegistrosOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Busca os conceitos que já existem (propostos e aprovados), com as frentes dos cards. Use antes de propor qualquer coisa, para não repetir conceito nem card.",
       "inputSchema": {
         "properties": {
@@ -291,7 +785,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Propõe cards para um conceito que já existe, fora de um despejo. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão (entraram_na_revisao); o resto espera por ele na aba Aprovar (retidos, com o motivo). Desligada, tudo espera. Com a conferência ligada, o que passaria direto espera um segundo modelo (aguardando_conferencia). Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram. Para um conceito que ainda não existe, use registrar_despejo.",
+      "description": "Propõe cards para um conceito que já existe, fora de um despejo. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão (entraram_na_revisao); o resto espera por ele na aba Aprovar (retidos, com o motivo). Desligada, tudo espera. Com a conferência ligada, o que passaria direto espera um segundo modelo (aguardando_conferencia). Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram. Para um conceito que ainda não existe, use registrar_despejo. Se o Rafael ainda não estudou o assunto, não crie card: use registrar_na_fila_de_aprendizado.",
       "inputSchema": {
         "$defs": {
           "CardIn": {
@@ -1403,7 +1897,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Guarda o que o Rafael lembra de uma aula e propõe o que saiu disso, tudo ou nada. Antes, use consultar_conceitos: para o que já existe, mande os cards em cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão; o resto espera por ele na aba Aprovar. Marque duvidoso no card cujo verso você não tem certeza. Com a conferência ligada, o que passaria direto espera um segundo modelo (aguardando_conferencia): não diga que entrou. Informe em modelo o seu nome de modelo. Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram, e por quê. O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards.",
+      "description": "Guarda o que o Rafael lembra de uma aula e propõe o que saiu disso, tudo ou nada. Antes, use consultar_conceitos: para o que já existe, mande os cards em cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão; o resto espera por ele na aba Aprovar. Marque duvidoso no card cujo verso você não tem certeza. Com a conferência ligada, o que passaria direto espera um segundo modelo (aguardando_conferencia): não diga que entrou. Informe em modelo o seu nome de modelo. Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram, e por quê. O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards. Se ele ainda não estudou o assunto, não é despejo: use registrar_na_fila_de_aprendizado.",
       "inputSchema": {
         "$defs": {
           "CardDoDespejoIn": {
@@ -1683,5 +2177,5 @@
       }
     }
   ],
-  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 }

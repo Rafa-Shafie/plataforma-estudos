@@ -6,11 +6,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from estudos.compartilhado.texto import mais_parecido, palavras, semelhanca
 from estudos.pratica.dominio.politica_de_aprovacao import (
     SEMELHANCA_QUE_SEGURA_A_FRENTE,
-    mais_parecido,
-    palavras,
-    semelhanca,
 )
 
 

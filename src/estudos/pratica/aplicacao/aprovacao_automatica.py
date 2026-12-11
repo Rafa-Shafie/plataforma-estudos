@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from estudos.compartilhado.relogio import Relogio
+from estudos.compartilhado.texto import mais_parecido
 from estudos.conhecimento.contratos.conceito import (
     ComandosDeConceitos,
     ConceitoId,
@@ -25,7 +26,6 @@ from estudos.pratica.dominio.politica_de_aprovacao import (
     SEMELHANCA_QUE_SEGURA_O_NOME,
     VERSAO_DA_POLITICA,
     PoliticaDeAprovacao,
-    mais_parecido,
     motivos_para_segurar,
 )
 

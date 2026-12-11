@@ -17,6 +17,11 @@ export type Automacao = components["schemas"]["AutomacaoOut"];
 export type Arquivo = components["schemas"]["ArquivoOut"];
 export type CardsDaArea = components["schemas"]["CardsDaAreaOut"];
 export type EntradaAutomatica = components["schemas"]["EntradaAutomaticaOut"];
+export type ItemDaFila = components["schemas"]["ItemDaFilaOut"];
+export type MudancaNaFila = components["schemas"]["MudancaNaFilaIn"];
+export type Andamento = components["schemas"]["Andamento"];
+export type Prioridade = components["schemas"]["Prioridade"];
+export type TipoDeOrigem = components["schemas"]["TipoDeOrigem"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -72,7 +77,13 @@ export interface ApiDeAprovacao {
   trazerDeVolta(areas: (string | null)[]): Promise<void>;
 }
 
-export type Api = ApiDeRevisao & ApiDeAprovacao;
+/** O que falta estudar (ADR 0047). Nada aqui cria conceito nem card. */
+export interface ApiDaFila {
+  buscarFila(): Promise<ItemDaFila[]>;
+  mudarItemDaFila(itemId: string, mudanca: MudancaNaFila): Promise<void>;
+}
+
+export type Api = ApiDeRevisao & ApiDeAprovacao & ApiDaFila;
 
 export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const cliente = createClient<paths>({ baseUrl, ...(buscar && { fetch: buscar }) });
@@ -80,6 +91,14 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const noCard = (cardId: string) => ({ params: { path: { card_id: cardId } } });
   return {
     buscarSessao: () => comDados(() => cliente.GET("/api/sessao")),
+    buscarFila: () => comDados(() => cliente.GET("/api/fila-de-aprendizado")),
+    mudarItemDaFila: (itemId, mudanca) =>
+      semDados(() =>
+        cliente.PATCH("/api/fila-de-aprendizado/{item_id}", {
+          params: { path: { item_id: itemId } },
+          body: mudanca,
+        }),
+      ),
     responder: (cardId, nota) =>
       comDados(() =>
         cliente.POST("/api/cards/{card_id}/resposta", { ...noCard(cardId), body: { nota } }),

@@ -10,3 +10,11 @@ class ConceitoNaoEncontrado(ErroDeAplicacao):
     def __init__(self, conceito_id: ConceitoId) -> None:
         super().__init__(f"Conceito {conceito_id} não encontrado.")
         self.conceito_id = conceito_id
+
+
+class ItemDaFilaNaoEncontrado(ErroDeAplicacao):
+    """Não há item da fila com esse identificador."""
+
+
+class ItensDemaisNaFila(ErroDeAplicacao):
+    """O pedido traz mais itens do que se aceita de uma vez."""

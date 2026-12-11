@@ -471,3 +471,48 @@ kbd {
   gap: 0.6rem;
   min-height: 2.5rem;
 }
+
+/* Fila de aprendizado (ADR 0047) */
+.titulo-da-secao {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.card-proposto h3 {
+  margin: 0;
+}
+
+.porque {
+  margin: 0.4rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.grupo .selo {
+  display: inline-block;
+  margin-top: 0.4rem;
+}
+
+.escolhas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.escolhas label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.escolhas select {
+  font: inherit;
+  font-weight: 400;
+  min-height: 2.5rem;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.35rem 0.6rem;
+}

@@ -42,7 +42,8 @@ DESCRICAO_DO_DESPEJO = (
     "tem certeza. Com a conferência ligada, o que passaria direto espera um segundo modelo "
     "(aguardando_conferencia): não diga que entrou. Informe em modelo o seu nome de modelo. "
     "Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram, e por quê. "
-    "O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards."
+    "O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards. "
+    "Se ele ainda não estudou o assunto, não é despejo: use registrar_na_fila_de_aprendizado."
 )
 
 
