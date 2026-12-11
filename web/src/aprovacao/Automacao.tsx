@@ -17,7 +17,14 @@ interface Props {
   executar: Executar;
 }
 
-export function Interruptor({ ligada, api, ocupado, executar }: Props & { ligada: boolean }) {
+export function Interruptor({
+  ligada,
+  conferencia,
+  esperando,
+  api,
+  ocupado,
+  executar,
+}: Props & { ligada: boolean; conferencia: boolean; esperando: number }) {
   return (
     <section className="grupo" aria-label="Automação">
       <label className="interruptor">
@@ -38,6 +45,29 @@ export function Interruptor({ ligada, api, ocupado, executar }: Props & { ligada
           ? "O que o ChatGPT ou o Claude propuserem entra direto na revisão. O duvidoso e o parecido com o que já existe ficam aqui."
           : "Desligada: tudo o que a IA propõe espera a sua aprovação."}
       </p>
+      {ligada && (
+        <>
+          <label className="interruptor">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={conferencia}
+              disabled={ocupado}
+              onChange={(e) => {
+                const nova = e.target.checked;
+                void executar(() => api.mudarAutomacao(true, nova));
+              }}
+            />
+            Conferir com o Claude antes de entrar
+          </label>
+          <p className="dica">
+            {conferencia
+              ? "O que entraria sozinho espera o Claude Opus conferir. Ele roda no notebook, de hora em hora."
+              : "Desligada: o que passa nas conferências automáticas entra na hora."}
+            {esperando > 0 && <> {contar(esperando, "card", "cards")} esperando a conferência.</>}
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -162,7 +192,22 @@ function CardQueEntrou({ card, api, ocupado, executar }: Props & { card: Entrada
     <article className="card-proposto" aria-label={`Entrou: ${card.frente}`}>
       <p className="area">{card.conceito}</p>
       <p className="frente">{card.frente}</p>
+      {card.conferencia != null && (
+        <p className="dica">
+          {card.conferencia.veredito === "corrigir"
+            ? "Corrigido pelo Claude"
+            : "Conferido pelo Claude"}
+        </p>
+      )}
       {comResposta && <p className="verso">{card.verso}</p>}
+      {comResposta && card.conferencia?.veredito === "corrigir" && (
+        <>
+          <p className="dica">{card.conferencia.motivo}</p>
+          <p className="dica">
+            Antes: {card.conferencia.antes_frente} → {card.conferencia.antes_verso}
+          </p>
+        </>
+      )}
       <div className="acoes">
         <button
           type="button"

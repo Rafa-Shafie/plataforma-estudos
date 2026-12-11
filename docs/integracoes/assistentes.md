@@ -30,7 +30,7 @@ Se a chamada falhar (erro 502 ou 530, tempo esgotado, pedido de login), a fonte 
 | `propor_cards` | `conceito_id*`, `cards*` | propõe |
 | `registrar_despejo` | `texto*`, `conceitos_novos`, `cards_para_conceitos` | propõe |
 
-Cada card é `{frente, verso, duvidoso}`. Conceito novo é `{nome, area, nivel, cards}`, com `nivel` `basico`, `intermediario` ou `avancado`. `cards_para_conceitos` é `[{conceito_id, cards}]`. Um despejo aceita no máximo 15 conceitos novos e 40 cards. `consultar_conceitos` mostra até 50 e diz quantos ficaram de fora.
+Cada card é `{frente, verso, duvidoso}`. `propor_cards` e `registrar_despejo` aceitam também `modelo`: o nome do modelo que escreveu os cards, como ele se identifica (fica registrado, sem comprovação). Conceito novo é `{nome, area, nivel, cards}`, com `nivel` `basico`, `intermediario` ou `avancado`. `cards_para_conceitos` é `[{conceito_id, cards}]`. Um despejo aceita no máximo 15 conceitos novos e 40 cards. `consultar_conceitos` mostra até 50 e diz quantos ficaram de fora.
 
 **Datas:** `AAAA-MM-DD`, fuso `America/Sao_Paulo`. O **dia de estudo** vira às 03:00: uma revisão à 1h conta no dia anterior. Sem datas, o período são os últimos 7 dias; o máximo é 366. `historico_desde` diz onde os dados começam: antes dele não há dados, o que é diferente de zero.
 
@@ -100,11 +100,14 @@ Resposta, com a aprovação automática ligada (ids abreviados):
   "conceitos_criados": ["…01"], "conceitos_reaproveitados": [],
   "card_ids": ["…02", "…03"], "frentes_repetidas": [],
   "entraram_na_revisao": ["…02"],
-  "retidos": [{"card_id": "…03", "motivo": "O assistente marcou como duvidoso."}]
+  "retidos": [{"card_id": "…03", "motivo": "O assistente marcou como duvidoso."}],
+  "aguardando_conferencia": []
 }
 ```
 
-**A semana:** `resumo_de_estudo {"de": "2026-11-30", "ate": "2026-12-06"}` traz revisões por dia, nota e área, os conceitos e frentes com mais "errei" e "difícil", `entraram_no_periodo {pela_politica, pelo_rafael}` e `cards_agora {ativos, esperando_aprovacao, descartados, suspensos}`. Os motivos dos retidos vêm em `listar_propostas`, no campo `retido_por` de cada card.
+**Conferência (ADR 0046):** se o Rafael ligou "Conferir com o Claude antes de entrar", o card que entraria sozinho vem em `aguardando_conferencia`, e não em `entraram_na_revisao`. Diga que ele ainda não entrou: um segundo modelo confere de hora em hora. Nenhuma ferramenta confere nem aprova.
+
+**A semana:** `resumo_de_estudo {"de": "2026-11-30", "ate": "2026-12-06"}` traz revisões por dia, nota e área, os conceitos e frentes com mais "errei" e "difícil", `entraram_no_periodo {pela_politica, pelo_rafael, pela_conferencia}` e `cards_agora {ativos, esperando_aprovacao, descartados, suspensos}`. Os motivos dos retidos vêm em `listar_propostas`, no campo `retido_por` de cada card.
 
 ## Como criar cards
 

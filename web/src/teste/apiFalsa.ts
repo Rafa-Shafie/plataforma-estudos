@@ -32,6 +32,7 @@ export function umCardProposto(id: string, frente = `frente ${id}`): CardDaPropo
     verso: `verso ${id}`,
     origem: "manual",
     criado_em: "2026-12-02T12:00:00-03:00",
+    aguarda_conferencia: false,
   };
 }
 
@@ -62,7 +63,15 @@ export function umSuspenso(id: string, frente = `frente ${id}`): CardSuspenso {
 }
 
 export function umaAutomacao(parcial: Partial<Automacao> = {}): Automacao {
-  return { ligada: false, mudada_em: null, entraram: [], lote: null, ...parcial };
+  return {
+    ligada: false,
+    mudada_em: null,
+    entraram: [],
+    lote: null,
+    conferencia: false,
+    esperando_conferencia: 0,
+    ...parcial,
+  };
 }
 
 /** Devolve as listas preparadas em ordem (a última se repete) e anota as chamadas. */
@@ -94,8 +103,9 @@ export class ApiFalsa implements Api {
     return Promise.resolve(this.automacao);
   }
 
-  mudarAutomacao(ligada: boolean): Promise<void> {
-    return this.acao(`mudarAutomacao:${String(ligada)}`);
+  mudarAutomacao(ligada: boolean, conferencia?: boolean): Promise<void> {
+    const sufixo = conferencia === undefined ? "" : `:conferencia:${String(conferencia)}`;
+    return this.acao(`mudarAutomacao:${String(ligada)}${sufixo}`);
   }
 
   aprovarTudo(conceitoIds: string[], cardIds: string[]): Promise<void> {

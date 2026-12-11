@@ -29,6 +29,7 @@ class CardDaProposta:
     criado_em: datetime
     retido_por: str | None = None
     """Por que a aprovação automática não o deixou entrar sozinho (ADR 0042)."""
+    aguarda_conferencia: bool = False
 
 
 @dataclass(frozen=True)
@@ -84,4 +85,5 @@ def _da_proposta(card: Card) -> CardDaProposta:
         origem=card.origem,
         criado_em=card.criado_em,
         retido_por=card.retido_por,
+        aguarda_conferencia=card.aguarda_conferencia,
     )

@@ -32,6 +32,8 @@ class CardProposto:
     verso: str
     duvidoso: bool = False
     """O assistente não tem certeza do verso. Só serve para segurar o card na fila (ADR 0042)."""
+    modelo: str | None = None
+    """Como o assistente se apresentou ao escrever o card (ADR 0046). Não há como comprovar."""
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,8 @@ class CardsPropostos:
     aprovados: tuple[CardId, ...] = ()
     """Os que a aprovação automática já pôs na revisão. Vazio com ela desligada."""
     retidos: tuple[CardRetido, ...] = ()
+    aguardando: tuple[CardId, ...] = ()
+    """Os que esperam um segundo modelo conferir antes de entrar (ADR 0046)."""
 
 
 class ComandosDeCards(Protocol):

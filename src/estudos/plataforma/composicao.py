@@ -33,6 +33,7 @@ from estudos.ingestao.adaptadores.saida.repositorio_de_despejos import (
 from estudos.ingestao.aplicacao.listar_despejos import ListarDespejos
 from estudos.ingestao.aplicacao.portas import RepositorioDeDespejos
 from estudos.ingestao.aplicacao.registrar_despejo import RegistrarDespejo
+from estudos.ingestao.aplicacao.textos_dos_cards import TextosDosCards
 from estudos.plataforma.configuracao import Configuracao
 from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
 from estudos.plataforma.persistencia.sessao import criar_engine, criar_fabrica_de_sessoes
@@ -54,6 +55,7 @@ from estudos.pratica.aplicacao.aprovacao_automatica import (
 )
 from estudos.pratica.aplicacao.arquivo import ArquivarAreas, ConsultarArquivo, TrazerDeVolta
 from estudos.pratica.aplicacao.comandos_de_cards import ComandosDeCardsPelosCasosDeUso
+from estudos.pratica.aplicacao.conferencia import DarParecer, ListarParaConferir
 from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
 from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
 from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
@@ -243,6 +245,26 @@ class CasosDeUso:
 
     def trazer_de_volta(self) -> TrazerDeVolta:
         return TrazerDeVolta(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+
+    # Conferência por um segundo modelo (ADR 0046)
+    def listar_para_conferir(self) -> ListarParaConferir:
+        return ListarParaConferir(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            politica=self._portas.politica,
+            # De que despejo cada card saiu é a Ingestão que sabe.
+            fontes=TextosDosCards(despejos=self._portas.despejos),
+        )
+
+    def dar_parecer(self) -> DarParecer:
+        return DarParecer(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            comandos=self._comandos_de_conceitos,
+            politica=self._portas.politica,
+            ids=self._portas.ids,
+            relogio=self._portas.relogio,
+        )
 
     # Conceito e cards de uma vez (ADR 0025)
     def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards:

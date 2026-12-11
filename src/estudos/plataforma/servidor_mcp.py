@@ -29,7 +29,8 @@ from estudos.pratica.adaptadores.entrada.mcp_de_leitura import CasosDeUsoDeLeitu
 INSTRUCOES = (
     "Plataforma de estudos do Rafael, baseada em recuperação de memória. "
     "Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências "
-    "entra direto na revisão; o resto espera por ele. Você não aprova, edita, descarta, suspende "
+    "entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria "
+    "direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere "
     "nem liga a automação. "
     "Antes de propor, use consultar_conceitos para não repetir. "
     "Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. "

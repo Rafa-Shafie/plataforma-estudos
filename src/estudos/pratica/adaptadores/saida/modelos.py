@@ -20,6 +20,7 @@ from sqlalchemy import (
     MetaData,
     String,
     Text,
+    false,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -45,7 +46,14 @@ class CardRegistro(Base):
             name="ck_card_agenda_completa",
         ),
         CheckConstraint(
-            "aprovado_por in ('rafael', 'lote', 'politica')", name="ck_card_aprovado_por"
+            "aprovado_por in ('rafael', 'lote', 'politica', 'conferencia')",
+            name="ck_card_aprovado_por",
+        ),
+        CheckConstraint(
+            "(parecer_em is null) = (parecer_veredito is null)"
+            " and (parecer_em is null) = (parecer_motivo is null)"
+            " and (parecer_em is null) = (parecer_modelo is null)",
+            name="ck_card_parecer_completo",
         ),
         CheckConstraint(
             "(aprovado_em is null) = (aprovado_por is null)", name="ck_card_aprovacao_completa"
@@ -69,10 +77,16 @@ class CardRegistro(Base):
     versao_da_politica: Mapped[int | None]
     retido_por: Mapped[str | None] = mapped_column(Text)
     arquivado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    aguarda_conferencia: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    parecer_veredito: Mapped[str | None] = mapped_column(String(20))
+    parecer_motivo: Mapped[str | None] = mapped_column(Text)
+    parecer_modelo: Mapped[str | None] = mapped_column(String(100))
+    parecer_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    modelo_declarado: Mapped[str | None] = mapped_column(String(100))
 
 
 class PoliticaRegistro(Base):
-    """O interruptor da aprovação automática: uma linha só (ADR 0042)."""
+    """Os interruptores da aprovação automática: uma linha só (ADR 0042 e 0046)."""
 
     __tablename__ = "politica_de_aprovacao"
     __table_args__ = (CheckConstraint("id = 1", name="ck_politica_uma_so"),)
@@ -80,6 +94,7 @@ class PoliticaRegistro(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     ligada: Mapped[bool] = mapped_column(Boolean)
     mudada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    conferencia: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
 
 class CardVersaoRegistro(Base):

@@ -367,6 +367,10 @@ kbd {
   margin: 0.5rem 0 0;
 }
 
+.grupo .dica + .interruptor {
+  margin-top: 1rem;
+}
+
 .aprovar-tudo {
   margin-bottom: 1rem;
 }

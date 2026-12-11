@@ -20,6 +20,7 @@ from estudos.conhecimento.contratos.conceito import (
 from estudos.pratica.aplicacao.portas import RepositorioDaPolitica, RepositorioDeCards
 from estudos.pratica.contratos.card import CardId, CardRetido
 from estudos.pratica.dominio.card import Aprovacao, Aprovador, Card, SituacaoDoCard
+from estudos.pratica.dominio.conferencia import Veredito
 from estudos.pratica.dominio.politica_de_aprovacao import (
     SEMELHANCA_QUE_SEGURA_O_NOME,
     VERSAO_DA_POLITICA,
@@ -28,6 +29,7 @@ from estudos.pratica.dominio.politica_de_aprovacao import (
     motivos_para_segurar,
 )
 
+SOZINHOS = (Aprovador.POLITICA, Aprovador.CONFERENCIA)
 DIAS_DO_QUE_ENTROU_SOZINHO = 7
 MAXIMO_DO_QUE_ENTROU_SOZINHO = 100
 
@@ -36,6 +38,8 @@ MAXIMO_DO_QUE_ENTROU_SOZINHO = 100
 class ResultadoDaPolitica:
     aprovados: tuple[CardId, ...] = ()
     retidos: tuple[CardRetido, ...] = ()
+    aguardando: tuple[CardId, ...] = ()
+    """Passaram nas conferências e esperam o segundo modelo (ADR 0046)."""
 
 
 class AplicarPolitica:
@@ -62,7 +66,8 @@ class AplicarPolitica:
         duvidosos: Collection[CardId] = (),
     ) -> ResultadoDaPolitica:
         """Decide sobre cards recém-propostos de um conceito: entram ou ficam, com o motivo."""
-        if not card_ids or not self._politica.obter().ligada:
+        politica = self._politica.obter()
+        if not card_ids or not politica.ligada:
             return ResultadoDaPolitica()
         resumo = self._conceitos.resumos([conceito_id])[conceito_id]
         novo = resumo.situacao is SituacaoDeAprovacao.PROPOSTO
@@ -82,6 +87,7 @@ class AplicarPolitica:
         )
         aprovados: list[CardId] = []
         retidos: list[CardRetido] = []
+        aguardando: list[CardId] = []
         for card_id in card_ids:
             card = self._cards.obter(card_id)
             assert card is not None, "o card acabou de ser proposto nesta transação"
@@ -98,6 +104,9 @@ class AplicarPolitica:
                 motivo = " ".join(motivos)
                 card.segurar(motivo)
                 retidos.append(CardRetido(card_id=card_id, motivo=motivo))
+            elif politica.conferencia:
+                card.aguardar_conferencia()
+                aguardando.append(card_id)
             else:
                 card.aprovar(aprovacao)
                 aprovados.append(card_id)
@@ -106,7 +115,9 @@ class AplicarPolitica:
         # O conceito novo entra junto quando pelo menos um card dele entra.
         if novo and aprovados:
             self._comandos.aprovar(conceito_id)
-        return ResultadoDaPolitica(aprovados=tuple(aprovados), retidos=tuple(retidos))
+        return ResultadoDaPolitica(
+            aprovados=tuple(aprovados), retidos=tuple(retidos), aguardando=tuple(aguardando)
+        )
 
     def _frentes_ja_conhecidas(self, conceito_id: ConceitoId, *, fora: set[CardId]) -> list[str]:
         """O que o conceito já tem, em qualquer situação, e o que os cards diziam antes."""
@@ -127,11 +138,28 @@ class MudarAprovacaoAutomatica:
         self._politica = politica
         self._relogio = relogio
 
-    def executar(self, *, ligada: bool) -> None:
-        if self._politica.obter().ligada != ligada:
+    def executar(self, *, ligada: bool, conferencia: bool | None = None) -> None:
+        """`conferencia` em branco deixa o segundo interruptor como está."""
+        atual = self._politica.obter()
+        if conferencia is None:
+            conferencia = atual.conferencia
+        if (atual.ligada, atual.conferencia) != (ligada, conferencia):
             self._politica.salvar(
-                PoliticaDeAprovacao(ligada=ligada, mudada_em=self._relogio.agora())
+                PoliticaDeAprovacao(
+                    ligada=ligada, mudada_em=self._relogio.agora(), conferencia=conferencia
+                )
             )
+
+
+@dataclass(frozen=True)
+class ConferenciaDaEntrada:
+    """O que o segundo modelo disse do card, e o que ele dizia antes, se foi corrigido."""
+
+    veredito: Veredito
+    motivo: str
+    modelo: str
+    antes_frente: str | None = None
+    antes_verso: str | None = None
 
 
 @dataclass(frozen=True)
@@ -143,6 +171,7 @@ class EntradaAutomatica:
     frente: str
     verso: str
     entrou_em: datetime
+    conferencia: ConferenciaDaEntrada | None = None
 
 
 @dataclass(frozen=True)
@@ -157,8 +186,10 @@ class PainelDaAutomacao:
     ligada: bool
     mudada_em: datetime | None
     entraram: tuple[EntradaAutomatica, ...]
-    """O que a política pôs na revisão nos últimos dias, do mais novo ao mais antigo."""
+    """O que entrou sozinho nos últimos dias, do mais novo ao mais antigo."""
     lote: LoteAprovado | None
+    conferencia: bool = False
+    esperando_conferencia: int = 0
 
 
 class ConsultarAutomacao:
@@ -180,7 +211,7 @@ class ConsultarAutomacao:
         ativos = self._cards.listar_por_situacao(situacao=SituacaoDoCard.ATIVO)
         desde = self._relogio.agora() - timedelta(days=DIAS_DO_QUE_ENTROU_SOZINHO)
         recentes = sorted(
-            (c for c in ativos if _entrou_por(c, Aprovador.POLITICA, desde=desde)),
+            (c for c in ativos if any(_entrou_por(c, por, desde=desde) for por in SOZINHOS)),
             key=lambda c: (_quando(c), c.criado_em, c.id),
             reverse=True,
         )[:MAXIMO_DO_QUE_ENTROU_SOZINHO]
@@ -197,6 +228,7 @@ class ConsultarAutomacao:
                     frente=card.conteudo.frente,
                     verso=card.conteudo.verso,
                     entrou_em=_quando(card),
+                    conferencia=self._conferencia_de(card),
                 )
             )
         do_lote = _ultimo_lote(ativos)
@@ -207,6 +239,35 @@ class ConsultarAutomacao:
             lote=LoteAprovado(aprovado_em=_quando(do_lote[0]), nao_vistos=len(do_lote))
             if do_lote
             else None,
+            conferencia=politica.conferencia,
+            esperando_conferencia=sum(
+                1
+                for card in self._cards.listar_por_situacao(situacao=SituacaoDoCard.PROPOSTO)
+                if card.aguarda_conferencia
+            ),
+        )
+
+    def _conferencia_de(self, card: Card) -> ConferenciaDaEntrada | None:
+        parecer = card.parecer
+        if parecer is None:
+            return None
+        antes = None
+        if parecer.veredito is Veredito.CORRIGIR:
+            # A versão guardada por este parecer é a do mesmo instante.
+            antes = next(
+                (
+                    versao.conteudo
+                    for versao in self._cards.versoes_do_conceito(card.conceito_id)
+                    if versao.card_id == card.id and versao.substituida_em == parecer.em
+                ),
+                None,
+            )
+        return ConferenciaDaEntrada(
+            veredito=parecer.veredito,
+            motivo=parecer.motivo,
+            modelo=parecer.modelo,
+            antes_frente=None if antes is None else antes.frente,
+            antes_verso=None if antes is None else antes.verso,
         )
 
 

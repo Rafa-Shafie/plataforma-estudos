@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 
 from sqlalchemy import select
@@ -63,6 +63,18 @@ class RepositorioDeDespejosPostgres:
         registros = self._sessao.scalars(
             select(DespejoRegistro)
             .where(DespejoRegistro.dia_de_estudo.between(de, ate))
+            .order_by(DespejoRegistro.registrado_em, DespejoRegistro.id)
+        ).all()
+        return [self._montar(registro) for registro in registros]
+
+    def listar_dos_cards(self, card_ids: Collection[CardId]) -> Sequence[Despejo]:
+        com_algum = select(PropostaDoDespejoRegistro.despejo_id).where(
+            PropostaDoDespejoRegistro.tipo == _CARD,
+            PropostaDoDespejoRegistro.proposta_id.in_(list(card_ids)),
+        )
+        registros = self._sessao.scalars(
+            select(DespejoRegistro)
+            .where(DespejoRegistro.id.in_(com_algum))
             .order_by(DespejoRegistro.registrado_em, DespejoRegistro.id)
         ).all()
         return [self._montar(registro) for registro in registros]

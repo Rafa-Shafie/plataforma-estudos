@@ -21,6 +21,7 @@ from estudos.pratica.dominio.card import (
     SituacaoDoCard,
     VersaoAnterior,
 )
+from estudos.pratica.dominio.conferencia import Parecer, Veredito
 from estudos.pratica.dominio.conteudo import ConteudoDoCard, PerguntaResposta, TipoDeCard
 
 
@@ -172,6 +173,7 @@ def _versao_do_registro(registro: CardVersaoRegistro) -> VersaoAnterior:
 def _para_registro(card: Card) -> CardRegistro:
     agenda = card.agenda
     aprovacao = card.aprovacao
+    parecer = card.parecer
     return CardRegistro(
         id=card.id,
         conceito_id=card.conceito_id,
@@ -188,6 +190,12 @@ def _para_registro(card: Card) -> CardRegistro:
         versao_da_politica=None if aprovacao is None else aprovacao.versao_da_politica,
         retido_por=card.retido_por,
         arquivado_em=card.arquivado_em,
+        aguarda_conferencia=card.aguarda_conferencia,
+        parecer_veredito=None if parecer is None else parecer.veredito.value,
+        parecer_motivo=None if parecer is None else parecer.motivo,
+        parecer_modelo=None if parecer is None else parecer.modelo,
+        parecer_em=None if parecer is None else parecer.em,
+        modelo_declarado=card.modelo_declarado,
     )
 
 
@@ -203,6 +211,25 @@ def _para_dominio(registro: CardRegistro) -> Card:
         aprovacao=_aprovacao_do_registro(registro),
         retido_por=registro.retido_por,
         arquivado_em=registro.arquivado_em,
+        aguarda_conferencia=registro.aguarda_conferencia,
+        parecer=_parecer_do_registro(registro),
+        modelo_declarado=registro.modelo_declarado,
+    )
+
+
+def _parecer_do_registro(registro: CardRegistro) -> Parecer | None:
+    if (
+        registro.parecer_em is None
+        or registro.parecer_veredito is None
+        or registro.parecer_motivo is None
+        or registro.parecer_modelo is None
+    ):
+        return None
+    return Parecer(
+        veredito=Veredito(registro.parecer_veredito),
+        motivo=registro.parecer_motivo,
+        modelo=registro.parecer_modelo,
+        em=registro.parecer_em,
     )
 
 

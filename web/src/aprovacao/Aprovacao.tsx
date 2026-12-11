@@ -143,6 +143,8 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
         <>
           <Interruptor
             ligada={carga.automacao.ligada}
+            conferencia={carga.automacao.conferencia}
+            esperando={carga.automacao.esperando_conferencia}
             api={api}
             ocupado={ocupado}
             executar={executar}
@@ -389,6 +391,9 @@ function CardProposto({ card, conceitoAprovado, api, ocupado, executar }: PropsD
       <p className="frente">{card.frente}</p>
       <p className="verso">{card.verso}</p>
       {card.retido_por != null && <p className="retido">Ficou aqui: {card.retido_por}</p>}
+      {card.aguarda_conferencia && (
+        <p className="dica">Esperando a conferência do Claude. Se quiser, decida você.</p>
+      )}
       <div className="acoes">
         {conceitoAprovado && (
           <button

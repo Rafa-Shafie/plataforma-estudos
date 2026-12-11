@@ -53,3 +53,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0043](0043-leitura-da-atividade-no-mcp.md) | O MCP também lê o que foi estudado | Aceita |
 | [0044](0044-o-sabia-no-ecossistema.md) | O Sabiá no ecossistema: fornece evidência; rotina e saúde ficam fora | Proposta |
 | [0045](0045-arquivo.md) | Arquivo: guardar o que não está sendo estudado | Aceita |
+| [0046](0046-conferencia-por-um-segundo-modelo.md) | Conferência: um segundo modelo olha o card antes de ele entrar | Aceita |

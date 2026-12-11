@@ -14,8 +14,13 @@ from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId, Vers
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
+from estudos.pratica.dominio.conferencia import Parecer, Veredito
 from estudos.pratica.dominio.conteudo import ConteudoDoCard, TipoDeCard
-from estudos.pratica.dominio.erros import CardNaoEstaAtivo, TransicaoDeCardInvalida
+from estudos.pratica.dominio.erros import (
+    CardNaoEstaAtivo,
+    ParecerInvalido,
+    TransicaoDeCardInvalida,
+)
 from estudos.pratica.dominio.revisao import Revisao
 
 
@@ -34,6 +39,8 @@ class Aprovador(StrEnum):
     LOTE = "lote"
     """O Rafael, aprovando de uma vez tudo o que esperava."""
     POLITICA = "politica"
+    CONFERENCIA = "conferencia"
+    """A política, depois do parecer de um segundo modelo (ADR 0046)."""
 
 
 @dataclass(frozen=True)
@@ -74,6 +81,9 @@ class Card(RaizDeAgregado):
         aprovacao: Aprovacao | None = None,
         retido_por: str | None = None,
         arquivado_em: datetime | None = None,
+        aguarda_conferencia: bool = False,
+        parecer: Parecer | None = None,
+        modelo_declarado: str | None = None,
     ) -> None:
         super().__init__()
         self._id = id
@@ -86,6 +96,9 @@ class Card(RaizDeAgregado):
         self._aprovacao = aprovacao
         self._retido_por = retido_por
         self._arquivado_em = arquivado_em
+        self._aguarda_conferencia = aguarda_conferencia
+        self._parecer = parecer
+        self._modelo_declarado = modelo_declarado
 
     @classmethod
     def propor(
@@ -96,6 +109,7 @@ class Card(RaizDeAgregado):
         conteudo: ConteudoDoCard,
         origem: OrigemDoCard,
         criado_em: datetime,
+        modelo_declarado: str | None = None,
     ) -> Self:
         return cls(
             id=id,
@@ -105,6 +119,7 @@ class Card(RaizDeAgregado):
             situacao=SituacaoDoCard.PROPOSTO,
             agenda=None,
             criado_em=criado_em,
+            modelo_declarado=modelo_declarado,
         )
 
     @property
@@ -147,6 +162,20 @@ class Card(RaizDeAgregado):
     @property
     def retido_por(self) -> str | None:
         return self._retido_por
+
+    @property
+    def aguarda_conferencia(self) -> bool:
+        """Proposto que ia entrar sozinho e espera o segundo modelo (ADR 0046)."""
+        return self._aguarda_conferencia
+
+    @property
+    def parecer(self) -> Parecer | None:
+        return self._parecer
+
+    @property
+    def modelo_declarado(self) -> str | None:
+        """Quem escreveu o card, como o assistente se apresentou. Não há como comprovar."""
+        return self._modelo_declarado
 
     @property
     def arquivado_em(self) -> datetime | None:
@@ -210,11 +239,55 @@ class Card(RaizDeAgregado):
         self._exigir_proposto("aprovado")
         self._situacao = SituacaoDoCard.ATIVO
         self._aprovacao = aprovacao
+        self._aguarda_conferencia = False
 
     def segurar(self, motivo: str) -> None:
         """A política deixa o card na fila e diz por quê."""
         self._exigir_proposto("segurado")
         self._retido_por = motivo
+        self._aguarda_conferencia = False
+
+    def aguardar_conferencia(self) -> None:
+        """O card ia entrar sozinho: antes, um segundo modelo olha (ADR 0046)."""
+        self._exigir_proposto("conferido")
+        self._aguarda_conferencia = True
+
+    def conferir(
+        self,
+        parecer: Parecer,
+        *,
+        conteudo: ConteudoDoCard | None,
+        versao_id: VersaoId,
+        versao_da_politica: int,
+    ) -> VersaoAnterior | None:
+        """Aplica o parecer. Se corrigiu, devolve o que o card dizia, para ser guardado."""
+        self._exigir_proposto("conferido")
+        if not self._aguarda_conferencia:
+            raise TransicaoDeCardInvalida("O card não está esperando a conferência.")
+        if parecer.veredito is Veredito.RETER:
+            self._parecer = parecer
+            self.segurar(f"Na conferência: {parecer.motivo}")
+            return None
+        anterior = None
+        if parecer.veredito is Veredito.CORRIGIR:
+            if conteudo is None:
+                raise ParecerInvalido("Corrigir pede o texto corrigido.")
+            anterior = VersaoAnterior(
+                id=versao_id,
+                card_id=self._id,
+                conteudo=self._conteudo,
+                substituida_em=parecer.em,
+            )
+            self._conteudo = conteudo
+        self._parecer = parecer
+        self.aprovar(
+            Aprovacao(
+                em=parecer.em,
+                por=Aprovador.CONFERENCIA,
+                versao_da_politica=versao_da_politica,
+            )
+        )
+        return anterior
 
     def devolver_a_fila(self) -> None:
         """Desfaz a aprovação de um card que o Rafael ainda não respondeu."""
@@ -227,11 +300,14 @@ class Card(RaizDeAgregado):
     def descartar(self) -> None:
         self._exigir_proposto("descartado")
         self._situacao = SituacaoDoCard.DESCARTADO
+        self._aguarda_conferencia = False
 
     def editar(self, *, conteudo: ConteudoDoCard) -> None:
         """O Rafael corrige a proposta antes de aprovar. Depois de aprovado, é `corrigir`."""
         self._exigir_proposto("editado")
         self._conteudo = conteudo
+        # Ele assumiu o card: o segundo modelo não corrige o que o Rafael escreveu.
+        self._aguarda_conferencia = False
 
     def suspender(self) -> None:
         """Tira da revisão. A agenda e o histórico ficam."""

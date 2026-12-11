@@ -72,6 +72,8 @@ class Entradas:
     pela_politica: int
     pelo_rafael: int
     """Um a um ou aprovando a fila de uma vez."""
+    pela_conferencia: int = 0
+    """Entraram depois do parecer de um segundo modelo (ADR 0046)."""
 
 
 @dataclass(frozen=True)
@@ -167,6 +169,7 @@ class ResumirEstudo:
         return Entradas(
             pela_politica=quem[Aprovador.POLITICA],
             pelo_rafael=quem[Aprovador.RAFAEL] + quem[Aprovador.LOTE],
+            pela_conferencia=quem[Aprovador.CONFERENCIA],
         )
 
     def _quantos(self, situacao: SituacaoDoCard) -> int:

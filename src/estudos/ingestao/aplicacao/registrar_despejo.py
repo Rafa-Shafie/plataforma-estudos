@@ -62,6 +62,8 @@ class DespejoRegistrado:
     aprovados: tuple[CardId, ...] = ()
     """Entraram direto na revisão (ADR 0042)."""
     retidos: tuple[CardRetido, ...] = ()
+    aguardando: tuple[CardId, ...] = ()
+    """Esperam um segundo modelo conferir antes de entrar (ADR 0046)."""
 
 
 class RegistrarDespejo:
@@ -124,6 +126,7 @@ class RegistrarDespejo:
         repetidas: list[str] = []
         aprovados: list[CardId] = []
         retidos: list[CardRetido] = []
+        aguardando: list[CardId] = []
         for lote in lotes:
             propostos = self._cards.propor_sem_repetir(
                 conceito_id=lote.conceito_id, cards=lote.cards, origem=OrigemDoCard.DESPEJO
@@ -132,6 +135,7 @@ class RegistrarDespejo:
             repetidas.extend(propostos.frentes_repetidas)
             aprovados.extend(propostos.aprovados)
             retidos.extend(propostos.retidos)
+            aguardando.extend(propostos.aguardando)
 
         despejo = Despejo(
             id=DespejoId(self._ids.novo()),
@@ -151,6 +155,7 @@ class RegistrarDespejo:
             conceitos_reaproveitados=tuple(reaproveitados.values()),
             aprovados=tuple(aprovados),
             retidos=tuple(retidos),
+            aguardando=tuple(aguardando),
         )
 
 

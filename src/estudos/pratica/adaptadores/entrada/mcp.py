@@ -43,8 +43,13 @@ DESCRICAO_DE_PROPOR = (
     "Propõe cards para um conceito que já existe, fora de um despejo. "
     "Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na "
     "revisão (entraram_na_revisao); o resto espera por ele na aba Aprovar (retidos, com o "
-    "motivo). Desligada, tudo espera. Diga a ele quantos entraram e quantos ficaram. "
+    "motivo). Desligada, tudo espera. Com a conferência ligada, o que passaria direto espera um "
+    "segundo modelo (aguardando_conferencia). Diga a ele quantos entraram, quantos esperam a "
+    "conferência e quantos ficaram. "
     "Para um conceito que ainda não existe, use registrar_despejo."
+)
+DESCRICAO_DE_MODELO = (
+    "O nome do modelo que escreveu os cards, como você se identifica. Fica registrado."
 )
 DESCRICAO_DE_DUVIDOSO = (
     "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. "
@@ -91,6 +96,9 @@ class CardPendenteOut(BaseModel):
     retido_por: str | None = Field(
         default=None, description="Por que a aprovação automática o deixou na fila."
     )
+    aguarda_conferencia: bool = Field(
+        default=False, description="Espera um segundo modelo conferir antes de entrar."
+    )
 
 
 class ConceitoPendenteOut(BaseModel):
@@ -123,6 +131,9 @@ class CardsPropostosOut(BaseModel):
     )
     retidos: list[CardRetidoOut] = Field(
         description="Seguraram na fila por uma conferência. Os demais criados também esperam."
+    )
+    aguardando_conferencia: list[UUID] = Field(
+        description="Ainda não entraram: esperam um segundo modelo conferir."
     )
 
 
@@ -169,6 +180,7 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
                             verso=card.verso,
                             origem=card.origem,
                             retido_por=card.retido_por,
+                            aguarda_conferencia=card.aguarda_conferencia,
                         )
                         for card in item.cards
                     ],
@@ -181,12 +193,14 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
     def propor_cards(
         conceito_id: Annotated[UUID, Field(description="Obtido em consultar_conceitos.")],
         cards: Annotated[list[CardIn], Field(min_length=1)],
+        modelo: Annotated[str | None, Field(description=DESCRICAO_DE_MODELO)] = None,
     ) -> CardsPropostosOut:
         with transacao() as casos:
             propostos = casos.propor_cards_sem_repetir().executar(
                 conceito_id=ConceitoId(conceito_id),
                 cards=[
-                    CardProposto(frente=c.frente, verso=c.verso, duvidoso=c.duvidoso) for c in cards
+                    CardProposto(frente=c.frente, verso=c.verso, duvidoso=c.duvidoso, modelo=modelo)
+                    for c in cards
                 ],
                 origem=OrigemDoCard.ASSISTENTE,
             )
@@ -195,4 +209,5 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
             frentes_repetidas=list(propostos.frentes_repetidas),
             entraram_na_revisao=list(propostos.aprovados),
             retidos=[CardRetidoOut(card_id=r.card_id, motivo=r.motivo) for r in propostos.retidos],
+            aguardando_conferencia=list(propostos.aguardando),
         )

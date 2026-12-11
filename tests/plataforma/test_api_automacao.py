@@ -39,7 +39,14 @@ def test_nasce_desligada_e_liga_pela_pwa(aplicacao: AplicacaoEmMemoria) -> None:
 
     resposta = cliente.put("/api/automacao", json={"ligada": True})
 
-    assert antes == {"ligada": False, "mudada_em": None, "entraram": [], "lote": None}
+    assert antes == {
+        "ligada": False,
+        "mudada_em": None,
+        "entraram": [],
+        "lote": None,
+        "conferencia": False,
+        "esperando_conferencia": 0,
+    }
     assert resposta.status_code == 204, resposta.text
     assert cliente.get("/api/automacao").json()["ligada"] is True
 

@@ -354,6 +354,7 @@ describe("Aprovação automática", () => {
           frente: "Entrou?",
           verso: "Sim, sozinho.",
           entrou_em: "2026-12-02T12:00:00-03:00",
+          conferencia: null,
         },
       ],
     });
@@ -381,6 +382,71 @@ describe("Aprovação automática", () => {
     await usuario.click(screen.getByRole("button", { name: "Sim, aprovar" }));
 
     expect(api.acoes).toEqual(["aprovarTudo:c1:k1,k2"]);
+  });
+
+  it("a conferência só aparece com a aprovação automática ligada, e liga com um toque", async () => {
+    const api = new ApiFalsa([]);
+    api.automacao = umaAutomacao({ ligada: true });
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(await screen.findByRole("switch", { name: /Conferir com o Claude/ }));
+
+    expect(api.acoes).toEqual(["mudarAutomacao:true:conferencia:true"]);
+  });
+
+  it("sem a aprovação automática não há o que conferir", async () => {
+    render(<Aprovacao api={new ApiFalsa([])} />);
+
+    await interruptor();
+
+    expect(screen.queryByRole("switch", { name: /Conferir com o Claude/ })).not.toBeInTheDocument();
+  });
+
+  it("diz quantos cards esperam a conferência e qual é cada um", async () => {
+    const esperando = { ...umCardProposto("k1"), aguarda_conferencia: true };
+    const api = new ApiFalsa([umaProposta("c1", { cards: [esperando] })]);
+    api.automacao = umaAutomacao({ ligada: true, conferencia: true, esperando_conferencia: 1 });
+    render(<Aprovacao api={api} />);
+
+    expect(await screen.findByText(/1 card esperando a conferência/)).toBeInTheDocument();
+    expect(screen.getByText(/Esperando a conferência do Claude/)).toBeInTheDocument();
+  });
+
+  it("o que foi corrigido mostra o motivo, e o texto antigo só junto com a resposta", async () => {
+    const api = new ApiFalsa([]);
+    api.automacao = umaAutomacao({
+      ligada: true,
+      conferencia: true,
+      entraram: [
+        {
+          card_id: "k7",
+          conceito_id: "c1",
+          conceito: "Status HTTP",
+          area: null,
+          frente: "Não encontrado?",
+          verso: "404",
+          entrou_em: "2026-12-02T12:00:00-03:00",
+          conferencia: {
+            veredito: "corrigir",
+            motivo: "A resposta estava errada.",
+            modelo: "claude-opus-5-5",
+            antes_frente: "Não encontrado?",
+            antes_verso: "200",
+          },
+        },
+      ],
+    });
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const lista = await screen.findByRole("region", { name: "Entrou sozinho" });
+
+    expect(within(lista).getByText(/Corrigido pelo Claude/)).toBeInTheDocument();
+    expect(within(lista).queryByText(/200/)).not.toBeInTheDocument();
+    await usuario.click(within(lista).getByRole("button", { name: "Conferir resposta" }));
+
+    expect(within(lista).getByText("A resposta estava errada.")).toBeInTheDocument();
+    expect(within(lista).getByText(/Antes: Não encontrado\? → 200/)).toBeInTheDocument();
   });
 
   it("o lote aprovado de uma vez pode voltar para a fila", async () => {

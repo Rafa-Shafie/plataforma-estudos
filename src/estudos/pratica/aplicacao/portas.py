@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime
 from typing import Protocol
 
@@ -90,6 +90,12 @@ class RepositorioDaPolitica(Protocol):
         ...
 
     def salvar(self, politica: PoliticaDeAprovacao) -> None: ...
+
+
+class FontesDosCards(Protocol):
+    def textos(self, card_ids: Collection[CardId]) -> Mapping[CardId, str]:
+        """O texto de onde cada card saiu (o despejo). Quem não tem fonte fica de fora."""
+        ...
 
 
 class RepositorioDeRevisoes(Protocol):

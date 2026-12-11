@@ -77,6 +77,17 @@
       },
       "AutomacaoIn": {
         "properties": {
+          "conferencia": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conferencia"
+          },
           "ligada": {
             "title": "Ligada",
             "type": "boolean"
@@ -90,12 +101,20 @@
       },
       "AutomacaoOut": {
         "properties": {
+          "conferencia": {
+            "title": "Conferencia",
+            "type": "boolean"
+          },
           "entraram": {
             "items": {
               "$ref": "#/components/schemas/EntradaAutomaticaOut"
             },
             "title": "Entraram",
             "type": "array"
+          },
+          "esperando_conferencia": {
+            "title": "Esperando Conferencia",
+            "type": "integer"
           },
           "ligada": {
             "title": "Ligada",
@@ -128,13 +147,20 @@
           "ligada",
           "mudada_em",
           "entraram",
-          "lote"
+          "lote",
+          "conferencia",
+          "esperando_conferencia"
         ],
         "title": "AutomacaoOut",
         "type": "object"
       },
       "CardDaPropostaOut": {
         "properties": {
+          "aguarda_conferencia": {
+            "default": false,
+            "title": "Aguarda Conferencia",
+            "type": "boolean"
+          },
           "criado_em": {
             "format": "date-time",
             "title": "Criado Em",
@@ -256,6 +282,100 @@
           "criado_em"
         ],
         "title": "CardOut",
+        "type": "object"
+      },
+      "CardParaConferirOut": {
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "conceito": {
+            "title": "Conceito",
+            "type": "string"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "modelo_declarado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Declarado"
+          },
+          "nivel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoCard"
+          },
+          "outras_frentes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outras Frentes",
+            "type": "array"
+          },
+          "texto_de_origem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto De Origem"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "conceito_id",
+          "conceito",
+          "area",
+          "nivel",
+          "frente",
+          "verso",
+          "origem",
+          "modelo_declarado",
+          "outras_frentes",
+          "texto_de_origem"
+        ],
+        "title": "CardParaConferirOut",
         "type": "object"
       },
       "CardParaRevisarOut": {
@@ -578,6 +698,52 @@
         "title": "ConceitoOut",
         "type": "object"
       },
+      "ConferenciaDaEntradaOut": {
+        "properties": {
+          "antes_frente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Antes Frente"
+          },
+          "antes_verso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Antes Verso"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "motivo": {
+            "title": "Motivo",
+            "type": "string"
+          },
+          "veredito": {
+            "$ref": "#/components/schemas/Veredito"
+          }
+        },
+        "required": [
+          "veredito",
+          "motivo",
+          "modelo",
+          "antes_frente",
+          "antes_verso"
+        ],
+        "title": "ConferenciaDaEntradaOut",
+        "type": "object"
+      },
       "CorrecaoIn": {
         "properties": {
           "frente": {
@@ -628,6 +794,16 @@
             "title": "Conceito Id",
             "type": "string"
           },
+          "conferencia": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConferenciaDaEntradaOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "entrou_em": {
             "format": "date-time",
             "title": "Entrou Em",
@@ -649,7 +825,8 @@
           "area",
           "frente",
           "verso",
-          "entrou_em"
+          "entrou_em",
+          "conferencia"
         ],
         "title": "EntradaAutomaticaOut",
         "type": "object"
@@ -722,6 +899,68 @@
         ],
         "title": "OrigemDoCard",
         "type": "string"
+      },
+      "ParecerIn": {
+        "properties": {
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "frente": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frente"
+          },
+          "modelo": {
+            "title": "Modelo",
+            "type": "string"
+          },
+          "motivo": {
+            "default": "",
+            "title": "Motivo",
+            "type": "string"
+          },
+          "veredito": {
+            "$ref": "#/components/schemas/Veredito"
+          },
+          "verso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verso"
+          }
+        },
+        "required": [
+          "card_id",
+          "veredito",
+          "modelo"
+        ],
+        "title": "ParecerIn",
+        "type": "object"
+      },
+      "ParecerOut": {
+        "properties": {
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDoParecer"
+          }
+        },
+        "required": [
+          "resultado"
+        ],
+        "title": "ParecerOut",
+        "type": "object"
       },
       "PropostaCriadaOut": {
         "properties": {
@@ -869,6 +1108,16 @@
         "title": "RespostaOut",
         "type": "object"
       },
+      "ResultadoDoParecer": {
+        "enum": [
+          "aprovado",
+          "corrigido",
+          "retido",
+          "ignorado"
+        ],
+        "title": "ResultadoDoParecer",
+        "type": "string"
+      },
       "SaudeOut": {
         "properties": {
           "status": {
@@ -950,6 +1199,15 @@
           "suspenso"
         ],
         "title": "SituacaoDoCard",
+        "type": "string"
+      },
+      "Veredito": {
+        "enum": [
+          "aprovar",
+          "corrigir",
+          "reter"
+        ],
+        "title": "Veredito",
         "type": "string"
       }
     }
@@ -1186,7 +1444,7 @@
         ]
       },
       "put": {
-        "description": "Liga ou desliga a aprovação automática. Só a PWA chega aqui.",
+        "description": "Liga ou desliga a aprovação automática e a conferência. O MCP não chega aqui.",
         "operationId": "mudar_automacao",
         "requestBody": {
           "content": {
@@ -2181,6 +2439,122 @@
           }
         },
         "summary": "Descartar Conceito",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/conferencia": {
+      "get": {
+        "description": "O que espera o parecer, com o contexto que o conferente precisa.",
+        "operationId": "listar_para_conferir",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CardParaConferirOut"
+                  },
+                  "title": "Response Listar Para Conferir",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Para Conferir",
+        "tags": [
+          "Prática"
+        ]
+      },
+      "post": {
+        "description": "Aplica o parecer de um card. Quem já não espera é ignorado.",
+        "operationId": "dar_parecer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParecerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParecerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Dar Parecer",
         "tags": [
           "Prática"
         ]
