@@ -14,7 +14,7 @@ from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
 from estudos.pratica.aplicacao.resumir_estudo import ResumirEstudo
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
-from estudos.pratica.dominio.card import SituacaoDoCard
+from estudos.pratica.dominio.card import Aprovacao, Aprovador, SituacaoDoCard
 from estudos.pratica.dominio.revisao import Revisao
 from tests.pratica.aplicacao.cenario import MEIO_DIA, Cenario
 from tests.pratica.contrato_repositorios import um_card, uma_agenda
@@ -188,3 +188,26 @@ def test_ler_nao_muda_nada() -> None:
     assert [(c.id, c.situacao, c.agenda) for c in cenario.cards.todos()] == antes
     assert len(cenario.revisoes.revisoes) == 1
     assert cenario.publicador.eventos == []
+
+
+def test_o_resumo_conta_quem_passou_a_valer_no_periodo_e_por_quem() -> None:
+    cenario = _cenario()
+    ha_um_mes = MEIO_DIA - timedelta(days=30)
+    entradas = (
+        (6, MEIO_DIA, Aprovador.POLITICA),
+        (7, MEIO_DIA, Aprovador.RAFAEL),
+        (8, MEIO_DIA, Aprovador.LOTE),
+        (9, MEIO_DIA, Aprovador.POLITICA),
+        (10, ha_um_mes, Aprovador.POLITICA),
+    )
+    for numero, quando, quem in entradas:
+        card = um_card(numero, conceito_id=HEAP, situacao=SituacaoDoCard.PROPOSTO)
+        card.aprovar(Aprovacao(quando, quem))
+        if numero == 9:
+            card.suspender()
+        cenario.cards.salvar(card)
+
+    resumo = _resumo(cenario).executar()
+
+    # O 9 entrou sozinho e depois saiu da revisão: continua contando como entrada.
+    assert (resumo.entraram.pela_politica, resumo.entraram.pelo_rafael) == (2, 2)

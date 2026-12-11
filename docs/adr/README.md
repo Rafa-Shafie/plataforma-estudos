@@ -51,3 +51,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0041](0041-pondo-no-ar-no-notebook.md) | Pôr no ar no notebook (fatia 7) | Aceita |
 | [0042](0042-aprovacao-automatica-por-politica.md) | Aprovação automática de cards, por política que o Rafael liga | Aceita |
 | [0043](0043-leitura-da-atividade-no-mcp.md) | O MCP também lê o que foi estudado | Aceita |
+| [0044](0044-o-sabia-no-ecossistema.md) | O Sabiá no ecossistema: fornece evidência; rotina e saúde ficam fora | Proposta |

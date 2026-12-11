@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "saude.v1",
+  "description": "Uma exportação do Apple Saúde para uma data local.",
+  "type": "object",
+  "required": ["formato", "data", "fuso", "exportado_em", "dispositivo", "medidas"],
+  "additionalProperties": false,
+  "properties": {
+    "formato": { "const": "saude.v1" },
+    "data": { "type": "string", "format": "date" },
+    "fuso": { "const": "America/Sao_Paulo" },
+    "exportado_em": { "type": "string", "format": "date-time" },
+    "dispositivo": { "type": "string", "minLength": 1 },
+    "medidas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tipo", "estado", "unidade"],
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "enum": [
+              "passos",
+              "sono",
+              "cardio_duracao",
+              "cardio_distancia",
+              "energia_ativa",
+              "fc_repouso",
+              "treino_forca",
+              "energia_ingerida",
+              "proteina",
+              "carboidrato",
+              "gordura",
+              "fibra",
+              "peso",
+              "gordura_corporal",
+              "agua"
+            ]
+          },
+          "estado": { "enum": ["ok", "sem_registro", "erro"] },
+          "unidade": { "enum": ["contagem", "min", "km", "kcal", "bpm", "g", "kg", "%", "ml"] },
+          "valor": { "type": "number", "minimum": 0 },
+          "origem": { "type": "string", "minLength": 1 },
+          "inicio": { "type": "string", "format": "date-time" },
+          "fim": { "type": "string", "format": "date-time" }
+        },
+        "if": { "properties": { "estado": { "const": "ok" } } },
+        "then": { "required": ["valor", "origem"] },
+        "else": { "not": { "required": ["valor"] } }
+      }
+    },
+    "micronutrientes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["nome", "valor", "unidade"],
+        "additionalProperties": false,
+        "properties": {
+          "nome": { "type": "string", "minLength": 1 },
+          "valor": { "type": "number", "minimum": 0 },
+          "unidade": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

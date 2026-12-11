@@ -88,12 +88,12 @@ O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta ap
 | `propor_cards` | propõe cards para um conceito que já existe |
 | `consultar_revisoes` | só leitura: vencidos, novos de hoje e o que está agendado, por conceito |
 | `consultar_historico` | só leitura: as revisões feitas num período, com id e instante |
-| `resumo_de_estudo` | só leitura: contagens por dia, nota e área, e onde houve mais erro |
+| `resumo_de_estudo` | só leitura: contagens por dia, nota e área, onde houve mais erro e quantos cards entraram na revisão |
 | `consultar_despejos` | só leitura: os despejos de um período, sem o texto |
 
 Com a **aprovação automática** ligada na PWA, o que `registrar_despejo` e `propor_cards` criam entra direto na revisão, salvo o que as conferências seguram; a resposta diz quantos entraram e por que os outros ficaram (ADR 0042).
 
-As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num despejo, conceito de mesmo nome e área de um existente é reaproveitado, e a resposta avisa (ADR 0040). De fora, o conector só entra com o login do MCP (abaixo).
+As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num despejo, conceito de mesmo nome e área de um existente é reaproveitado, e a resposta avisa (ADR 0040). De fora, o conector só entra com o login do MCP (abaixo). O guia para entregar a um assistente e o plano das integrações estão em [`docs/integracoes/`](docs/integracoes/README.md).
 
 ### PWA (revisão e aprovação)
 

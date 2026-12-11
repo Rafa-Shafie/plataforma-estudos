@@ -1,0 +1,12 @@
+{
+  "formato": "saude.v1",
+  "data": "2026-01-06",
+  "fuso": "America/Sao_Paulo",
+  "exportado_em": "2026-01-07T07:45:00-03:00",
+  "dispositivo": "exemplo-inventado",
+  "medidas": [
+    { "tipo": "passos", "estado": "ok", "valor": 9120, "unidade": "contagem", "origem": "StepsApp" },
+    { "tipo": "peso", "estado": "sem_registro", "unidade": "kg" },
+    { "tipo": "energia_ingerida", "estado": "erro", "unidade": "kcal" }
+  ]
+}

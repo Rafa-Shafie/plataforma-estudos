@@ -1,0 +1,20 @@
+{
+  "formato": "saude.v1",
+  "data": "2026-01-05",
+  "fuso": "America/Sao_Paulo",
+  "exportado_em": "2026-01-06T07:45:00-03:00",
+  "dispositivo": "exemplo-inventado",
+  "medidas": [
+    { "tipo": "passos", "estado": "ok", "valor": 8000, "unidade": "contagem", "origem": "StepsApp" },
+    {
+      "tipo": "sono",
+      "estado": "ok",
+      "valor": 432,
+      "unidade": "min",
+      "origem": "Mi Fitness",
+      "inicio": "2026-01-04T23:38:00-03:00",
+      "fim": "2026-01-05T07:02:00-03:00"
+    },
+    { "tipo": "agua", "estado": "ok", "valor": 1800, "unidade": "ml", "origem": "Saúde" }
+  ]
+}

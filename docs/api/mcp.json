@@ -840,7 +840,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Contagens do que foi revisado num período: por dia, por nota e por área, onde houve mais \"errei\" e \"difícil\", e a situação dos cards. São contagens da plataforma, não domínio nem retenção: não estime nenhum dos dois a partir delas.",
+      "description": "Contagens do que foi revisado num período: por dia, por nota e por área, onde houve mais \"errei\" e \"difícil\", quantos cards entraram na revisão (sozinhos ou pelo Rafael) e a situação dos cards. São contagens da plataforma, não domínio nem retenção: não estime nenhum dos dois a partir delas.",
       "inputSchema": {
         "properties": {
           "area": {
@@ -1029,6 +1029,26 @@
             "title": "DiaDeRevisoesOut",
             "type": "object"
           },
+          "EntradasOut": {
+            "properties": {
+              "pela_politica": {
+                "description": "Entraram sozinhos, pela aprovação automática.",
+                "title": "Pela Politica",
+                "type": "integer"
+              },
+              "pelo_rafael": {
+                "description": "O Rafael aprovou, um a um ou a fila inteira.",
+                "title": "Pelo Rafael",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "pela_politica",
+              "pelo_rafael"
+            ],
+            "title": "EntradasOut",
+            "type": "object"
+          },
           "NotasOut": {
             "properties": {
               "bom": {
@@ -1120,6 +1140,10 @@
             "title": "De",
             "type": "string"
           },
+          "entraram_no_periodo": {
+            "$ref": "#/$defs/EntradasOut",
+            "description": "Cards que passaram a valer no período, no app inteiro, mesmo com filtro."
+          },
           "fuso": {
             "default": "America/Sao_Paulo",
             "title": "Fuso",
@@ -1177,6 +1201,7 @@
           "por_area",
           "conceitos_com_mais_dificuldade",
           "cards_com_mais_dificuldade",
+          "entraram_no_periodo",
           "cards_agora"
         ],
         "title": "ResumoOut",

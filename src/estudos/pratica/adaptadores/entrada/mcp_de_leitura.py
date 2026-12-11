@@ -38,8 +38,9 @@ DESCRICAO_DE_HISTORICO = (
 )
 DESCRICAO_DE_RESUMO = (
     "Contagens do que foi revisado num período: por dia, por nota e por área, onde houve mais "
-    '"errei" e "difícil", e a situação dos cards. São contagens da plataforma, não domínio nem '
-    "retenção: não estime nenhum dos dois a partir delas."
+    '"errei" e "difícil", quantos cards entraram na revisão (sozinhos ou pelo Rafael) e a '
+    "situação dos cards. São contagens da plataforma, não domínio nem retenção: não estime "
+    "nenhum dos dois a partir delas."
 )
 
 Area = Annotated[str, Field(description="Parte do nome da área. Vazio: todas.")]
@@ -147,6 +148,11 @@ class CardDificilOut(BaseModel):
     dificil: int
 
 
+class EntradasOut(BaseModel):
+    pela_politica: int = Field(description="Entraram sozinhos, pela aprovação automática.")
+    pelo_rafael: int = Field(description="O Rafael aprovou, um a um ou a fila inteira.")
+
+
 class SituacaoDosCardsOut(BaseModel):
     ativos: int
     esperando_aprovacao: int
@@ -176,6 +182,9 @@ class ResumoOut(BaseModel):
     por_area: list[AreaRevisadaOut]
     conceitos_com_mais_dificuldade: list[ConceitoDificilOut]
     cards_com_mais_dificuldade: list[CardDificilOut]
+    entraram_no_periodo: EntradasOut = Field(
+        description="Cards que passaram a valer no período, no app inteiro, mesmo com filtro."
+    )
     cards_agora: SituacaoDosCardsOut = Field(description="Como estão agora, não no período.")
 
 
@@ -285,5 +294,6 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
                 CardDificilOut.model_validate(c, from_attributes=True)
                 for c in resumo.cards_com_mais_dificuldade
             ],
+            entraram_no_periodo=EntradasOut.model_validate(resumo.entraram, from_attributes=True),
             cards_agora=SituacaoDosCardsOut.model_validate(resumo.cards, from_attributes=True),
         )
