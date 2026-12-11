@@ -21,7 +21,7 @@ from estudos.pratica.aplicacao.filtro_de_conceito import FiltroDeConceito, norma
 from estudos.pratica.aplicacao.portas import RepositorioDeCards, RepositorioDeRevisoes
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
-from estudos.pratica.dominio.card import SituacaoDoCard
+from estudos.pratica.dominio.card import Aprovador, Card, SituacaoDoCard
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 from estudos.pratica.dominio.revisao import Revisao
 
@@ -66,6 +66,15 @@ class CardDificil:
 
 
 @dataclass(frozen=True)
+class Entradas:
+    """Quem passou a valer no período. Aprovações anteriores à ADR 0042 não têm registro."""
+
+    pela_politica: int
+    pelo_rafael: int
+    """Um a um ou aprovando a fila de uma vez."""
+
+
+@dataclass(frozen=True)
 class SituacaoDosCards:
     """Como os cards estão agora, e não no período."""
 
@@ -88,6 +97,8 @@ class ResumoDeEstudo:
     por_area: tuple[AreaRevisada, ...]
     conceitos_com_mais_dificuldade: tuple[ConceitoDificil, ...]
     cards_com_mais_dificuldade: tuple[CardDificil, ...]
+    entraram: Entradas
+    """No app inteiro: o filtro de área não vale aqui, como em `cards`."""
     cards: SituacaoDosCards
 
 
@@ -120,6 +131,8 @@ class ResumirEstudo:
         filtro = FiltroDeConceito(area=area)
         revisoes = [r for r in todas if filtro.aceita(r.conceito_id, resumos.get(r.conceito_id))]
         notas = Counter(r.nota for r in revisoes)
+        ativos = self._cards.listar_por_situacao(situacao=SituacaoDoCard.ATIVO)
+        suspensos = self._cards.listar_por_situacao(situacao=SituacaoDoCard.SUSPENSO)
 
         return ResumoDeEstudo(
             gerado_em=agora.astimezone(self._parametros.fuso),
@@ -132,12 +145,25 @@ class ResumirEstudo:
             por_area=_por_area(revisoes, resumos),
             conceitos_com_mais_dificuldade=_conceitos_dificeis(revisoes, resumos),
             cards_com_mais_dificuldade=self._cards_dificeis(revisoes),
+            entraram=self._entradas((*ativos, *suspensos), periodo),
             cards=SituacaoDosCards(
-                ativos=self._quantos(SituacaoDoCard.ATIVO),
+                ativos=len(ativos),
                 esperando_aprovacao=self._quantos(SituacaoDoCard.PROPOSTO),
                 descartados=self._quantos(SituacaoDoCard.DESCARTADO),
-                suspensos=self._quantos(SituacaoDoCard.SUSPENSO),
+                suspensos=len(suspensos),
             ),
+        )
+
+    def _entradas(self, aprovados: Sequence[Card], periodo: Periodo) -> Entradas:
+        quem = Counter(
+            card.aprovacao.por
+            for card in aprovados
+            if card.aprovacao is not None
+            and periodo.de <= self._parametros.dia_de_estudo(card.aprovacao.em) <= periodo.ate
+        )
+        return Entradas(
+            pela_politica=quem[Aprovador.POLITICA],
+            pelo_rafael=quem[Aprovador.RAFAEL] + quem[Aprovador.LOTE],
         )
 
     def _quantos(self, situacao: SituacaoDoCard) -> int:

@@ -335,6 +335,8 @@ def test_ligada_o_despejo_entra_na_revisao_e_o_duvidoso_fica_com_o_motivo() -> N
     assert "duvidoso" in retido["motivo"]
     [proposta] = _chamar(aplicacao, "listar_propostas")["propostas"]
     assert [card["retido_por"] for card in proposta["cards"]] == [retido["motivo"]]
+    resumo = _chamar(aplicacao, "resumo_de_estudo")
+    assert resumo["entraram_no_periodo"] == {"pela_politica": 1, "pelo_rafael": 0}
 
 
 def test_desligada_nada_entra_pelo_assistente() -> None:
