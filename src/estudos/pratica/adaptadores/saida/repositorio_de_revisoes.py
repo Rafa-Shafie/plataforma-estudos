@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.adaptadores.saida.modelos import RevisaoRegistro
+from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.revisao import Revisao
 
 
@@ -41,3 +45,26 @@ class RepositorioDeRevisoesPostgres:
             )
         )
         return self._sessao.execute(consulta).scalar_one()
+
+    def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Revisao]:
+        consulta = (
+            select(RevisaoRegistro)
+            .where(RevisaoRegistro.dia_de_estudo.between(de, ate))
+            .order_by(RevisaoRegistro.revisada_em, RevisaoRegistro.id)
+        )
+        return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
+
+    def primeiro_dia_de_estudo(self) -> date | None:
+        return self._sessao.execute(select(func.min(RevisaoRegistro.dia_de_estudo))).scalar_one()
+
+
+def _para_dominio(registro: RevisaoRegistro) -> Revisao:
+    return Revisao(
+        id=RevisaoId(registro.id),
+        card_id=CardId(registro.card_id),
+        conceito_id=ConceitoId(registro.conceito_id),
+        nota=Nota(registro.nota),
+        revisada_em=registro.revisada_em,
+        dia_de_estudo=registro.dia_de_estudo,
+        era_nova=registro.era_nova,
+    )

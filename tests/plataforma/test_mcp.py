@@ -1,4 +1,4 @@
-"""O contrato das quatro ferramentas do MCP (ADR 0010 e ADR 0027), sem banco."""
+"""O contrato das ferramentas do MCP (ADR 0010, 0027 e 0043), sem banco."""
 
 from __future__ import annotations
 
@@ -24,7 +24,15 @@ from tests.plataforma.api_em_memoria import AplicacaoEmMemoria
 
 ESQUEMA = Path(__file__).resolve().parents[2] / "docs" / "api" / "mcp.json"
 CABECALHO = "Cf-Access-Jwt-Assertion"
-FERRAMENTAS = {"consultar_conceitos", "listar_propostas", "registrar_despejo", "propor_cards"}
+SO_LEEM = {
+    "consultar_conceitos",
+    "listar_propostas",
+    "consultar_revisoes",
+    "consultar_historico",
+    "resumo_de_estudo",
+    "consultar_despejos",
+}
+FERRAMENTAS = SO_LEEM | {"registrar_despejo", "propor_cards"}
 
 
 def _com_cliente[T](aplicacao: AplicacaoEmMemoria, usar: Callable[[Client], Awaitable[T]]) -> T:
@@ -68,12 +76,12 @@ def _despejar(aplicacao: AplicacaoEmMemoria, texto: str = "aula de heap") -> dic
 # ------------------------------------------------------------------ o que existe
 
 
-def test_sao_quatro_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
+def test_sao_oito_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
     ferramentas = _com_cliente(AplicacaoEmMemoria(), lambda c: c.list_tools()).tools
 
     assert {f.name for f in ferramentas} == FERRAMENTAS
     so_leitura = {f.name for f in ferramentas if f.annotations and f.annotations.read_only_hint}
-    assert so_leitura == {"consultar_conceitos", "listar_propostas"}
+    assert so_leitura == SO_LEEM
     for ferramenta in ferramentas:
         assert ferramenta.annotations is not None
         assert not ferramenta.annotations.destructive_hint, ferramenta.name
@@ -256,3 +264,34 @@ def test_de_fora_sem_o_login_do_mcp_nada_passa(aud: str | None) -> None:
     pedido = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
 
     assert cliente.post("/mcp", json=pedido, headers=cabecalhos).status_code == 403
+
+
+def test_as_leituras_do_estudo_contam_o_que_ha_sem_entregar_a_resposta() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    _despejar(aplicacao)
+    cliente = aplicacao.cliente()
+    [conceito] = cliente.get("/api/propostas").json()
+    cliente.post(f"/api/conceitos/{conceito['conceito_id']}/aprovar-com-cards")
+    [novo] = cliente.get("/api/sessao").json()["novos"]
+    cliente.post(f"/api/cards/{novo['card_id']}/resposta", json={"nota": "errei"})
+
+    revisoes = _chamar(aplicacao, "consultar_revisoes")
+    historico = _chamar(aplicacao, "consultar_historico")
+    resumo = _chamar(aplicacao, "resumo_de_estudo", area="arvores")
+    despejos = _chamar(aplicacao, "consultar_despejos")
+
+    assert (revisoes["feitas_hoje"], revisoes["aguardando"]) == (1, 1)
+    assert [r["nota"] for r in historico["revisoes"]] == ["errei"]
+    assert historico["revisoes"][0]["revisada_em"].endswith("-03:00")
+    assert resumo["por_nota"]["errei"] == 1
+    assert [c["frente"] for c in resumo["cards_com_mais_dificuldade"]] == ["O que é um heap?"]
+    assert [(d["conceitos"], d["cards"]) for d in despejos["despejos"]] == [(1, 1)]
+    respostas = json.dumps([revisoes, historico, resumo, despejos], ensure_ascii=False)
+    assert "Uma árvore." not in respostas  # o verso do card
+    assert "aula de heap" not in respostas  # o texto do despejo
+
+
+def test_periodo_invertido_vira_um_erro_que_o_assistente_le() -> None:
+    erro = _erro(AplicacaoEmMemoria(), "consultar_historico", de="2026-12-05", ate="2026-12-01")
+
+    assert "começa depois de terminar" in erro

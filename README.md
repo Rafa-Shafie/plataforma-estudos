@@ -78,7 +78,7 @@ Mudou uma rota, uma ferramenta do MCP ou um formato de resposta? Regere os esque
 
 ### MCP (ChatGPT e Claude)
 
-O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). São quatro ferramentas, e nenhuma aprova nada (ADR 0027):
+O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta aprova nada (ADR 0027):
 
 | Ferramenta | O que faz |
 |---|---|
@@ -86,8 +86,12 @@ O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). São quatro ferrament
 | `listar_propostas` | o que espera a sua decisão |
 | `registrar_despejo` | guarda o que você lembrou de uma aula e propõe conceitos e cards |
 | `propor_cards` | propõe cards para um conceito que já existe |
+| `consultar_revisoes` | só leitura: vencidos, novos de hoje e o que está agendado, por conceito |
+| `consultar_historico` | só leitura: as revisões feitas num período, com id e instante |
+| `resumo_de_estudo` | só leitura: contagens por dia, nota e área, e onde houve mais erro |
+| `consultar_despejos` | só leitura: os despejos de um período, sem o texto |
 
-Num despejo, conceito de mesmo nome e área de um existente é reaproveitado, e a resposta avisa (ADR 0040). De fora, o conector só entra com o login do MCP (abaixo).
+As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num despejo, conceito de mesmo nome e área de um existente é reaproveitado, e a resposta avisa (ADR 0040). De fora, o conector só entra com o login do MCP (abaixo).
 
 ### PWA (revisão e aprovação)
 

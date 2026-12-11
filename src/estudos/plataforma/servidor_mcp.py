@@ -22,7 +22,9 @@ from estudos.ingestao.adaptadores.entrada import mcp as mcp_de_ingestao
 from estudos.ingestao.adaptadores.entrada.mcp import CasosDeUsoDeIngestaoNoMcp
 from estudos.plataforma.acesso import CAMINHO_DO_MCP
 from estudos.pratica.adaptadores.entrada import mcp as mcp_de_pratica
+from estudos.pratica.adaptadores.entrada import mcp_de_leitura
 from estudos.pratica.adaptadores.entrada.mcp import CasosDeUsoDePraticaNoMcp
+from estudos.pratica.adaptadores.entrada.mcp_de_leitura import CasosDeUsoDeLeituraNoMcp
 
 INSTRUCOES = (
     "Plataforma de estudos do Rafael, baseada em recuperação de memória. "
@@ -30,11 +32,15 @@ INSTRUCOES = (
     "Antes de propor, use consultar_conceitos para não repetir. "
     "Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. "
     "Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. "
+    "Para saber o que há para revisar e o que foi feito, use consultar_revisoes, "
+    "consultar_historico, resumo_de_estudo e consultar_despejos: só leem. "
     "Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 )
 
 
-class CasosDeUsoDoMcp(CasosDeUsoDePraticaNoMcp, CasosDeUsoDeIngestaoNoMcp, Protocol):
+class CasosDeUsoDoMcp(
+    CasosDeUsoDePraticaNoMcp, CasosDeUsoDeLeituraNoMcp, CasosDeUsoDeIngestaoNoMcp, Protocol
+):
     """Tudo o que as ferramentas dos contextos chamam."""
 
 
@@ -50,6 +56,7 @@ def criar_servidor_mcp(transacao: Transacao) -> MCPServer[Any]:
     )
     com_erros_legiveis = _regras_como_erro_da_ferramenta(transacao)
     mcp_de_pratica.registrar_ferramentas(servidor, com_erros_legiveis)
+    mcp_de_leitura.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_ingestao.registrar_ferramentas(servidor, com_erros_legiveis)
     return servidor
 

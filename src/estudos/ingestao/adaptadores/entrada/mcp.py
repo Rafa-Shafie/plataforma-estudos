@@ -1,4 +1,4 @@
-"""Ferramenta MCP da Ingestão: registrar um despejo (ADR 0027 e ADR 0029).
+"""Ferramentas MCP da Ingestão: registrar um despejo e listar os feitos (ADR 0029 e 0043).
 
 Só traduz a chamada para o caso de uso e de volta: nenhuma regra de negócio mora aqui. O texto
 de `DESCRICAO_DO_DESPEJO` e de cada `description` é o que o assistente lê. Não use docstring para
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager
+from datetime import date, datetime
 from typing import Annotated, Any, Protocol
 from uuid import UUID
 
@@ -16,7 +17,9 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, Field
 
+from estudos.compartilhado.pagina import ITENS_POR_PAGINA
 from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
+from estudos.ingestao.aplicacao.listar_despejos import ListarDespejos
 from estudos.ingestao.aplicacao.registrar_despejo import (
     CardsParaConceito,
     ConceitoNovoDoDespejo,
@@ -39,8 +42,18 @@ DESCRICAO_DO_DESPEJO = (
 )
 
 
+SO_LEITURA = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
+
+DESCRICAO_DE_DESPEJOS = (
+    "Os despejos que o Rafael registrou num período, com id, instante e quantas propostas saíram "
+    "de cada um. É a evidência de que houve um despejo. O texto não vem."
+)
+
+
 class CasosDeUsoDeIngestaoNoMcp(Protocol):
     def registrar_despejo(self) -> RegistrarDespejo: ...
+
+    def listar_despejos(self) -> ListarDespejos: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeIngestaoNoMcp]]
@@ -105,7 +118,52 @@ class DespejoOut(BaseModel):
     )
 
 
+class DespejoFeitoOut(BaseModel):
+    despejo_id: UUID
+    dia_de_estudo: date
+    registrado_em: datetime
+    conceitos: int = Field(description="Conceitos novos que saíram dele.")
+    cards: int
+
+
+class DespejosOut(BaseModel):
+    gerado_em: datetime
+    fuso: str = "America/Sao_Paulo"
+    de: date
+    ate: date
+    total: int
+    pagina: int
+    paginas: int
+    despejos: list[DespejoFeitoOut]
+
+
 def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> None:
+    @servidor.tool(description=DESCRICAO_DE_DESPEJOS, annotations=SO_LEITURA)
+    def consultar_despejos(
+        de: Annotated[
+            date | None, Field(description="Primeiro dia de estudo. Vazio: os últimos 7 dias.")
+        ] = None,
+        ate: Annotated[date | None, Field(description="Último dia de estudo. Vazio: hoje.")] = None,
+        pagina: int = 1,
+        por_pagina: Annotated[int, Field(description="De 1 a 200.")] = ITENS_POR_PAGINA,
+    ) -> DespejosOut:
+        with transacao() as casos:
+            feitos = casos.listar_despejos().executar(
+                de=de, ate=ate, pagina=pagina, por_pagina=por_pagina
+            )
+        return DespejosOut(
+            gerado_em=feitos.gerado_em,
+            de=feitos.periodo.de,
+            ate=feitos.periodo.ate,
+            total=feitos.despejos.total,
+            pagina=feitos.despejos.numero,
+            paginas=feitos.despejos.paginas,
+            despejos=[
+                DespejoFeitoOut.model_validate(d, from_attributes=True)
+                for d in feitos.despejos.itens
+            ],
+        )
+
     @servidor.tool(description=DESCRICAO_DO_DESPEJO, annotations=SO_PROPOE)
     def registrar_despejo(
         texto: Annotated[

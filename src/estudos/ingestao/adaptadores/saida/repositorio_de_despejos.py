@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 from sqlalchemy import select
@@ -56,6 +57,17 @@ class RepositorioDeDespejosPostgres:
         ).first()
         if registro is None:
             return None
+        return self._montar(registro)
+
+    def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Despejo]:
+        registros = self._sessao.scalars(
+            select(DespejoRegistro)
+            .where(DespejoRegistro.dia_de_estudo.between(de, ate))
+            .order_by(DespejoRegistro.registrado_em, DespejoRegistro.id)
+        ).all()
+        return [self._montar(registro) for registro in registros]
+
+    def _montar(self, registro: DespejoRegistro) -> Despejo:
         propostas = self._sessao.scalars(
             select(PropostaDoDespejoRegistro)
             .where(PropostaDoDespejoRegistro.despejo_id == registro.id)

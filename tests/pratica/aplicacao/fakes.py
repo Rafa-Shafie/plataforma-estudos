@@ -197,3 +197,10 @@ class RepositorioDeRevisoesEmMemoria:
             for revisao in self.revisoes
             if revisao.era_nova and revisao.dia_de_estudo == dia_de_estudo
         )
+
+    def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Revisao]:
+        no_periodo = [r for r in self.revisoes if de <= r.dia_de_estudo <= ate]
+        return sorted(no_periodo, key=lambda r: (r.revisada_em, r.id))
+
+    def primeiro_dia_de_estudo(self) -> date | None:
+        return min((r.dia_de_estudo for r in self.revisoes), default=None)

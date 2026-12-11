@@ -30,6 +30,7 @@ from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.ingestao.adaptadores.saida.repositorio_de_despejos import (
     RepositorioDeDespejosPostgres,
 )
+from estudos.ingestao.aplicacao.listar_despejos import ListarDespejos
 from estudos.ingestao.aplicacao.portas import RepositorioDeDespejos
 from estudos.ingestao.aplicacao.registrar_despejo import RegistrarDespejo
 from estudos.plataforma.configuracao import Configuracao
@@ -43,6 +44,8 @@ from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
 )
 from estudos.pratica.aplicacao.comandos_de_cards import ComandosDeCardsPelosCasosDeUso
 from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
+from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
+from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -57,6 +60,7 @@ from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_cards_sem_repetir import ProporCardsSemRepetir
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
+from estudos.pratica.aplicacao.resumir_estudo import ResumirEstudo
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
 
@@ -177,7 +181,41 @@ class CasosDeUso:
     def consultar_conceitos(self) -> ConsultarConceitos:
         return ConsultarConceitos(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
 
+    # Leitura do que foi estudado (ADR 0043)
+    def consultar_revisoes(self) -> ConsultarRevisoes:
+        return ConsultarRevisoes(
+            cards=self._portas.cards,
+            revisoes=self._portas.revisoes,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
+    def consultar_historico(self) -> ConsultarHistorico:
+        return ConsultarHistorico(
+            revisoes=self._portas.revisoes,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
+    def resumir_estudo(self) -> ResumirEstudo:
+        return ResumirEstudo(
+            cards=self._portas.cards,
+            revisoes=self._portas.revisoes,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
     # Ingestão
+    def listar_despejos(self) -> ListarDespejos:
+        return ListarDespejos(
+            despejos=self._portas.despejos,
+            calendario=self._portas.parametros,
+            relogio=self._portas.relogio,
+        )
+
     def registrar_despejo(self) -> RegistrarDespejo:
         # A Ingestão só enxerga os outros contextos pelo que eles publicam (ADR 0029).
         # `parametros` sabe em que dia de estudo cai um instante: é o calendário dela.

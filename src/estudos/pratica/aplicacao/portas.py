@@ -70,3 +70,14 @@ class RepositorioDeRevisoes(Protocol):
     def contar_novas_no_dia(self, dia_de_estudo: date) -> int:
         """Quantos cards foram respondidos pela primeira vez naquele dia de estudo."""
         ...
+
+    def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Revisao]:
+        """As revisões dos dias de estudo de `de` a `ate`, os dois incluídos.
+
+        Da mais antiga para a mais nova (pelo instante); empate pelo id.
+        """
+        ...
+
+    def primeiro_dia_de_estudo(self) -> date | None:
+        """O dia de estudo da revisão mais antiga, ou None se nunca houve revisão."""
+        ...

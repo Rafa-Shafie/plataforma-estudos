@@ -6,10 +6,11 @@
 Os assistentes veem conceitos e propostas, mas não o que foi revisado. Para um resumo do dia ou da semana, o Rafael teria de abrir a PWA e contar.
 
 ## Decisão
-- **Três ferramentas, só de leitura:**
+- **Quatro ferramentas, só de leitura:**
   - `consultar_revisoes`: o que está vencido, quantos novos cabem hoje e o que vence nos próximos dias, por conceito e área.
-  - `consultar_historico`: as revisões feitas num período (id, card, conceito, área, nota, instante, dia de estudo) e os despejos (id, instante e contagens), em páginas.
-  - `resumo_de_estudo`: contagens por dia, área e nota num período; conceitos com mais "errei" e "difícil"; o que entrou sozinho, o que espera e o que foi descartado.
+  - `consultar_historico`: as revisões feitas num período (id, card, conceito, área, nota, instante, dia de estudo) em páginas.
+  - `resumo_de_estudo`: contagens por dia, área e nota num período; conceitos com mais "errei" e "difícil"; quantos cards estão ativos, esperando e descartados (e, com a ADR 0042, o que entrou sozinho).
+  - `consultar_despejos`: os despejos de um período (id, instante e quantas propostas saíram), em páginas. Fica na Ingestão, que é dona deles.
 - **Nunca devolvem o verso** de um card, para não entregar a resposta antes da tentativa. O texto do despejo também não sai.
 - **Só o que o código conta** (ADR 0008). Domínio e retenção chegam na F3; tempo estudado não é métrica.
 - Toda resposta diz quando foi gerada, o período e o fuso (`America/Sao_Paulo`), e desde quando há histórico, para "zero" não se confundir com "sem dados".
