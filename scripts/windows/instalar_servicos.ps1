@@ -122,8 +122,9 @@ try {
         }
     }
 
-    Write-Output "4/6 Cópia diária (roda mesmo sem ninguém logado)"
+    Write-Output "4/6 Cópia diária e sinal de vida (rodam mesmo sem ninguém logado)"
     & (Join-Path $app "scripts\windows\agendar_copia.ps1") -Pasta $Pasta -SemLogin -Usuario $usuario
+    & (Join-Path $app "scripts\windows\agendar_aviso.ps1") -Pasta $Pasta -SemLogin -Usuario $usuario
 
     Write-Output "5/6 Energia: na tomada, não suspender nem ao fechar a tampa"
     Invoke-Programa "powercfg.exe" @("/change", "standby-timeout-ac", "0")

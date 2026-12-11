@@ -151,7 +151,7 @@ O instalador:
 - cria os serviços `estudos-api` e `estudos-tunel`, que ligam com o Windows (início atrasado) e voltam se caírem, cada um com uma conta própria sem senha;
 - copia a configuração e a credencial do túnel para `config\tunel\`;
 - fecha `C:\Estudos` para outros usuários do computador; cada serviço lê só o que é dele;
-- recria a tarefa da cópia diária para rodar mesmo sem ninguém logado;
+- recria as tarefas da cópia diária e do sinal de vida para rodarem mesmo sem ninguém logado;
 - ajusta a energia: na tomada, o notebook não suspende nem hiberna, nem ao fechar a tampa;
 - confere se o servidor e o túnel responderam e guarda o registro em `logs\instalacao.log`.
 
@@ -170,6 +170,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_copi
 `testar` baixa a cópia mais nova, restaura num Postgres descartável (precisa do Docker) e compara a contagem de cada tabela. O que a tarefa agendada fez fica em `C:\Estudos\logs\copia.log`. Ficam no R2 as 30 últimas cópias e a primeira de cada mês.
 
 Para voltar a uma cópia: baixe o arquivo no painel do R2 e rode `pg_restore --no-owner --no-privileges --exit-on-error -d "<url de um banco vazio>" arquivo.dump`.
+
+#### Aviso de queda (healthchecks.io)
+
+Duas variáveis no `ambiente.env`, cada uma com o endereço `https://hc-ping.com/...` de um check (trate como senha): `ESTUDOS_AVISO_SERVIDOR_URL` (período 5 minutos, tolerância 10) e `ESTUDOS_AVISO_COPIA_URL` (período 1 dia, tolerância 6 horas). A tarefa "Estudos - sinal de vida" roda a cada 5 minutos, confere `/api/saude` e a conexão do túnel (`/ready`) e manda o sinal; se algo falhar, manda o sinal de falha, que avisa na hora. A cópia diária manda o dela ao terminar, ou o de falha. Se o notebook desligar, o sinal para de chegar e o healthchecks.io manda o e-mail. O sinal não consulta o banco e não leva dado nenhum. Sem as variáveis, nada acontece.
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_aviso.ps1
+```
+
+O que deu errado fica em `C:\Estudos\logs\aviso.log` (nunca o endereço).
 
 ## Arquitetura em uma frase
 
