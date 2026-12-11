@@ -18,6 +18,7 @@ from tests.ingestao.aplicacao.fakes import RepositorioDeDespejosEmMemoria
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
 from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
+    RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
     RepositorioDeRevisoesEmMemoria,
 )
@@ -44,6 +45,7 @@ class AplicacaoEmMemoria:
                 conceitos=RepositorioDeConceitosEmMemoria(),
                 cards=RepositorioDeCardsEmMemoria(),
                 revisoes=RepositorioDeRevisoesEmMemoria(),
+                politica=RepositorioDaPoliticaEmMemoria(),
                 despejos=RepositorioDeDespejosEmMemoria(),
                 publicador=self.publicador,
                 agendador=AgendadorDeTeste(),

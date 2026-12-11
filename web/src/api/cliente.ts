@@ -12,6 +12,9 @@ export type PropostasDoConceito = components["schemas"]["PropostasDoConceitoOut"
 export type CardDaProposta = components["schemas"]["CardDaPropostaOut"];
 export type PropostaNova = components["schemas"]["PropostaNovaIn"];
 export type NivelDoConceito = components["schemas"]["NivelDoConceito"];
+export type CardSuspenso = components["schemas"]["CardSuspensoOut"];
+export type Automacao = components["schemas"]["AutomacaoOut"];
+export type EntradaAutomatica = components["schemas"]["EntradaAutomaticaOut"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -28,6 +31,8 @@ export class ErroDaApi extends Error {
 export interface ApiDeRevisao {
   buscarSessao(): Promise<Sessao>;
   responder(cardId: string, nota: Nota): Promise<Resposta>;
+  /** Tira o card da revisão sem apagar nada (ADR 0031). */
+  suspenderCard(cardId: string): Promise<void>;
 }
 
 /** O que a tela de aprovação precisa do servidor (ADR 0024 e ADR 0025). */
@@ -46,6 +51,19 @@ export interface ApiDeAprovacao {
   descartarConceito(conceitoId: string): Promise<void>;
   aprovarCard(cardId: string): Promise<void>;
   descartarCard(cardId: string): Promise<void>;
+  listarSuspensos(): Promise<CardSuspenso[]>;
+  corrigirCard(
+    cardId: string,
+    frente: string,
+    verso: string,
+    tratarComoNovo: boolean,
+  ): Promise<void>;
+  reativarCard(cardId: string): Promise<void>;
+  suspenderCard(cardId: string): Promise<void>;
+  buscarAutomacao(): Promise<Automacao>;
+  mudarAutomacao(ligada: boolean): Promise<void>;
+  aprovarTudo(conceitoIds: string[], cardIds: string[]): Promise<void>;
+  desfazerLote(): Promise<void>;
 }
 
 export type Api = ApiDeRevisao & ApiDeAprovacao;
@@ -60,6 +78,27 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
       comDados(() =>
         cliente.POST("/api/cards/{card_id}/resposta", { ...noCard(cardId), body: { nota } }),
       ),
+    suspenderCard: (cardId) =>
+      semDados(() => cliente.POST("/api/cards/{card_id}/suspender", noCard(cardId))),
+    listarSuspensos: () => comDados(() => cliente.GET("/api/suspensos")),
+    corrigirCard: (cardId, frente, verso, tratarComoNovo) =>
+      semDados(() =>
+        cliente.PUT("/api/cards/{card_id}/correcao", {
+          ...noCard(cardId),
+          body: { frente, verso, tratar_como_novo: tratarComoNovo },
+        }),
+      ),
+    reativarCard: (cardId) =>
+      semDados(() => cliente.POST("/api/cards/{card_id}/reativar", noCard(cardId))),
+    buscarAutomacao: () => comDados(() => cliente.GET("/api/automacao")),
+    mudarAutomacao: (ligada) => semDados(() => cliente.PUT("/api/automacao", { body: { ligada } })),
+    aprovarTudo: (conceitoIds, cardIds) =>
+      semDados(() =>
+        cliente.POST("/api/propostas/aprovar-tudo", {
+          body: { conceito_ids: conceitoIds, card_ids: cardIds },
+        }),
+      ),
+    desfazerLote: () => semDados(() => cliente.POST("/api/propostas/desfazer-lote")),
     listarPropostas: () => comDados(() => cliente.GET("/api/propostas")),
     proporConceitoComCards: (proposta) =>
       semDados(() => cliente.POST("/api/propostas", { body: proposta })),

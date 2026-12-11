@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ErroDaApi } from "../api/cliente";
-import { ApiFalsa, umaProposta, umCardProposto } from "../teste/apiFalsa";
+import { ApiFalsa, umaAutomacao, umaProposta, umCardProposto, umSuspenso } from "../teste/apiFalsa";
 import { Aprovacao } from "./Aprovacao";
 
 const HEAP = umaProposta("c1", {
@@ -271,5 +271,129 @@ describe("Aprovacao", () => {
     await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
     expect(await grupo("Heap")).toBeInTheDocument();
+  });
+});
+
+describe("Fora da revisão", () => {
+  function comUmSuspenso() {
+    const api = new ApiFalsa([]);
+    api.suspensos = [umSuspenso("k9", "Pergunta torta?")];
+    return api;
+  }
+
+  async function lista() {
+    return screen.findByRole("region", { name: "Fora da revisão" });
+  }
+
+  it("sem card suspenso, a seção não aparece", async () => {
+    render(<Aprovacao api={new ApiFalsa([])} />);
+
+    expect(await screen.findByText("Nada esperando você")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Fora da revisão" })).not.toBeInTheDocument();
+  });
+
+  it("traz de volta sem mudar", async () => {
+    const api = comUmSuspenso();
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(within(await lista()).getByRole("button", { name: "Voltar sem mudar" }));
+
+    expect(api.acoes).toEqual(["reativarCard:k9"]);
+  });
+
+  it("corrigir salva e já devolve à revisão", async () => {
+    const api = comUmSuspenso();
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(within(await lista()).getByRole("button", { name: "Corrigir" }));
+    const frente = screen.getByRole("textbox", { name: "Frente" });
+    await usuario.clear(frente);
+    await usuario.type(frente, "Pergunta certa?");
+    await usuario.click(screen.getByRole("checkbox", { name: /card novo/i }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar e voltar" }));
+
+    expect(api.acoes).toEqual(["corrigirCard:k9:Pergunta certa?:verso k9:novo", "reativarCard:k9"]);
+  });
+});
+
+describe("Aprovação automática", () => {
+  const interruptor = () => screen.findByRole("switch", { name: "Aprovação automática" });
+
+  it("nasce desligada e liga com um toque", async () => {
+    const api = new ApiFalsa([]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    expect(await interruptor()).not.toBeChecked();
+    await usuario.click(await interruptor());
+
+    expect(api.acoes).toEqual(["mudarAutomacao:true"]);
+  });
+
+  it("mostra por que um card ficou na fila", async () => {
+    const retido = { ...umCardProposto("k1"), retido_por: "O assistente marcou como duvidoso." };
+    render(<Aprovacao api={new ApiFalsa([umaProposta("c1", { cards: [retido] })])} />);
+
+    expect(
+      await screen.findByText("Ficou aqui: O assistente marcou como duvidoso."),
+    ).toBeInTheDocument();
+  });
+
+  it("o que entrou sozinho esconde a resposta e pode sair da revisão", async () => {
+    const api = new ApiFalsa([]);
+    api.automacao = umaAutomacao({
+      ligada: true,
+      entraram: [
+        {
+          card_id: "k7",
+          conceito_id: "c1",
+          conceito: "Heap",
+          area: null,
+          frente: "Entrou?",
+          verso: "Sim, sozinho.",
+          entrou_em: "2026-12-02T12:00:00-03:00",
+        },
+      ],
+    });
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const lista = await screen.findByRole("region", { name: "Entrou sozinho" });
+
+    expect(within(lista).queryByText("Sim, sozinho.")).not.toBeInTheDocument();
+    await usuario.click(within(lista).getByRole("button", { name: "Conferir resposta" }));
+    expect(within(lista).getByText("Sim, sozinho.")).toBeInTheDocument();
+    await usuario.click(within(lista).getByRole("button", { name: "Tirar da revisão" }));
+
+    expect(api.acoes).toEqual(["suspenderCard:k7"]);
+  });
+
+  it("aprovar tudo pede confirmação e manda só o que está na tela", async () => {
+    const api = new ApiFalsa([HEAP]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(
+      await screen.findByRole("button", { name: "Aprovar tudo o que espera (2 cards)" }),
+    );
+    expect(api.acoes).toEqual([]);
+    await usuario.click(screen.getByRole("button", { name: "Sim, aprovar" }));
+
+    expect(api.acoes).toEqual(["aprovarTudo:c1:k1,k2"]);
+  });
+
+  it("o lote aprovado de uma vez pode voltar para a fila", async () => {
+    const api = new ApiFalsa([]);
+    api.automacao = umaAutomacao({
+      lote: { aprovado_em: "2026-12-02T12:00:00-03:00", nao_vistos: 3 },
+    });
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    expect(await screen.findByText(/3 cards ainda não vistos/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Devolver à fila" }));
+
+    expect(api.acoes).toEqual(["desfazerLote"]);
   });
 });

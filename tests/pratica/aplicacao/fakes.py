@@ -16,7 +16,8 @@ from estudos.conhecimento.contratos.conceito import (
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, SituacaoDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
+from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
 
 INTERVALOS = {
@@ -137,6 +138,19 @@ class ConsultaDeConceitosFalsa:
 class RepositorioDeCardsEmMemoria:
     def __init__(self) -> None:
         self._cards: dict[CardId, Card] = {}
+        self._versoes: list[VersaoAnterior] = []
+
+    def travar_propostas(self) -> None:
+        pass  # não há concorrência em memória
+
+    def guardar_versao(self, versao: VersaoAnterior) -> None:
+        self._versoes.append(versao)
+
+    def versoes_do_conceito(self, conceito_id: ConceitoId) -> Sequence[VersaoAnterior]:
+        do_conceito = [
+            v for v in self._versoes if self._cards[v.card_id].conceito_id == conceito_id
+        ]
+        return sorted(do_conceito, key=lambda v: (v.substituida_em, v.id))
 
     def obter(self, card_id: CardId) -> Card | None:
         return self._cards.get(card_id)
@@ -184,6 +198,17 @@ def _vence_em(card: Card) -> datetime:
     return card.agenda.vence_em
 
 
+class RepositorioDaPoliticaEmMemoria:
+    def __init__(self) -> None:
+        self._politica = PoliticaDeAprovacao()
+
+    def obter(self) -> PoliticaDeAprovacao:
+        return self._politica
+
+    def salvar(self, politica: PoliticaDeAprovacao) -> None:
+        self._politica = politica
+
+
 class RepositorioDeRevisoesEmMemoria:
     def __init__(self) -> None:
         self.revisoes: list[Revisao] = []
@@ -197,3 +222,10 @@ class RepositorioDeRevisoesEmMemoria:
             for revisao in self.revisoes
             if revisao.era_nova and revisao.dia_de_estudo == dia_de_estudo
         )
+
+    def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Revisao]:
+        no_periodo = [r for r in self.revisoes if de <= r.dia_de_estudo <= ate]
+        return sorted(no_periodo, key=lambda r: (r.revisada_em, r.id))
+
+    def primeiro_dia_de_estudo(self) -> date | None:
+        return min((r.dia_de_estudo for r in self.revisoes), default=None)

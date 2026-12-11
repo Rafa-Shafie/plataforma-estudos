@@ -12,6 +12,7 @@ from estudos.conhecimento.contratos.conceito import ConceitoId
 
 CardId = NewType("CardId", UUID)
 RevisaoId = NewType("RevisaoId", UUID)
+VersaoId = NewType("VersaoId", UUID)
 
 
 class OrigemDoCard(StrEnum):
@@ -29,6 +30,16 @@ class CardProposto:
 
     frente: str
     verso: str
+    duvidoso: bool = False
+    """O assistente não tem certeza do verso. Só serve para segurar o card na fila (ADR 0042)."""
+
+
+@dataclass(frozen=True)
+class CardRetido:
+    """Um card que a aprovação automática deixou esperando o Rafael."""
+
+    card_id: CardId
+    motivo: str
 
 
 @dataclass(frozen=True)
@@ -37,12 +48,16 @@ class CardsPropostos:
 
     card_ids: tuple[CardId, ...]
     frentes_repetidas: tuple[str, ...]
+    aprovados: tuple[CardId, ...] = ()
+    """Os que a aprovação automática já pôs na revisão. Vazio com ela desligada."""
+    retidos: tuple[CardRetido, ...] = ()
 
 
 class ComandosDeCards(Protocol):
     """Comandos que Prática oferece aos outros contextos (ADR 0029).
 
-    Os cards nascem propostos. As regras continuam em Prática: os erros dela sobem como estão.
+    Os cards nascem propostos, e a aprovação automática, se ligada, decide na mesma transação.
+    As regras continuam em Prática: os erros dela sobem como estão.
     """
 
     def propor_sem_repetir(

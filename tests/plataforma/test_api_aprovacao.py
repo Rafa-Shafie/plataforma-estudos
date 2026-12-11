@@ -65,6 +65,7 @@ def test_propor_conceito_com_cards_e_ver_na_lista_de_propostas(cliente: TestClie
                     "verso": "Árvore com a propriedade de heap.",
                     "origem": "manual",
                     "criado_em": "2026-12-02T12:00:00-03:00",
+                    "retido_por": None,
                 },
                 {
                     "id": criado["card_ids"][1],
@@ -72,6 +73,7 @@ def test_propor_conceito_com_cards_e_ver_na_lista_de_propostas(cliente: TestClie
                     "verso": "O(log n).",
                     "origem": "manual",
                     "criado_em": "2026-12-02T12:00:00-03:00",
+                    "retido_por": None,
                 },
             ],
         }

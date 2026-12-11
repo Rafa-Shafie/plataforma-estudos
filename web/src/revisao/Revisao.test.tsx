@@ -39,6 +39,7 @@ class ApiFalsa implements ApiDeRevisao {
   buscas = 0;
   private readonly sessoes: (Sessao | ErroDaApi)[];
   falhasAoResponder: string[] = [];
+  readonly suspensos: string[] = [];
 
   constructor(...sessoes: (Sessao | ErroDaApi)[]) {
     this.sessoes = sessoes;
@@ -50,6 +51,13 @@ class ApiFalsa implements ApiDeRevisao {
     if (proxima === undefined) return Promise.reject(new ErroDaApi("nenhuma sessão preparada"));
     if (proxima instanceof ErroDaApi) return Promise.reject(proxima);
     return Promise.resolve(proxima);
+  }
+
+  suspenderCard(cardId: string): Promise<void> {
+    const falha = this.falhasAoResponder.shift();
+    if (falha !== undefined) return Promise.reject(new ErroDaApi(falha));
+    this.suspensos.push(cardId);
+    return Promise.resolve();
   }
 
   responder(cardId: string, nota: Nota): Promise<Resposta> {
@@ -248,5 +256,54 @@ describe("Revisao", () => {
     await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
     expect(await screen.findByText("a")).toBeInTheDocument();
+  });
+});
+
+describe("Está errado", () => {
+  async function revelar(api: ApiFalsa) {
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await usuario.click(await screen.findByRole("button", { name: /mostrar resposta/i }));
+    return usuario;
+  }
+
+  it("só aparece depois de ver a resposta e pede confirmação", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    expect(screen.queryByRole("button", { name: "Está errado" })).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    await usuario.click(screen.getByRole("button", { name: "Está errado" }));
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(api.suspensos).toEqual([]);
+    expect(screen.getByRole("button", { name: "Está errado" })).toBeInTheDocument();
+  });
+
+  it("tira o card sem contar como feito e sem dar nota", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
+    const usuario = await revelar(api);
+
+    await usuario.click(screen.getByRole("button", { name: "Está errado" }));
+    await usuario.click(screen.getByRole("button", { name: "Sim, tirar" }));
+
+    expect(await screen.findByText("b")).toBeInTheDocument();
+    expect(api.suspensos).toEqual(["id-a"]);
+    expect(api.respostas).toEqual([]);
+    expect(screen.getByText("0 feitos · 1 na fila")).toBeInTheDocument();
+  });
+
+  it("se o servidor falhar, o card fica", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    api.falhasAoResponder = ["Sem servidor."];
+    const usuario = await revelar(api);
+
+    await usuario.click(screen.getByRole("button", { name: "Está errado" }));
+    await usuario.click(screen.getByRole("button", { name: "Sim, tirar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sem servidor.");
+    expect(screen.getByText("verso de a")).toBeInTheDocument();
   });
 });

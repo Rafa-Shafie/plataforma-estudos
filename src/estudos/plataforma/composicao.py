@@ -30,6 +30,7 @@ from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.ingestao.adaptadores.saida.repositorio_de_despejos import (
     RepositorioDeDespejosPostgres,
 )
+from estudos.ingestao.aplicacao.listar_despejos import ListarDespejos
 from estudos.ingestao.aplicacao.portas import RepositorioDeDespejos
 from estudos.ingestao.aplicacao.registrar_despejo import RegistrarDespejo
 from estudos.plataforma.configuracao import Configuracao
@@ -37,12 +38,30 @@ from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
 from estudos.plataforma.persistencia.sessao import criar_engine, criar_fabrica_de_sessoes
 from estudos.plataforma.relogio_e_ids import GeradorDeIdsAleatorios, RelogioDoSistema
 from estudos.pratica.adaptadores.saida.agendador_fsrs import AgendadorFsrs
+from estudos.pratica.adaptadores.saida.repositorio_da_politica import (
+    RepositorioDaPoliticaPostgres,
+)
 from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDeCardsPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
+from estudos.pratica.aplicacao.aprovacao_automatica import (
+    AplicarPolitica,
+    AprovarTudoDaFila,
+    ConsultarAutomacao,
+    DesfazerLote,
+    MudarAprovacaoAutomatica,
+)
 from estudos.pratica.aplicacao.comandos_de_cards import ComandosDeCardsPelosCasosDeUso
 from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
+from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
+from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
+from estudos.pratica.aplicacao.corrigir_aprovado import (
+    CorrigirCard,
+    ListarSuspensos,
+    ReativarCard,
+    SuspenderCard,
+)
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -52,11 +71,17 @@ from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
-from estudos.pratica.aplicacao.portas import Agendador, RepositorioDeCards, RepositorioDeRevisoes
+from estudos.pratica.aplicacao.portas import (
+    Agendador,
+    RepositorioDaPolitica,
+    RepositorioDeCards,
+    RepositorioDeRevisoes,
+)
 from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_cards_sem_repetir import ProporCardsSemRepetir
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
+from estudos.pratica.aplicacao.resumir_estudo import ResumirEstudo
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
 
@@ -67,6 +92,7 @@ class Portas:
     conceitos: RepositorioDeConceitos
     cards: RepositorioDeCards
     revisoes: RepositorioDeRevisoes
+    politica: RepositorioDaPolitica
     despejos: RepositorioDeDespejos
     publicador: PublicadorDeEventos
     agendador: Agendador
@@ -121,7 +147,11 @@ class CasosDeUso:
         )
 
     def aprovar_card(self) -> AprovarCard:
-        return AprovarCard(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+        return AprovarCard(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+        )
 
     def descartar_card(self) -> DescartarCard:
         return DescartarCard(cards=self._portas.cards)
@@ -141,7 +171,42 @@ class CasosDeUso:
             conceitos=self._consulta_de_conceitos,
             ids=self._portas.ids,
             relogio=self._portas.relogio,
+            politica=self._aplicar_politica(),
         )
+
+    # Aprovação automática (ADR 0042)
+    def _aplicar_politica(self) -> AplicarPolitica:
+        return AplicarPolitica(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            comandos=self._comandos_de_conceitos,
+            politica=self._portas.politica,
+            relogio=self._portas.relogio,
+        )
+
+    def consultar_automacao(self) -> ConsultarAutomacao:
+        return ConsultarAutomacao(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            politica=self._portas.politica,
+            relogio=self._portas.relogio,
+        )
+
+    def mudar_aprovacao_automatica(self) -> MudarAprovacaoAutomatica:
+        return MudarAprovacaoAutomatica(
+            politica=self._portas.politica, relogio=self._portas.relogio
+        )
+
+    def aprovar_tudo_da_fila(self) -> AprovarTudoDaFila:
+        return AprovarTudoDaFila(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            comandos=self._comandos_de_conceitos,
+            relogio=self._portas.relogio,
+        )
+
+    def desfazer_lote(self) -> DesfazerLote:
+        return DesfazerLote(cards=self._portas.cards)
 
     def listar_cards(self) -> ListarCards:
         return ListarCards(cards=self._portas.cards)
@@ -149,12 +214,28 @@ class CasosDeUso:
     def editar_card(self) -> EditarCard:
         return EditarCard(cards=self._portas.cards)
 
+    # O que já foi aprovado (ADR 0031)
+    def suspender_card(self) -> SuspenderCard:
+        return SuspenderCard(cards=self._portas.cards)
+
+    def reativar_card(self) -> ReativarCard:
+        return ReativarCard(cards=self._portas.cards)
+
+    def corrigir_card(self) -> CorrigirCard:
+        return CorrigirCard(
+            cards=self._portas.cards, ids=self._portas.ids, relogio=self._portas.relogio
+        )
+
+    def listar_suspensos(self) -> ListarSuspensos:
+        return ListarSuspensos(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+
     # Conceito e cards de uma vez (ADR 0025)
     def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards:
         return AprovarConceitoComCards(
             cards=self._portas.cards,
             conceitos=self._consulta_de_conceitos,
             comandos=self._comandos_de_conceitos,
+            relogio=self._portas.relogio,
         )
 
     def descartar_conceito_com_cards(self) -> DescartarConceitoComCards:
@@ -177,7 +258,41 @@ class CasosDeUso:
     def consultar_conceitos(self) -> ConsultarConceitos:
         return ConsultarConceitos(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
 
+    # Leitura do que foi estudado (ADR 0043)
+    def consultar_revisoes(self) -> ConsultarRevisoes:
+        return ConsultarRevisoes(
+            cards=self._portas.cards,
+            revisoes=self._portas.revisoes,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
+    def consultar_historico(self) -> ConsultarHistorico:
+        return ConsultarHistorico(
+            revisoes=self._portas.revisoes,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
+    def resumir_estudo(self) -> ResumirEstudo:
+        return ResumirEstudo(
+            cards=self._portas.cards,
+            revisoes=self._portas.revisoes,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
     # Ingestão
+    def listar_despejos(self) -> ListarDespejos:
+        return ListarDespejos(
+            despejos=self._portas.despejos,
+            calendario=self._portas.parametros,
+            relogio=self._portas.relogio,
+        )
+
     def registrar_despejo(self) -> RegistrarDespejo:
         # A Ingestão só enxerga os outros contextos pelo que eles publicam (ADR 0029).
         # `parametros` sabe em que dia de estudo cai um instante: é o calendário dela.
@@ -185,12 +300,7 @@ class CasosDeUso:
             despejos=self._portas.despejos,
             calendario=self._portas.parametros,
             conceitos=self._comandos_de_conceitos,
-            cards=ComandosDeCardsPelosCasosDeUso(
-                cards=self._portas.cards,
-                conceitos=self._consulta_de_conceitos,
-                ids=self._portas.ids,
-                relogio=self._portas.relogio,
-            ),
+            cards=ComandosDeCardsPelosCasosDeUso(propor=self.propor_cards_sem_repetir()),
             ids=self._portas.ids,
             relogio=self._portas.relogio,
         )
@@ -227,6 +337,7 @@ class Aplicacao:
                     conceitos=RepositorioDeConceitosPostgres(sessao),
                     cards=RepositorioDeCardsPostgres(sessao),
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
+                    politica=RepositorioDaPoliticaPostgres(sessao),
                     despejos=RepositorioDeDespejosPostgres(sessao),
                     publicador=self._publicador_da_sessao(sessao),
                     agendador=self._agendador,

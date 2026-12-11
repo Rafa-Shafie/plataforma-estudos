@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from collections.abc import Sequence
+from datetime import date, datetime, tzinfo
 from typing import Protocol
 
 from estudos.ingestao.dominio.despejo import Despejo
@@ -17,8 +18,15 @@ class RepositorioDeDespejos(Protocol):
         """O despejo daquele dia de estudo com o mesmo texto, se houver."""
         ...
 
+    def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Despejo]:
+        """Os despejos dos dias de estudo de `de` a `ate`, do mais antigo ao mais novo."""
+        ...
+
 
 class CalendarioDeEstudo(Protocol):
     """Em que dia de estudo cai um instante. A regra é de Prática; a plataforma a entrega."""
+
+    @property
+    def fuso(self) -> tzinfo: ...
 
     def dia_de_estudo(self, instante: datetime) -> date: ...

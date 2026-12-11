@@ -35,6 +35,8 @@ JA_EXISTE = ConceitoId(UUID(int=500))
 class _Calendario:
     """O dia vira às 03:00, como na revisão."""
 
+    fuso = SAO_PAULO
+
     def dia_de_estudo(self, instante: datetime) -> date:
         return (instante.astimezone(SAO_PAULO) - timedelta(hours=time(3).hour)).date()
 

@@ -2,6 +2,7 @@
 
 Diferente do formulário do Rafael, o pedido de um assistente pode ser repetido por engano e
 pode vir enorme: aqui a mesma frente não entra duas vezes no conceito e há limite por chamada.
+Se o Rafael ligou a aprovação automática, ela decide aqui mesmo (ADR 0042).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from collections.abc import Sequence
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import ConceitoId, ConsultaDeConceitos
+from estudos.pratica.aplicacao.aprovacao_automatica import AplicarPolitica
 from estudos.pratica.aplicacao.erros import PedidoGrandeDemais
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
 from estudos.pratica.aplicacao.propor_cards import ProporCards
@@ -30,8 +32,10 @@ class ProporCardsSemRepetir:
         conceitos: ConsultaDeConceitos,
         ids: GeradorDeIds,
         relogio: Relogio,
+        politica: AplicarPolitica,
     ) -> None:
         self._cards = cards
+        self._politica = politica
         self._propor = ProporCards(cards=cards, conceitos=conceitos, ids=ids, relogio=relogio)
 
     def executar(
@@ -42,11 +46,17 @@ class ProporCardsSemRepetir:
         origem: OrigemDoCard,
     ) -> CardsPropostos:
         _exigir_dentro_do_limite(cards)
+        self._cards.travar_propostas()
         # Descartado também conta: o que o Rafael recusou não volta a cada nova tentativa.
         conhecidas = {
             _chave(card.conteudo.frente)
             for situacao in SituacaoDoCard
             for card in self._cards.listar_do_conceito(conceito_id=conceito_id, situacao=situacao)
+        }
+        # Nem o que o card dizia antes de corrigido: o erro não volta pela porta dos fundos.
+        conhecidas |= {
+            _chave(versao.conteudo.frente)
+            for versao in self._cards.versoes_do_conceito(conceito_id)
         }
         novos: list[CardProposto] = []
         repetidas: list[str] = []
@@ -58,7 +68,17 @@ class ProporCardsSemRepetir:
                 conhecidas.add(chave)
                 novos.append(pedido)
         card_ids = self._propor.executar(conceito_id=conceito_id, cards=novos, origem=origem)
-        return CardsPropostos(card_ids=tuple(card_ids), frentes_repetidas=tuple(repetidas))
+        decisao = self._politica.executar(
+            conceito_id=conceito_id,
+            card_ids=card_ids,
+            duvidosos={i for i, pedido in zip(card_ids, novos, strict=True) if pedido.duvidoso},
+        )
+        return CardsPropostos(
+            card_ids=tuple(card_ids),
+            frentes_repetidas=tuple(repetidas),
+            aprovados=decisao.aprovados,
+            retidos=decisao.retidos,
+        )
 
 
 def _chave(frente: str) -> str:

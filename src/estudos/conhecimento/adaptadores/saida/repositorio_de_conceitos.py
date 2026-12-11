@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from estudos.conhecimento.adaptadores.saida.modelos import ConceitoRegistro
@@ -14,6 +14,9 @@ from estudos.conhecimento.contratos.conceito import (
     SituacaoDeAprovacao,
 )
 from estudos.conhecimento.dominio.conceito import Conceito
+
+# Número do cadeado do Postgres que protege a criação de conceitos (ADR 0042).
+_CADEADO_DE_CONCEITOS = 7_242_001
 
 
 class RepositorioDeConceitosPostgres:
@@ -38,6 +41,9 @@ class RepositorioDeConceitosPostgres:
         # A ordem é feita aqui, e não no banco, para não depender da collation do Postgres:
         # o fake e o banco precisam ordenar igual (contrato dos repositórios).
         return sorted(conceitos, key=lambda conceito: (conceito.nome.casefold(), conceito.id))
+
+    def travar_propostas(self) -> None:
+        self._sessao.execute(select(func.pg_advisory_xact_lock(_CADEADO_DE_CONCEITOS)))
 
     def salvar(self, conceito: Conceito) -> None:
         self._sessao.merge(

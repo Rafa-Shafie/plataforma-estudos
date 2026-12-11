@@ -7,6 +7,7 @@ nada.
 
 from __future__ import annotations
 
+from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import (
     ComandosDeConceitos,
     ConceitoId,
@@ -16,7 +17,7 @@ from estudos.conhecimento.contratos.conceito import (
 from estudos.pratica.aplicacao.erros import ConceitoDescartado, ConceitoInexistente
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
 from estudos.pratica.contratos.card import CardId
-from estudos.pratica.dominio.card import SituacaoDoCard
+from estudos.pratica.dominio.card import Aprovacao, Aprovador, SituacaoDoCard
 
 
 class AprovarConceitoComCards:
@@ -31,10 +32,12 @@ class AprovarConceitoComCards:
         cards: RepositorioDeCards,
         conceitos: ConsultaDeConceitos,
         comandos: ComandosDeConceitos,
+        relogio: Relogio,
     ) -> None:
         self._cards = cards
         self._conceitos = conceitos
         self._comandos = comandos
+        self._relogio = relogio
 
     def executar(self, *, conceito_id: ConceitoId) -> list[CardId]:
         """Devolve os cards aprovados, do mais antigo ao mais novo."""
@@ -49,8 +52,9 @@ class AprovarConceitoComCards:
         propostos = self._cards.listar_do_conceito(
             conceito_id=conceito_id, situacao=SituacaoDoCard.PROPOSTO
         )
+        aprovacao = Aprovacao(em=self._relogio.agora(), por=Aprovador.RAFAEL)
         for card in propostos:
-            card.aprovar()
+            card.aprovar(aprovacao)
             self._cards.salvar(card)
         return [card.id for card in propostos]
 

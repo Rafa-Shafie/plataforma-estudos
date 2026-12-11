@@ -149,6 +149,19 @@
               "origem": {
                 "$ref": "#/$defs/OrigemDoCard"
               },
+              "retido_por": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Por que a aprovação automática o deixou na fila.",
+                "title": "Retido Por"
+              },
               "verso": {
                 "title": "Verso",
                 "type": "string"
@@ -272,11 +285,17 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Propõe cards para um conceito que já existe, fora de um despejo. Os cards nascem propostos: quem aprova é o Rafael, na aba Aprovar da PWA. Para um conceito que ainda não existe, use registrar_despejo.",
+      "description": "Propõe cards para um conceito que já existe, fora de um despejo. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão (entraram_na_revisao); o resto espera por ele na aba Aprovar (retidos, com o motivo). Desligada, tudo espera. Diga a ele quantos entraram e quantos ficaram. Para um conceito que ainda não existe, use registrar_despejo.",
       "inputSchema": {
         "$defs": {
           "CardIn": {
             "properties": {
+              "duvidoso": {
+                "default": false,
+                "description": "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. Nunca faz um card entrar.",
+                "title": "Duvidoso",
+                "type": "boolean"
+              },
               "frente": {
                 "description": "A pergunta que o Rafael tenta responder de memória.",
                 "title": "Frente",
@@ -321,14 +340,44 @@
       },
       "name": "propor_cards",
       "outputSchema": {
+        "$defs": {
+          "CardRetidoOut": {
+            "properties": {
+              "card_id": {
+                "format": "uuid",
+                "title": "Card Id",
+                "type": "string"
+              },
+              "motivo": {
+                "title": "Motivo",
+                "type": "string"
+              }
+            },
+            "required": [
+              "card_id",
+              "motivo"
+            ],
+            "title": "CardRetidoOut",
+            "type": "object"
+          }
+        },
         "properties": {
           "card_ids": {
-            "description": "Os cards criados, esperando o Rafael aprovar.",
+            "description": "Os cards criados.",
             "items": {
               "format": "uuid",
               "type": "string"
             },
             "title": "Card Ids",
+            "type": "array"
+          },
+          "entraram_na_revisao": {
+            "description": "Aprovados pela política do Rafael. Vazio com a automação desligada.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Entraram Na Revisao",
             "type": "array"
           },
           "frentes_repetidas": {
@@ -338,13 +387,946 @@
             },
             "title": "Frentes Repetidas",
             "type": "array"
+          },
+          "retidos": {
+            "description": "Seguraram na fila por uma conferência. Os demais criados também esperam.",
+            "items": {
+              "$ref": "#/$defs/CardRetidoOut"
+            },
+            "title": "Retidos",
+            "type": "array"
           }
         },
         "required": [
           "card_ids",
-          "frentes_repetidas"
+          "frentes_repetidas",
+          "entraram_na_revisao",
+          "retidos"
         ],
         "title": "CardsPropostosOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "O que o Rafael tem para revisar: vencidos, novos que cabem hoje e o que está agendado para os próximos dias, por conceito. Não traz perguntas nem respostas. Estar vencido ou agendado não quer dizer que foi revisado: para isso use consultar_historico.",
+      "inputSchema": {
+        "properties": {
+          "area": {
+            "default": "",
+            "description": "Parte do nome da área. Vazio: todas.",
+            "title": "Area",
+            "type": "string"
+          },
+          "conceito_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Conceito Id"
+          },
+          "dias": {
+            "default": 7,
+            "description": "Quantos dias à frente, de 1 a 60.",
+            "title": "Dias",
+            "type": "integer"
+          }
+        },
+        "title": "consultar_revisoesArguments",
+        "type": "object"
+      },
+      "name": "consultar_revisoes",
+      "outputSchema": {
+        "$defs": {
+          "DiaPrevistoOut": {
+            "properties": {
+              "cards": {
+                "title": "Cards",
+                "type": "integer"
+              },
+              "dia_de_estudo": {
+                "format": "date",
+                "title": "Dia De Estudo",
+                "type": "string"
+              }
+            },
+            "required": [
+              "dia_de_estudo",
+              "cards"
+            ],
+            "title": "DiaPrevistoOut",
+            "type": "object"
+          },
+          "RevisoesDoConceitoOut": {
+            "properties": {
+              "aguardando": {
+                "description": "Voltam ainda hoje, mais tarde.",
+                "title": "Aguardando",
+                "type": "integer"
+              },
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Area"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "novos_na_fila": {
+                "title": "Novos Na Fila",
+                "type": "integer"
+              },
+              "vencido_desde": {
+                "anyOf": [
+                  {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Vencido Desde"
+              },
+              "vencidos": {
+                "title": "Vencidos",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "nome",
+              "area",
+              "vencidos",
+              "aguardando",
+              "novos_na_fila",
+              "vencido_desde"
+            ],
+            "title": "RevisoesDoConceitoOut",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "aguardando": {
+            "title": "Aguardando",
+            "type": "integer"
+          },
+          "conceitos": {
+            "description": "Na ordem da plataforma: o vencimento mais antigo primeiro.",
+            "items": {
+              "$ref": "#/$defs/RevisoesDoConceitoOut"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "dia_de_estudo": {
+            "description": "O dia de estudo vira às 03:00.",
+            "format": "date",
+            "title": "Dia De Estudo",
+            "type": "string"
+          },
+          "feitas_hoje": {
+            "title": "Feitas Hoje",
+            "type": "integer"
+          },
+          "fuso": {
+            "default": "America/Sao_Paulo",
+            "title": "Fuso",
+            "type": "string"
+          },
+          "gerado_em": {
+            "format": "date-time",
+            "title": "Gerado Em",
+            "type": "string"
+          },
+          "limite_de_novos_por_dia": {
+            "title": "Limite De Novos Por Dia",
+            "type": "integer"
+          },
+          "novos_disponiveis_hoje": {
+            "description": "No app inteiro, mesmo com filtro.",
+            "title": "Novos Disponiveis Hoje",
+            "type": "integer"
+          },
+          "novos_na_fila": {
+            "title": "Novos Na Fila",
+            "type": "integer"
+          },
+          "proximo_vencimento": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Vencimento"
+          },
+          "proximos_dias": {
+            "description": "Sem os cards novos.",
+            "items": {
+              "$ref": "#/$defs/DiaPrevistoOut"
+            },
+            "title": "Proximos Dias",
+            "type": "array"
+          },
+          "vencidos": {
+            "title": "Vencidos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gerado_em",
+          "dia_de_estudo",
+          "vencidos",
+          "aguardando",
+          "proximo_vencimento",
+          "feitas_hoje",
+          "limite_de_novos_por_dia",
+          "novos_disponiveis_hoje",
+          "novos_na_fila",
+          "conceitos",
+          "proximos_dias"
+        ],
+        "title": "RevisoesOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "As revisões que o Rafael fez num período, uma a uma, com id e instante: é a evidência de que a revisão aconteceu. Em páginas.",
+      "inputSchema": {
+        "properties": {
+          "area": {
+            "default": "",
+            "description": "Parte do nome da área. Vazio: todas.",
+            "title": "Area",
+            "type": "string"
+          },
+          "ate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Último dia de estudo. Vazio: hoje.",
+            "title": "Ate"
+          },
+          "conceito_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Conceito Id"
+          },
+          "de": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Primeiro dia de estudo. Vazio: os últimos 7 dias.",
+            "title": "De"
+          },
+          "pagina": {
+            "default": 1,
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "por_pagina": {
+            "default": 100,
+            "description": "De 1 a 200.",
+            "title": "Por Pagina",
+            "type": "integer"
+          }
+        },
+        "title": "consultar_historicoArguments",
+        "type": "object"
+      },
+      "name": "consultar_historico",
+      "outputSchema": {
+        "$defs": {
+          "Nota": {
+            "description": "Quatro notas, na ordem do pior para o melhor desempenho de recuperação.",
+            "enum": [
+              "errei",
+              "dificil",
+              "bom",
+              "facil"
+            ],
+            "title": "Nota",
+            "type": "string"
+          },
+          "RevisaoFeitaOut": {
+            "properties": {
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Area"
+              },
+              "card_id": {
+                "format": "uuid",
+                "title": "Card Id",
+                "type": "string"
+              },
+              "conceito": {
+                "title": "Conceito",
+                "type": "string"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "dia_de_estudo": {
+                "format": "date",
+                "title": "Dia De Estudo",
+                "type": "string"
+              },
+              "nota": {
+                "$ref": "#/$defs/Nota"
+              },
+              "primeira_vez": {
+                "title": "Primeira Vez",
+                "type": "boolean"
+              },
+              "revisada_em": {
+                "format": "date-time",
+                "title": "Revisada Em",
+                "type": "string"
+              },
+              "revisao_id": {
+                "format": "uuid",
+                "title": "Revisao Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "revisao_id",
+              "card_id",
+              "conceito_id",
+              "conceito",
+              "area",
+              "nota",
+              "revisada_em",
+              "dia_de_estudo",
+              "primeira_vez"
+            ],
+            "title": "RevisaoFeitaOut",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "ate": {
+            "format": "date",
+            "title": "Ate",
+            "type": "string"
+          },
+          "de": {
+            "format": "date",
+            "title": "De",
+            "type": "string"
+          },
+          "fuso": {
+            "default": "America/Sao_Paulo",
+            "title": "Fuso",
+            "type": "string"
+          },
+          "gerado_em": {
+            "format": "date-time",
+            "title": "Gerado Em",
+            "type": "string"
+          },
+          "historico_desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Antes deste dia não há dados, o que é diferente de zero revisões.",
+            "title": "Historico Desde"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "revisoes": {
+            "items": {
+              "$ref": "#/$defs/RevisaoFeitaOut"
+            },
+            "title": "Revisoes",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gerado_em",
+          "de",
+          "ate",
+          "historico_desde",
+          "total",
+          "pagina",
+          "paginas",
+          "revisoes"
+        ],
+        "title": "HistoricoOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Contagens do que foi revisado num período: por dia, por nota e por área, onde houve mais \"errei\" e \"difícil\", e a situação dos cards. São contagens da plataforma, não domínio nem retenção: não estime nenhum dos dois a partir delas.",
+      "inputSchema": {
+        "properties": {
+          "area": {
+            "default": "",
+            "description": "Parte do nome da área. Vazio: todas.",
+            "title": "Area",
+            "type": "string"
+          },
+          "ate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Último dia de estudo. Vazio: hoje.",
+            "title": "Ate"
+          },
+          "de": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Primeiro dia de estudo. Vazio: os últimos 7 dias.",
+            "title": "De"
+          }
+        },
+        "title": "resumo_de_estudoArguments",
+        "type": "object"
+      },
+      "name": "resumo_de_estudo",
+      "outputSchema": {
+        "$defs": {
+          "AreaRevisadaOut": {
+            "properties": {
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Area"
+              },
+              "dificil": {
+                "title": "Dificil",
+                "type": "integer"
+              },
+              "errei": {
+                "title": "Errei",
+                "type": "integer"
+              },
+              "revisoes": {
+                "title": "Revisoes",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "area",
+              "revisoes",
+              "errei",
+              "dificil"
+            ],
+            "title": "AreaRevisadaOut",
+            "type": "object"
+          },
+          "CardDificilOut": {
+            "properties": {
+              "card_id": {
+                "format": "uuid",
+                "title": "Card Id",
+                "type": "string"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "dificil": {
+                "title": "Dificil",
+                "type": "integer"
+              },
+              "errei": {
+                "title": "Errei",
+                "type": "integer"
+              },
+              "frente": {
+                "title": "Frente",
+                "type": "string"
+              },
+              "revisoes": {
+                "title": "Revisoes",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "card_id",
+              "conceito_id",
+              "frente",
+              "revisoes",
+              "errei",
+              "dificil"
+            ],
+            "title": "CardDificilOut",
+            "type": "object"
+          },
+          "ConceitoDificilOut": {
+            "properties": {
+              "area": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Area"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "dificil": {
+                "title": "Dificil",
+                "type": "integer"
+              },
+              "errei": {
+                "title": "Errei",
+                "type": "integer"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "revisoes": {
+                "title": "Revisoes",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "nome",
+              "area",
+              "revisoes",
+              "errei",
+              "dificil"
+            ],
+            "title": "ConceitoDificilOut",
+            "type": "object"
+          },
+          "DiaDeRevisoesOut": {
+            "properties": {
+              "dia_de_estudo": {
+                "format": "date",
+                "title": "Dia De Estudo",
+                "type": "string"
+              },
+              "novos": {
+                "title": "Novos",
+                "type": "integer"
+              },
+              "revisoes": {
+                "title": "Revisoes",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "dia_de_estudo",
+              "revisoes",
+              "novos"
+            ],
+            "title": "DiaDeRevisoesOut",
+            "type": "object"
+          },
+          "NotasOut": {
+            "properties": {
+              "bom": {
+                "title": "Bom",
+                "type": "integer"
+              },
+              "dificil": {
+                "title": "Dificil",
+                "type": "integer"
+              },
+              "errei": {
+                "title": "Errei",
+                "type": "integer"
+              },
+              "facil": {
+                "title": "Facil",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "errei",
+              "dificil",
+              "bom",
+              "facil"
+            ],
+            "title": "NotasOut",
+            "type": "object"
+          },
+          "SituacaoDosCardsOut": {
+            "properties": {
+              "ativos": {
+                "title": "Ativos",
+                "type": "integer"
+              },
+              "descartados": {
+                "title": "Descartados",
+                "type": "integer"
+              },
+              "esperando_aprovacao": {
+                "title": "Esperando Aprovacao",
+                "type": "integer"
+              },
+              "suspensos": {
+                "description": "Aprovados que o Rafael tirou da revisão.",
+                "title": "Suspensos",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "ativos",
+              "esperando_aprovacao",
+              "descartados",
+              "suspensos"
+            ],
+            "title": "SituacaoDosCardsOut",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "ate": {
+            "format": "date",
+            "title": "Ate",
+            "type": "string"
+          },
+          "cards_agora": {
+            "$ref": "#/$defs/SituacaoDosCardsOut",
+            "description": "Como estão agora, não no período."
+          },
+          "cards_com_mais_dificuldade": {
+            "items": {
+              "$ref": "#/$defs/CardDificilOut"
+            },
+            "title": "Cards Com Mais Dificuldade",
+            "type": "array"
+          },
+          "cards_novos_iniciados": {
+            "title": "Cards Novos Iniciados",
+            "type": "integer"
+          },
+          "conceitos_com_mais_dificuldade": {
+            "items": {
+              "$ref": "#/$defs/ConceitoDificilOut"
+            },
+            "title": "Conceitos Com Mais Dificuldade",
+            "type": "array"
+          },
+          "de": {
+            "format": "date",
+            "title": "De",
+            "type": "string"
+          },
+          "fuso": {
+            "default": "America/Sao_Paulo",
+            "title": "Fuso",
+            "type": "string"
+          },
+          "gerado_em": {
+            "format": "date-time",
+            "title": "Gerado Em",
+            "type": "string"
+          },
+          "historico_desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Antes deste dia não há dados, o que é diferente de zero revisões.",
+            "title": "Historico Desde"
+          },
+          "por_area": {
+            "items": {
+              "$ref": "#/$defs/AreaRevisadaOut"
+            },
+            "title": "Por Area",
+            "type": "array"
+          },
+          "por_dia": {
+            "items": {
+              "$ref": "#/$defs/DiaDeRevisoesOut"
+            },
+            "title": "Por Dia",
+            "type": "array"
+          },
+          "por_nota": {
+            "$ref": "#/$defs/NotasOut"
+          },
+          "revisoes": {
+            "title": "Revisoes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gerado_em",
+          "de",
+          "ate",
+          "historico_desde",
+          "revisoes",
+          "cards_novos_iniciados",
+          "por_nota",
+          "por_dia",
+          "por_area",
+          "conceitos_com_mais_dificuldade",
+          "cards_com_mais_dificuldade",
+          "cards_agora"
+        ],
+        "title": "ResumoOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Os despejos que o Rafael registrou num período, com id, instante e quantas propostas saíram de cada um. É a evidência de que houve um despejo. O texto não vem.",
+      "inputSchema": {
+        "properties": {
+          "ate": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Último dia de estudo. Vazio: hoje.",
+            "title": "Ate"
+          },
+          "de": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Primeiro dia de estudo. Vazio: os últimos 7 dias.",
+            "title": "De"
+          },
+          "pagina": {
+            "default": 1,
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "por_pagina": {
+            "default": 100,
+            "description": "De 1 a 200.",
+            "title": "Por Pagina",
+            "type": "integer"
+          }
+        },
+        "title": "consultar_despejosArguments",
+        "type": "object"
+      },
+      "name": "consultar_despejos",
+      "outputSchema": {
+        "$defs": {
+          "DespejoFeitoOut": {
+            "properties": {
+              "cards": {
+                "title": "Cards",
+                "type": "integer"
+              },
+              "conceitos": {
+                "description": "Conceitos novos que saíram dele.",
+                "title": "Conceitos",
+                "type": "integer"
+              },
+              "despejo_id": {
+                "format": "uuid",
+                "title": "Despejo Id",
+                "type": "string"
+              },
+              "dia_de_estudo": {
+                "format": "date",
+                "title": "Dia De Estudo",
+                "type": "string"
+              },
+              "registrado_em": {
+                "format": "date-time",
+                "title": "Registrado Em",
+                "type": "string"
+              }
+            },
+            "required": [
+              "despejo_id",
+              "dia_de_estudo",
+              "registrado_em",
+              "conceitos",
+              "cards"
+            ],
+            "title": "DespejoFeitoOut",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "ate": {
+            "format": "date",
+            "title": "Ate",
+            "type": "string"
+          },
+          "de": {
+            "format": "date",
+            "title": "De",
+            "type": "string"
+          },
+          "despejos": {
+            "items": {
+              "$ref": "#/$defs/DespejoFeitoOut"
+            },
+            "title": "Despejos",
+            "type": "array"
+          },
+          "fuso": {
+            "default": "America/Sao_Paulo",
+            "title": "Fuso",
+            "type": "string"
+          },
+          "gerado_em": {
+            "format": "date-time",
+            "title": "Gerado Em",
+            "type": "string"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "paginas": {
+            "title": "Paginas",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gerado_em",
+          "de",
+          "ate",
+          "total",
+          "pagina",
+          "paginas",
+          "despejos"
+        ],
+        "title": "DespejosOut",
         "type": "object"
       }
     },
@@ -355,11 +1337,17 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Guarda o que o Rafael lembra de uma aula e propõe o que saiu disso, tudo ou nada. Antes, use consultar_conceitos: para o que já existe, mande os cards em cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. Tudo nasce proposto: quem aprova é o Rafael, na aba Aprovar da PWA. O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards.",
+      "description": "Guarda o que o Rafael lembra de uma aula e propõe o que saiu disso, tudo ou nada. Antes, use consultar_conceitos: para o que já existe, mande os cards em cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão; o resto espera por ele na aba Aprovar. Marque duvidoso no card cujo verso você não tem certeza. Diga a ele quantos entraram e quantos ficaram, e por quê. O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards.",
       "inputSchema": {
         "$defs": {
           "CardDoDespejoIn": {
             "properties": {
+              "duvidoso": {
+                "default": false,
+                "description": "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. Nunca faz um card entrar.",
+                "title": "Duvidoso",
+                "type": "boolean"
+              },
               "frente": {
                 "description": "A pergunta que o Rafael tenta responder de memória.",
                 "title": "Frente",
@@ -491,6 +1479,25 @@
       "name": "registrar_despejo",
       "outputSchema": {
         "$defs": {
+          "CardRetidoNoDespejoOut": {
+            "properties": {
+              "card_id": {
+                "format": "uuid",
+                "title": "Card Id",
+                "type": "string"
+              },
+              "motivo": {
+                "title": "Motivo",
+                "type": "string"
+              }
+            },
+            "required": [
+              "card_id",
+              "motivo"
+            ],
+            "title": "CardRetidoNoDespejoOut",
+            "type": "object"
+          },
           "ConceitoReaproveitadoOut": {
             "properties": {
               "conceito_id": {
@@ -541,6 +1548,15 @@
             "title": "Despejo Id",
             "type": "string"
           },
+          "entraram_na_revisao": {
+            "description": "Aprovados pela política do Rafael. Vazio com a automação desligada.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Entraram Na Revisao",
+            "type": "array"
+          },
           "frentes_repetidas": {
             "description": "Ficaram de fora: o conceito já tinha um card com a mesma frente.",
             "items": {
@@ -553,6 +1569,14 @@
             "description": "O mesmo texto já tinha entrado hoje: nada novo foi criado.",
             "title": "Ja Registrado",
             "type": "boolean"
+          },
+          "retidos": {
+            "description": "Seguraram na fila por uma conferência. Os demais criados também esperam.",
+            "items": {
+              "$ref": "#/$defs/CardRetidoNoDespejoOut"
+            },
+            "title": "Retidos",
+            "type": "array"
           }
         },
         "required": [
@@ -561,12 +1585,14 @@
           "conceitos_criados",
           "conceitos_reaproveitados",
           "card_ids",
-          "frentes_repetidas"
+          "frentes_repetidas",
+          "entraram_na_revisao",
+          "retidos"
         ],
         "title": "DespejoOut",
         "type": "object"
       }
     }
   ],
-  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe; só o Rafael aprova, edita ou descarta, na PWA. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Você não aprova, edita, descarta, suspende nem liga a automação. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 }

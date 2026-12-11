@@ -1,6 +1,6 @@
 # 0041 — Pôr no ar no notebook (fatia 7)
 
-- **Status:** Proposta · **Data:** 2026-12-10 · **Origem:** ADR 0016 (hospedagem opção A), ADR 0022 (Neon), ADR 0026 (endereço público), ADR 0037; plano da fatia 7 aprovado pelo Rafael em 2026-12-09
+- **Status:** Aceita (2026-12-10) · **Data:** 2026-12-10 · **Origem:** ADR 0016 (hospedagem opção A), ADR 0022 (Neon), ADR 0026 (endereço público), ADR 0037; plano da fatia 7 aprovado pelo Rafael em 2026-12-09
 
 ## Contexto
 A opção A (ADR 0016) põe a API e o MCP no notebook. Hoje eles sobem à mão, de dentro de uma conversa com o agente, e saem do ar quando a conversa fecha ou o notebook reinicia (aconteceu em 2026-12-08 e em 2026-12-09). O banco é o do Docker, sem cópia automática. E a pasta onde o agente trabalha é a mesma que serve o app: um ramo pela metade ou uma migração nova derrubaria o que o Rafael usa.

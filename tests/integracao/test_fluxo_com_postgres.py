@@ -77,7 +77,9 @@ class Sistema:
             cards=self.cards, conceitos=self.consulta, ids=self.ids, relogio=self.relogio
         ).executar(conceito_id=conceito_id, cards=PEDIDOS, origem=OrigemDoCard.DESPEJO)
         for card_id in card_ids:
-            AprovarCard(cards=self.cards, conceitos=self.consulta).executar(card_id=card_id)
+            AprovarCard(cards=self.cards, conceitos=self.consulta, relogio=self.relogio).executar(
+                card_id=card_id
+            )
         return card_ids
 
     def iniciar_sessao(self) -> SessaoDeRevisao:

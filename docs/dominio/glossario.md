@@ -39,11 +39,17 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Nota** | A resposta do Rafael a uma revisão: errei, difícil, bom ou fácil. | PRA |
 | **Confiança** | Grau de certeza marcado **antes** de revelar a resposta: chutando, talvez, seguro ou certeza. | PRA |
 | **Dia de estudo** | O dia do Rafael para o limite e o histórico: vira às 03:00 no fuso dele, não à meia-noite. | PRA |
-| **Proposto** | Conceito ou card sugerido (pela IA ou por um despejo) que só vale depois que o Rafael aprova. | TRA |
+| **Proposto** | Conceito ou card sugerido (pela IA ou por um despejo) que só vale depois que o Rafael aprova, ou a aprovação automática que ele ligou. | TRA |
 | **Propostas** | O que espera a decisão do Rafael na tela de aprovação: cada conceito proposto e cada card proposto, agrupados por conceito. É o número da aba "Aprovar". | TRA |
 | **Aprovar tudo** | Aprovar o conceito (se ainda proposto) e todos os cards propostos dele de uma vez, numa transação. | TRA |
+| **Aprovação automática** | Interruptor do Rafael: ligado, o card proposto por um assistente que passa nas conferências entra direto na revisão. | PRA |
+| **Retido** | Card que a aprovação automática deixou na fila, com o motivo à vista. | PRA |
+| **Duvidoso** | Marca do assistente quando não tem certeza do verso; só serve para segurar o card. | PRA |
+| **Lote** | Os cards que o Rafael aprovou de uma vez em "aprovar tudo o que espera"; os ainda não respondidos podem voltar para a fila. | PRA |
 | **Descartar** | Recusar uma proposta. Descartar um conceito descarta junto os cards propostos dele. O que já foi aprovado nunca é descartado nem apagado. | TRA |
-| **Suspenso** | Card aprovado fora da revisão por decisão do Rafael; não é apagado e pode voltar (F2). | PRA |
+| **Suspenso** | Card aprovado fora da revisão por decisão do Rafael; não é apagado e pode voltar. | PRA |
+| **Está errado** | Botão da revisão, depois de ver a resposta: suspende o card na hora, sem nota. | PRA |
+| **Corrigir** | Mudar a frente ou o verso de um card já aprovado, guardando a versão anterior. A agenda é mantida, salvo se o Rafael pedir para tratar como novo. | PRA |
 | **Origem do card** | De onde o card veio: manual (o Rafael escreveu), despejo ou assistente (a IA propôs fora de um despejo). | PRA |
 | **Vencido** | Card cuja revisão chegou. Se a agenda é por dia, vence desde a virada do dia de estudo em que cai (como no Anki); se é por hora (passos de minutos), na hora exata. | PRA |
 | **Card novo** | Card aprovado que nunca foi respondido. O limite diário (10) vale só para ele. | PRA |

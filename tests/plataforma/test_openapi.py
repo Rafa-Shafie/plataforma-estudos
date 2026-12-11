@@ -47,6 +47,16 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "listar_propostas",
         "propor_conceito_com_cards",
         "aprovar_conceito_com_cards",
+        # O que já foi aprovado (ADR 0031)
+        "suspender_card",
+        "reativar_card",
+        "corrigir_card",
+        "listar_suspensos",
+        # Aprovação automática (ADR 0042)
+        "consultar_automacao",
+        "mudar_automacao",
+        "aprovar_tudo",
+        "desfazer_lote",
     }
 
 
