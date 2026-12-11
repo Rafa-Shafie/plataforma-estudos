@@ -1,6 +1,6 @@
 # 0047 — Fila de aprendizado: o que falta estudar, separado do que se revisa
 
-- **Status:** Proposta · **Data:** 2026-12-11 · **Origem:** pedido do Rafael em 2026-12-11
+- **Status:** Aceita (2026-12-11) · **Data:** 2026-12-11 · **Origem:** pedido do Rafael em 2026-12-11
 
 ## Contexto
 Os assistentes identificam conceitos em projetos, cursos e conversas e propõem cards direto. Isso enche a revisão de assunto que o Rafael ainda não estudou. Falta um lugar para "preciso aprender isto" que não seja a revisão espaçada.
