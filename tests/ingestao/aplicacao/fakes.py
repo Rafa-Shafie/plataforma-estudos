@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 
 from estudos.compartilhado.identificador import GeradorDeIds
@@ -30,6 +30,10 @@ class RepositorioDeDespejosEmMemoria:
     def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Despejo]:
         no_periodo = [d for d in self.despejos if de <= d.dia_de_estudo <= ate]
         return sorted(no_periodo, key=lambda d: (d.registrado_em, d.id))
+
+    def listar_dos_cards(self, card_ids: Collection[CardId]) -> Sequence[Despejo]:
+        com_algum = [d for d in self.despejos if set(d.card_ids) & set(card_ids)]
+        return sorted(com_algum, key=lambda d: (d.registrado_em, d.id))
 
     def obter_do_dia(self, *, dia_de_estudo: date, impressao: str) -> Despejo | None:
         return next(

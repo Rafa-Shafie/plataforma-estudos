@@ -27,6 +27,11 @@ from estudos.pratica.aplicacao.aprovacao_automatica import (
     MudarAprovacaoAutomatica,
 )
 from estudos.pratica.aplicacao.arquivo import ArquivarAreas, ConsultarArquivo, TrazerDeVolta
+from estudos.pratica.aplicacao.conferencia import (
+    DarParecer,
+    ListarParaConferir,
+    ResultadoDoParecer,
+)
 from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
@@ -56,9 +61,11 @@ from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.card import SituacaoDoCard
+from estudos.pratica.dominio.conferencia import Veredito
 from estudos.pratica.dominio.erros import (
     CardNaoEstaAtivo,
     ConteudoDeCardInvalido,
+    ParecerInvalido,
     TransicaoDeCardInvalida,
 )
 
@@ -73,6 +80,7 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     CardNaoEstaAtivo: 409,
     ConteudoDeCardInvalido: 422,
     PedidoGrandeDemais: 422,
+    ParecerInvalido: 422,
 }
 
 
@@ -122,6 +130,10 @@ class CasosDeUsoDePratica(Protocol):
     def arquivar_areas(self) -> ArquivarAreas: ...
 
     def trazer_de_volta(self) -> TrazerDeVolta: ...
+
+    def listar_para_conferir(self) -> ListarParaConferir: ...
+
+    def dar_parecer(self) -> DarParecer: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePratica]]
@@ -187,6 +199,16 @@ class CardEditadoIn(BaseModel):
 
 class AutomacaoIn(BaseModel):
     ligada: bool
+    conferencia: bool | None = None
+    """Em branco, o segundo interruptor fica como está (ADR 0046)."""
+
+
+class ConferenciaDaEntradaOut(BaseModel):
+    veredito: Veredito
+    motivo: str
+    modelo: str
+    antes_frente: str | None
+    antes_verso: str | None
 
 
 class EntradaAutomaticaOut(BaseModel):
@@ -197,6 +219,7 @@ class EntradaAutomaticaOut(BaseModel):
     frente: str
     verso: str
     entrou_em: datetime
+    conferencia: ConferenciaDaEntradaOut | None
 
 
 class LoteAprovadoOut(BaseModel):
@@ -209,6 +232,35 @@ class AutomacaoOut(BaseModel):
     mudada_em: datetime | None
     entraram: list[EntradaAutomaticaOut]
     lote: LoteAprovadoOut | None
+    conferencia: bool
+    esperando_conferencia: int
+
+
+class CardParaConferirOut(BaseModel):
+    card_id: UUID
+    conceito_id: UUID
+    conceito: str
+    area: str | None
+    nivel: NivelDoConceito | None
+    frente: str
+    verso: str
+    origem: OrigemDoCard
+    modelo_declarado: str | None
+    outras_frentes: list[str]
+    texto_de_origem: str | None
+
+
+class ParecerIn(BaseModel):
+    card_id: UUID
+    veredito: Veredito
+    motivo: str = ""
+    modelo: str
+    frente: str | None = None
+    verso: str | None = None
+
+
+class ParecerOut(BaseModel):
+    resultado: ResultadoDoParecer
 
 
 class AprovarTudoIn(BaseModel):
@@ -279,6 +331,7 @@ class CardDaPropostaOut(BaseModel):
     criado_em: datetime
     retido_por: str | None = None
     """Por que a aprovação automática o deixou na fila."""
+    aguarda_conferencia: bool = False
 
 
 class PropostasDoConceitoOut(BaseModel):
@@ -317,6 +370,7 @@ def _propostas(propostas: PropostasDoConceito) -> PropostasDoConceitoOut:
                 origem=card.origem,
                 criado_em=card.criado_em,
                 retido_por=card.retido_por,
+                aguarda_conferencia=card.aguarda_conferencia,
             )
             for card in propostas.cards
         ],
@@ -406,9 +460,34 @@ def criar_router(transacao: Transacao) -> APIRouter:
 
     @router.put("/automacao", status_code=204)
     def mudar_automacao(pedido: AutomacaoIn) -> None:
-        """Liga ou desliga a aprovação automática. Só a PWA chega aqui."""
+        """Liga ou desliga a aprovação automática e a conferência. O MCP não chega aqui."""
         with transacao() as casos:
-            casos.mudar_aprovacao_automatica().executar(ligada=pedido.ligada)
+            casos.mudar_aprovacao_automatica().executar(
+                ligada=pedido.ligada, conferencia=pedido.conferencia
+            )
+
+    # --- conferência por um segundo modelo (ADR 0046) ---
+
+    @router.get("/conferencia")
+    def listar_para_conferir() -> list[CardParaConferirOut]:
+        """O que espera o parecer, com o contexto que o conferente precisa."""
+        with transacao() as casos:
+            cards = casos.listar_para_conferir().executar()
+        return [CardParaConferirOut.model_validate(c, from_attributes=True) for c in cards]
+
+    @router.post("/conferencia")
+    def dar_parecer(pedido: ParecerIn) -> ParecerOut:
+        """Aplica o parecer de um card. Quem já não espera é ignorado."""
+        with transacao() as casos:
+            resultado = casos.dar_parecer().executar(
+                card_id=CardId(pedido.card_id),
+                veredito=pedido.veredito,
+                motivo=pedido.motivo,
+                modelo=pedido.modelo,
+                frente=pedido.frente,
+                verso=pedido.verso,
+            )
+        return ParecerOut(resultado=resultado)
 
     @router.post("/propostas/aprovar-tudo")
     def aprovar_tudo(pedido: AprovarTudoIn) -> CardsAprovadosOut:

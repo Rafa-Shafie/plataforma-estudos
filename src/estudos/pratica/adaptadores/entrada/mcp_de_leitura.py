@@ -151,6 +151,9 @@ class CardDificilOut(BaseModel):
 class EntradasOut(BaseModel):
     pela_politica: int = Field(description="Entraram sozinhos, pela aprovação automática.")
     pelo_rafael: int = Field(description="O Rafael aprovou, um a um ou a fila inteira.")
+    pela_conferencia: int = Field(
+        description="Entraram depois do parecer de um segundo modelo, com a conferência ligada."
+    )
 
 
 class SituacaoDosCardsOut(BaseModel):

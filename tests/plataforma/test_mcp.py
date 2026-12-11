@@ -184,6 +184,7 @@ def test_propor_cards_usa_a_origem_assistente_e_nao_repete() -> None:
         "frentes_repetidas": ["Custo de inserir?"],
         "entraram_na_revisao": [],
         "retidos": [],
+        "aguardando_conferencia": [],
     }
     [conceito] = _chamar(aplicacao, "listar_propostas")["propostas"]
     assert [card["origem"] for card in conceito["cards"]] == ["despejo", "assistente"]
@@ -336,7 +337,11 @@ def test_ligada_o_despejo_entra_na_revisao_e_o_duvidoso_fica_com_o_motivo() -> N
     [proposta] = _chamar(aplicacao, "listar_propostas")["propostas"]
     assert [card["retido_por"] for card in proposta["cards"]] == [retido["motivo"]]
     resumo = _chamar(aplicacao, "resumo_de_estudo")
-    assert resumo["entraram_no_periodo"] == {"pela_politica": 1, "pelo_rafael": 0}
+    assert resumo["entraram_no_periodo"] == {
+        "pela_politica": 1,
+        "pelo_rafael": 0,
+        "pela_conferencia": 0,
+    }
 
 
 def test_desligada_nada_entra_pelo_assistente() -> None:
@@ -350,3 +355,24 @@ def test_nenhuma_ferramenta_liga_ou_aprova() -> None:
 
     for proibido in ("aprov", "ligar", "descart", "suspend", "corrig", "automa", "respond"):
         assert not [nome for nome in nomes if proibido in nome], proibido
+
+
+def test_com_a_conferencia_o_assistente_sabe_que_o_card_ainda_nao_entrou() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    aplicacao.casos.mudar_aprovacao_automatica().executar(ligada=True, conferencia=True)
+
+    despejo = _chamar(
+        aplicacao,
+        "registrar_despejo",
+        texto="404 é não encontrado.",
+        conceitos_novos=[
+            {"nome": "Status HTTP", "cards": [{"frente": "404 é?", "verso": "Não encontrado."}]}
+        ],
+        modelo="GPT Sol",
+    )
+
+    [card_id] = despejo["card_ids"]
+    assert despejo["entraram_na_revisao"] == []
+    assert despejo["aguardando_conferencia"] == [card_id]
+    [para_conferir] = aplicacao.casos.listar_para_conferir().executar()
+    assert para_conferir.modelo_declarado == "GPT Sol"

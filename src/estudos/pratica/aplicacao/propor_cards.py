@@ -17,6 +17,8 @@ from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.dominio.card import Card
 from estudos.pratica.dominio.conteudo import PerguntaResposta
 
+TAMANHO_MAXIMO_DO_MODELO = 100
+
 
 class ProporCards:
     def __init__(
@@ -54,6 +56,7 @@ class ProporCards:
                 conteudo=PerguntaResposta(frente=pedido.frente, verso=pedido.verso),
                 origem=origem,
                 criado_em=agora,
+                modelo_declarado=(pedido.modelo or "").strip()[:TAMANHO_MAXIMO_DO_MODELO] or None,
             )
             for pedido in cards
         ]

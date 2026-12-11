@@ -62,7 +62,7 @@ export interface paths {
         get: operations["consultar_automacao"];
         /**
          * Mudar Automacao
-         * @description Liga ou desliga a aprovação automática. Só a PWA chega aqui.
+         * @description Liga ou desliga a aprovação automática e a conferência. O MCP não chega aqui.
          */
         put: operations["mudar_automacao"];
         post?: never;
@@ -358,6 +358,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conferencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Para Conferir
+         * @description O que espera o parecer, com o contexto que o conferente precisa.
+         */
+        get: operations["listar_para_conferir"];
+        put?: never;
+        /**
+         * Dar Parecer
+         * @description Aplica o parecer de um card. Quem já não espera é ignorado.
+         */
+        post: operations["dar_parecer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/propostas": {
         parameters: {
             query?: never;
@@ -507,13 +531,19 @@ export interface components {
         };
         /** AutomacaoIn */
         AutomacaoIn: {
+            /** Conferencia */
+            conferencia?: boolean | null;
             /** Ligada */
             ligada: boolean;
         };
         /** AutomacaoOut */
         AutomacaoOut: {
+            /** Conferencia */
+            conferencia: boolean;
             /** Entraram */
             entraram: components["schemas"]["EntradaAutomaticaOut"][];
+            /** Esperando Conferencia */
+            esperando_conferencia: number;
             /** Ligada */
             ligada: boolean;
             lote: components["schemas"]["LoteAprovadoOut"] | null;
@@ -522,6 +552,11 @@ export interface components {
         };
         /** CardDaPropostaOut */
         CardDaPropostaOut: {
+            /**
+             * Aguarda Conferencia
+             * @default false
+             */
+            aguarda_conferencia: boolean;
             /**
              * Criado Em
              * Format: date-time
@@ -575,6 +610,35 @@ export interface components {
             id: string;
             origem: components["schemas"]["OrigemDoCard"];
             situacao: components["schemas"]["SituacaoDoCard"];
+            /** Verso */
+            verso: string;
+        };
+        /** CardParaConferirOut */
+        CardParaConferirOut: {
+            /** Area */
+            area: string | null;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Conceito */
+            conceito: string;
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Frente */
+            frente: string;
+            /** Modelo Declarado */
+            modelo_declarado: string | null;
+            nivel: components["schemas"]["NivelDoConceito"] | null;
+            origem: components["schemas"]["OrigemDoCard"];
+            /** Outras Frentes */
+            outras_frentes: string[];
+            /** Texto De Origem */
+            texto_de_origem: string | null;
             /** Verso */
             verso: string;
         };
@@ -688,6 +752,18 @@ export interface components {
             nome: string;
             situacao: components["schemas"]["SituacaoDeAprovacao"];
         };
+        /** ConferenciaDaEntradaOut */
+        ConferenciaDaEntradaOut: {
+            /** Antes Frente */
+            antes_frente: string | null;
+            /** Antes Verso */
+            antes_verso: string | null;
+            /** Modelo */
+            modelo: string;
+            /** Motivo */
+            motivo: string;
+            veredito: components["schemas"]["Veredito"];
+        };
         /** CorrecaoIn */
         CorrecaoIn: {
             /** Frente */
@@ -716,6 +792,7 @@ export interface components {
              * Format: uuid
              */
             conceito_id: string;
+            conferencia: components["schemas"]["ConferenciaDaEntradaOut"] | null;
             /**
              * Entrou Em
              * Format: date-time
@@ -766,6 +843,30 @@ export interface components {
          * @enum {string}
          */
         OrigemDoCard: "manual" | "despejo" | "assistente";
+        /** ParecerIn */
+        ParecerIn: {
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Frente */
+            frente?: string | null;
+            /** Modelo */
+            modelo: string;
+            /**
+             * Motivo
+             * @default
+             */
+            motivo: string;
+            veredito: components["schemas"]["Veredito"];
+            /** Verso */
+            verso?: string | null;
+        };
+        /** ParecerOut */
+        ParecerOut: {
+            resultado: components["schemas"]["ResultadoDoParecer"];
+        };
         /** PropostaCriadaOut */
         PropostaCriadaOut: {
             /** Card Ids */
@@ -820,6 +921,11 @@ export interface components {
              */
             vence_em: string;
         };
+        /**
+         * ResultadoDoParecer
+         * @enum {string}
+         */
+        ResultadoDoParecer: "aprovado" | "corrigido" | "retido" | "ignorado";
         /** SaudeOut */
         SaudeOut: {
             /**
@@ -863,6 +969,11 @@ export interface components {
          * @enum {string}
          */
         SituacaoDoCard: "proposto" | "ativo" | "descartado" | "suspenso";
+        /**
+         * Veredito
+         * @enum {string}
+         */
+        Veredito: "aprovar" | "corrigir" | "reter";
     };
     responses: never;
     parameters: never;
@@ -1826,6 +1937,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    listar_para_conferir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardParaConferirOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    dar_parecer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParecerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParecerOut"];
+                };
             };
             /** @description Not Found */
             404: {

@@ -137,6 +137,12 @@
         "$defs": {
           "CardPendenteOut": {
             "properties": {
+              "aguarda_conferencia": {
+                "default": false,
+                "description": "Espera um segundo modelo conferir antes de entrar.",
+                "title": "Aguarda Conferencia",
+                "type": "boolean"
+              },
               "card_id": {
                 "format": "uuid",
                 "title": "Card Id",
@@ -285,7 +291,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Propõe cards para um conceito que já existe, fora de um despejo. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão (entraram_na_revisao); o resto espera por ele na aba Aprovar (retidos, com o motivo). Desligada, tudo espera. Diga a ele quantos entraram e quantos ficaram. Para um conceito que ainda não existe, use registrar_despejo.",
+      "description": "Propõe cards para um conceito que já existe, fora de um despejo. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão (entraram_na_revisao); o resto espera por ele na aba Aprovar (retidos, com o motivo). Desligada, tudo espera. Com a conferência ligada, o que passaria direto espera um segundo modelo (aguardando_conferencia). Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram. Para um conceito que ainda não existe, use registrar_despejo.",
       "inputSchema": {
         "$defs": {
           "CardIn": {
@@ -329,6 +335,19 @@
             "format": "uuid",
             "title": "Conceito Id",
             "type": "string"
+          },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "O nome do modelo que escreveu os cards, como você se identifica. Fica registrado.",
+            "title": "Modelo"
           }
         },
         "required": [
@@ -362,6 +381,15 @@
           }
         },
         "properties": {
+          "aguardando_conferencia": {
+            "description": "Ainda não entraram: esperam um segundo modelo conferir.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Aguardando Conferencia",
+            "type": "array"
+          },
           "card_ids": {
             "description": "Os cards criados.",
             "items": {
@@ -401,7 +429,8 @@
           "card_ids",
           "frentes_repetidas",
           "entraram_na_revisao",
-          "retidos"
+          "retidos",
+          "aguardando_conferencia"
         ],
         "title": "CardsPropostosOut",
         "type": "object"
@@ -1031,6 +1060,11 @@
           },
           "EntradasOut": {
             "properties": {
+              "pela_conferencia": {
+                "description": "Entraram depois do parecer de um segundo modelo, com a conferência ligada.",
+                "title": "Pela Conferencia",
+                "type": "integer"
+              },
               "pela_politica": {
                 "description": "Entraram sozinhos, pela aprovação automática.",
                 "title": "Pela Politica",
@@ -1044,7 +1078,8 @@
             },
             "required": [
               "pela_politica",
-              "pelo_rafael"
+              "pelo_rafael",
+              "pela_conferencia"
             ],
             "title": "EntradasOut",
             "type": "object"
@@ -1368,7 +1403,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Guarda o que o Rafael lembra de uma aula e propõe o que saiu disso, tudo ou nada. Antes, use consultar_conceitos: para o que já existe, mande os cards em cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão; o resto espera por ele na aba Aprovar. Marque duvidoso no card cujo verso você não tem certeza. Diga a ele quantos entraram e quantos ficaram, e por quê. O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards.",
+      "description": "Guarda o que o Rafael lembra de uma aula e propõe o que saiu disso, tudo ou nada. Antes, use consultar_conceitos: para o que já existe, mande os cards em cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na revisão; o resto espera por ele na aba Aprovar. Marque duvidoso no card cujo verso você não tem certeza. Com a conferência ligada, o que passaria direto espera um segundo modelo (aguardando_conferencia): não diga que entrou. Informe em modelo o seu nome de modelo. Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram, e por quê. O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards.",
       "inputSchema": {
         "$defs": {
           "CardDoDespejoIn": {
@@ -1495,6 +1530,19 @@
             "title": "Conceitos Novos",
             "type": "array"
           },
+          "modelo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "O nome do modelo que escreveu os cards, como você se identifica. Fica registrado.",
+            "title": "Modelo"
+          },
           "texto": {
             "description": "O que o Rafael lembrou, como ele escreveu, sem completar.",
             "title": "Texto",
@@ -1550,6 +1598,15 @@
           }
         },
         "properties": {
+          "aguardando_conferencia": {
+            "description": "Ainda não entraram: esperam um segundo modelo conferir.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Aguardando Conferencia",
+            "type": "array"
+          },
           "card_ids": {
             "items": {
               "format": "uuid",
@@ -1618,12 +1675,13 @@
           "card_ids",
           "frentes_repetidas",
           "entraram_na_revisao",
-          "retidos"
+          "retidos",
+          "aguardando_conferencia"
         ],
         "title": "DespejoOut",
         "type": "object"
       }
     }
   ],
-  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Você não aprova, edita, descarta, suspende nem liga a automação. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 }

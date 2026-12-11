@@ -45,6 +45,8 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Aprovação automática** | Interruptor do Rafael: ligado, o card proposto por um assistente que passa nas conferências entra direto na revisão. | PRA |
 | **Retido** | Card que a aprovação automática deixou na fila, com o motivo à vista. | PRA |
 | **Duvidoso** | Marca do assistente quando não tem certeza do verso; só serve para segurar o card. | PRA |
+| **Conferência** | Segunda opinião, de outro modelo (Claude Opus), sobre um card proposto que ia entrar sozinho. Só existe com a aprovação automática e a conferência ligadas. | PRA |
+| **Parecer** | O que a conferência disse de um card: aprovar, corrigir ou reter, com o motivo e o modelo que conferiu. | PRA |
 | **Lote** | Os cards que o Rafael aprovou de uma vez em "aprovar tudo o que espera"; os ainda não respondidos podem voltar para a fila. | PRA |
 | **Descartar** | Recusar uma proposta. Descartar um conceito descarta junto os cards propostos dele. O que já foi aprovado nunca é descartado nem apagado. | TRA |
 | **Suspenso** | Card aprovado fora da revisão por decisão do Rafael; não é apagado e pode voltar. | PRA |

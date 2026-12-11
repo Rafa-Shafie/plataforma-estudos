@@ -19,3 +19,7 @@ class CardNaoEstaAtivo(ErroDeDominio):
 
 class ParametrosDeRevisaoInvalidos(ErroDeDominio):
     """Os parâmetros de revisão não fazem sentido."""
+
+
+class ParecerInvalido(ErroDeDominio):
+    """O parecer da conferência está incompleto."""

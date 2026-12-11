@@ -8,8 +8,10 @@ from zoneinfo import ZoneInfo
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.pratica.aplicacao.aprovacao_automatica import (
     AplicarPolitica,
+    ConsultarAutomacao,
     MudarAprovacaoAutomatica,
 )
+from estudos.pratica.aplicacao.conferencia import DarParecer, ListarParaConferir
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -29,6 +31,7 @@ from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, Relog
 from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
     ConsultaDeConceitosFalsa,
+    FontesDosCardsEmMemoria,
     RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
     RepositorioDeRevisoesEmMemoria,
@@ -46,6 +49,7 @@ class Cenario:
         self.revisoes = RepositorioDeRevisoesEmMemoria()
         self.agendador = AgendadorDeTeste()
         self.politica = RepositorioDaPoliticaEmMemoria()
+        self.fontes = FontesDosCardsEmMemoria()
         self.conceitos = ConsultaDeConceitosFalsa(self.ids)
         self.publicador = PublicadorEmMemoria()
         self.parametros = ParametrosDeRevisao(
@@ -86,9 +90,37 @@ class Cenario:
             politica=self.aplicar_politica(),
         )
 
-    def ligar_aprovacao_automatica(self, *, ligada: bool = True) -> None:
+    def ligar_aprovacao_automatica(
+        self, *, ligada: bool = True, conferencia: bool | None = None
+    ) -> None:
         MudarAprovacaoAutomatica(politica=self.politica, relogio=self.relogio).executar(
-            ligada=ligada
+            ligada=ligada, conferencia=conferencia
+        )
+
+    def consultar_automacao(self) -> ConsultarAutomacao:
+        return ConsultarAutomacao(
+            cards=self.cards,
+            conceitos=self.conceitos,
+            politica=self.politica,
+            relogio=self.relogio,
+        )
+
+    def listar_para_conferir(self) -> ListarParaConferir:
+        return ListarParaConferir(
+            cards=self.cards,
+            conceitos=self.conceitos,
+            politica=self.politica,
+            fontes=self.fontes,
+        )
+
+    def dar_parecer(self) -> DarParecer:
+        return DarParecer(
+            cards=self.cards,
+            conceitos=self.conceitos,
+            comandos=self.conceitos,
+            politica=self.politica,
+            ids=self.ids,
+            relogio=self.relogio,
         )
 
     def aprovar_card(self) -> AprovarCard:

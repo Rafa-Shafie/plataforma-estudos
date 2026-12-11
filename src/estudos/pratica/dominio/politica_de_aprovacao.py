@@ -33,10 +33,12 @@ _ACENTO_DE_LETRA = re.compile(r"(?<=[a-z])[\u0300-\u036f]+")
 
 @dataclass(frozen=True)
 class PoliticaDeAprovacao:
-    """O interruptor do Rafael. De fábrica, desligado."""
+    """Os interruptores do Rafael. De fábrica, desligados."""
 
     ligada: bool = False
     mudada_em: datetime | None = None
+    conferencia: bool = False
+    """O que entraria sozinho espera antes o parecer de um segundo modelo (ADR 0046)."""
 
 
 def palavras(texto: str) -> frozenset[str]:

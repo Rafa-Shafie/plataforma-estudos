@@ -39,7 +39,9 @@ DESCRICAO_DO_DESPEJO = (
     "Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. "
     "Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na "
     "revisão; o resto espera por ele na aba Aprovar. Marque duvidoso no card cujo verso você não "
-    "tem certeza. Diga a ele quantos entraram e quantos ficaram, e por quê. "
+    "tem certeza. Com a conferência ligada, o que passaria direto espera um segundo modelo "
+    "(aguardando_conferencia): não diga que entrou. Informe em modelo o seu nome de modelo. "
+    "Diga a ele quantos entraram, quantos esperam a conferência e quantos ficaram, e por quê. "
     "O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards."
 )
 
@@ -136,6 +138,9 @@ class DespejoOut(BaseModel):
     retidos: list[CardRetidoNoDespejoOut] = Field(
         description="Seguraram na fila por uma conferência. Os demais criados também esperam."
     )
+    aguardando_conferencia: list[UUID] = Field(
+        description="Ainda não entraram: esperam um segundo modelo conferir."
+    )
 
 
 class DespejoFeitoOut(BaseModel):
@@ -191,6 +196,15 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
         ],
         conceitos_novos: tuple[ConceitoNovoIn, ...] = (),
         cards_para_conceitos: tuple[CardsDeConceitoExistenteIn, ...] = (),
+        modelo: Annotated[
+            str | None,
+            Field(
+                description=(
+                    "O nome do modelo que escreveu os cards, como você se identifica. "
+                    "Fica registrado."
+                )
+            ),
+        ] = None,
     ) -> DespejoOut:
         with transacao() as casos:
             registrado = casos.registrar_despejo().executar(
@@ -200,13 +214,14 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
                         nome=novo.nome,
                         area=novo.area,
                         nivel=novo.nivel,
-                        cards=_pedidos(novo.cards),
+                        cards=_pedidos(novo.cards, modelo),
                     )
                     for novo in conceitos_novos
                 ],
                 cards_para_conceitos=[
                     CardsParaConceito(
-                        conceito_id=ConceitoId(lote.conceito_id), cards=_pedidos(lote.cards)
+                        conceito_id=ConceitoId(lote.conceito_id),
+                        cards=_pedidos(lote.cards, modelo),
                     )
                     for lote in cards_para_conceitos
                 ],
@@ -226,8 +241,12 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
                 CardRetidoNoDespejoOut(card_id=r.card_id, motivo=r.motivo)
                 for r in registrado.retidos
             ],
+            aguardando_conferencia=list(registrado.aguardando),
         )
 
 
-def _pedidos(cards: list[CardDoDespejoIn]) -> tuple[CardProposto, ...]:
-    return tuple(CardProposto(frente=c.frente, verso=c.verso, duvidoso=c.duvidoso) for c in cards)
+def _pedidos(cards: list[CardDoDespejoIn], modelo: str | None) -> tuple[CardProposto, ...]:
+    return tuple(
+        CardProposto(frente=c.frente, verso=c.verso, duvidoso=c.duvidoso, modelo=modelo)
+        for c in cards
+    )

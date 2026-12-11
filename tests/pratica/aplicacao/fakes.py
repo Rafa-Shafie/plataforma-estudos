@@ -217,6 +217,16 @@ class RepositorioDaPoliticaEmMemoria:
         self._politica = politica
 
 
+class FontesDosCardsEmMemoria:
+    """De que texto cada card saiu. O teste preenche."""
+
+    def __init__(self) -> None:
+        self.textos_por_card: dict[CardId, str] = {}
+
+    def textos(self, card_ids: Collection[CardId]) -> Mapping[CardId, str]:
+        return {i: self.textos_por_card[i] for i in card_ids if i in self.textos_por_card}
+
+
 class RepositorioDeRevisoesEmMemoria:
     def __init__(self) -> None:
         self.revisoes: list[Revisao] = []

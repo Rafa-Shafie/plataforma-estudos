@@ -78,6 +78,7 @@ class ProporCardsSemRepetir:
             frentes_repetidas=tuple(repetidas),
             aprovados=decisao.aprovados,
             retidos=decisao.retidos,
+            aguardando=decisao.aguardando,
         )
 
 

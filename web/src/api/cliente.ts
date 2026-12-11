@@ -63,7 +63,8 @@ export interface ApiDeAprovacao {
   reativarCard(cardId: string): Promise<void>;
   suspenderCard(cardId: string): Promise<void>;
   buscarAutomacao(): Promise<Automacao>;
-  mudarAutomacao(ligada: boolean): Promise<void>;
+  /** Sem `conferencia`, o segundo interruptor fica como está (ADR 0046). */
+  mudarAutomacao(ligada: boolean, conferencia?: boolean): Promise<void>;
   aprovarTudo(conceitoIds: string[], cardIds: string[]): Promise<void>;
   desfazerLote(): Promise<void>;
   buscarArquivo(): Promise<Arquivo>;
@@ -96,7 +97,8 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
     reativarCard: (cardId) =>
       semDados(() => cliente.POST("/api/cards/{card_id}/reativar", noCard(cardId))),
     buscarAutomacao: () => comDados(() => cliente.GET("/api/automacao")),
-    mudarAutomacao: (ligada) => semDados(() => cliente.PUT("/api/automacao", { body: { ligada } })),
+    mudarAutomacao: (ligada, conferencia) =>
+      semDados(() => cliente.PUT("/api/automacao", { body: { ligada, conferencia } })),
     aprovarTudo: (conceitoIds, cardIds) =>
       semDados(() =>
         cliente.POST("/api/propostas/aprovar-tudo", {

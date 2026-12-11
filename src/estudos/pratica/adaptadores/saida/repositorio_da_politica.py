@@ -1,4 +1,4 @@
-"""O interruptor da aprovação automática no Postgres. Não faz commit."""
+"""Os interruptores da aprovação automática no Postgres. Não faz commit."""
 
 from __future__ import annotations
 
@@ -20,10 +20,19 @@ class RepositorioDaPoliticaPostgres:
         registro = self._sessao.get(PoliticaRegistro, _UNICA)
         if registro is None:
             return PoliticaDeAprovacao()
-        return PoliticaDeAprovacao(ligada=registro.ligada, mudada_em=registro.mudada_em)
+        return PoliticaDeAprovacao(
+            ligada=registro.ligada,
+            mudada_em=registro.mudada_em,
+            conferencia=registro.conferencia,
+        )
 
     def salvar(self, politica: PoliticaDeAprovacao) -> None:
         self._sessao.merge(
-            PoliticaRegistro(id=_UNICA, ligada=politica.ligada, mudada_em=politica.mudada_em)
+            PoliticaRegistro(
+                id=_UNICA,
+                ligada=politica.ligada,
+                mudada_em=politica.mudada_em,
+                conferencia=politica.conferencia,
+            )
         )
         self._sessao.flush()
