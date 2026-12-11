@@ -809,6 +809,12 @@ export interface components {
             motivo: string;
             veredito: components["schemas"]["Veredito"];
         };
+        /**
+         * Confianca
+         * @description Quatro graus, do menos ao mais seguro. É opcional: pular deixa a revisão sem ela.
+         * @enum {string}
+         */
+        Confianca: "chutando" | "talvez" | "seguro" | "certeza";
         /** CorrecaoIn */
         CorrecaoIn: {
             /** Frente */
@@ -1006,6 +1012,7 @@ export interface components {
         };
         /** RespostaIn */
         RespostaIn: {
+            confianca?: components["schemas"]["Confianca"] | null;
             nota: components["schemas"]["Nota"];
         };
         /** RespostaOut */

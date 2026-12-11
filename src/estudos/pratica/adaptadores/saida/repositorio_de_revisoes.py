@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.adaptadores.saida.modelos import RevisaoRegistro
 from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.revisao import Revisao
 
@@ -31,6 +32,7 @@ class RepositorioDeRevisoesPostgres:
                 revisada_em=revisao.revisada_em,
                 dia_de_estudo=revisao.dia_de_estudo,
                 era_nova=revisao.era_nova,
+                confianca=None if revisao.confianca is None else revisao.confianca.value,
             )
         )
         self._sessao.flush()
@@ -67,4 +69,5 @@ def _para_dominio(registro: RevisaoRegistro) -> Revisao:
         revisada_em=registro.revisada_em,
         dia_de_estudo=registro.dia_de_estudo,
         era_nova=registro.era_nova,
+        confianca=None if registro.confianca is None else Confianca(registro.confianca),
     )

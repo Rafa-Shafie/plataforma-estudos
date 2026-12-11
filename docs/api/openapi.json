@@ -754,6 +754,17 @@
         "title": "ConferenciaDaEntradaOut",
         "type": "object"
       },
+      "Confianca": {
+        "description": "Quatro graus, do menos ao mais seguro. É opcional: pular deixa a revisão sem ela.",
+        "enum": [
+          "chutando",
+          "talvez",
+          "seguro",
+          "certeza"
+        ],
+        "title": "Confianca",
+        "type": "string"
+      },
       "CorrecaoIn": {
         "properties": {
           "frente": {
@@ -1217,6 +1228,16 @@
       },
       "RespostaIn": {
         "properties": {
+          "confianca": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confianca"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "nota": {
             "$ref": "#/components/schemas/Nota"
           }

@@ -7,6 +7,7 @@ import type { components, paths } from "./esquema";
 export type Sessao = components["schemas"]["SessaoOut"];
 export type CardParaRevisar = components["schemas"]["CardParaRevisarOut"];
 export type Nota = components["schemas"]["Nota"];
+export type Confianca = components["schemas"]["Confianca"];
 export type Resposta = components["schemas"]["RespostaOut"];
 export type PropostasDoConceito = components["schemas"]["PropostasDoConceitoOut"];
 export type CardDaProposta = components["schemas"]["CardDaPropostaOut"];
@@ -37,7 +38,8 @@ export class ErroDaApi extends Error {
 /** O que a tela de revisão precisa do servidor. Os testes usam uma versão falsa. */
 export interface ApiDeRevisao {
   buscarSessao(): Promise<Sessao>;
-  responder(cardId: string, nota: Nota): Promise<Resposta>;
+  /** `confianca` é a marcada antes de revelar; fica de fora se ele pulou (ADR 0037). */
+  responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta>;
   /** Tira o card da revisão sem apagar nada (ADR 0031). */
   suspenderCard(cardId: string): Promise<void>;
 }
@@ -99,9 +101,12 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
           body: mudanca,
         }),
       ),
-    responder: (cardId, nota) =>
+    responder: (cardId, nota, confianca) =>
       comDados(() =>
-        cliente.POST("/api/cards/{card_id}/resposta", { ...noCard(cardId), body: { nota } }),
+        cliente.POST("/api/cards/{card_id}/resposta", {
+          ...noCard(cardId),
+          body: { nota, confianca: confianca ?? null },
+        }),
       ),
     suspenderCard: (cardId) =>
       semDados(() => cliente.POST("/api/cards/{card_id}/suspender", noCard(cardId))),

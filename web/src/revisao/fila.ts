@@ -1,7 +1,7 @@
 // A fila da sessão, como um reducer puro: fácil de testar sem tela e sem servidor.
 // A regra (o que vence hoje, o limite de novos, a agenda) é do servidor; aqui só a ordem
 // da tela (ADR 0024).
-import type { CardParaRevisar, Sessao } from "../api/cliente";
+import type { CardParaRevisar, Confianca, Sessao } from "../api/cliente";
 
 export type Estado =
   | { fase: "carregando"; feitos: number }
@@ -9,6 +9,8 @@ export type Estado =
       fase: "revisando";
       fila: readonly CardParaRevisar[];
       revelado: boolean;
+      /** A confiança marcada antes de revelar; nada se ele pulou (ADR 0037). */
+      confianca: Confianca | null;
       enviando: boolean;
       erro: string | null;
       feitos: number;
@@ -20,7 +22,7 @@ export type Estado =
 export type Acao =
   | { tipo: "sessao-carregada"; sessao: Sessao }
   | { tipo: "falhou-ao-carregar"; mensagem: string }
-  | { tipo: "revelar" }
+  | { tipo: "revelar"; confianca?: Confianca }
   | { tipo: "enviando" }
   | { tipo: "respondido" }
   | { tipo: "suspenso" }
@@ -36,7 +38,15 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       const { vencidos, novos, aguardando, proximo_vencimento } = acao.sessao;
       const fila = [...vencidos, ...novos];
       if (fila.length > 0) {
-        return { fase: "revisando", fila, revelado: false, enviando: false, erro: null, feitos };
+        return {
+          fase: "revisando",
+          fila,
+          revelado: false,
+          confianca: null,
+          enviando: false,
+          erro: null,
+          feitos,
+        };
       }
       if (aguardando > 0 && proximo_vencimento !== null) {
         return {
@@ -52,7 +62,7 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       return { fase: "falha", mensagem: acao.mensagem, feitos };
     case "revelar":
       if (estado.fase !== "revisando" || estado.revelado) return estado;
-      return { ...estado, revelado: true };
+      return { ...estado, revelado: true, confianca: acao.confianca ?? null };
     case "enviando":
       if (estado.fase !== "revisando" || !estado.revelado || estado.enviando) return estado;
       return { ...estado, enviando: true, erro: null };
@@ -61,14 +71,22 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       const fila = estado.fila.slice(1);
       // Fila vazia: pergunta de novo ao servidor, que sabe se algum errado já voltou.
       if (fila.length === 0) return { fase: "carregando", feitos: feitos + 1 };
-      return { ...estado, fila, revelado: false, enviando: false, erro: null, feitos: feitos + 1 };
+      return {
+        ...estado,
+        fila,
+        revelado: false,
+        confianca: null,
+        enviando: false,
+        erro: null,
+        feitos: feitos + 1,
+      };
     }
     case "suspenso": {
       // Sai da fila sem contar como feito: não houve resposta.
       if (estado.fase !== "revisando" || !estado.enviando) return estado;
       const fila = estado.fila.slice(1);
       if (fila.length === 0) return { fase: "carregando", feitos };
-      return { ...estado, fila, revelado: false, enviando: false, erro: null };
+      return { ...estado, fila, revelado: false, confianca: null, enviando: false, erro: null };
     }
     case "falhou-ao-responder":
       if (estado.fase !== "revisando") return estado;

@@ -116,6 +116,10 @@ class RevisaoRegistro(Base):
     __tablename__ = "revisao"
     __table_args__ = (
         CheckConstraint("nota in ('errei', 'dificil', 'bom', 'facil')", name="ck_revisao_nota"),
+        CheckConstraint(
+            "confianca is null or confianca in ('chutando', 'talvez', 'seguro', 'certeza')",
+            name="ck_revisao_confianca",
+        ),
         Index("ix_revisao_dia_de_estudo", "dia_de_estudo"),
         Index("ix_revisao_card", "card_id", "revisada_em"),
     )
@@ -127,3 +131,4 @@ class RevisaoRegistro(Base):
     revisada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     dia_de_estudo: Mapped[date] = mapped_column(Date)
     era_nova: Mapped[bool] = mapped_column(Boolean)
+    confianca: Mapped[str | None] = mapped_column(String(10), nullable=True)

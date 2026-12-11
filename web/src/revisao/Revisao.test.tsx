@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,7 @@ import {
   ErroDaApi,
   type ApiDeRevisao,
   type CardParaRevisar,
+  type Confianca,
   type Nota,
   type Resposta,
   type Sessao,
@@ -35,7 +36,7 @@ function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
 
 /** Fake da API: devolve as sessões preparadas, em ordem, e anota as respostas. */
 class ApiFalsa implements ApiDeRevisao {
-  readonly respostas: { cardId: string; nota: Nota }[] = [];
+  readonly respostas: { cardId: string; nota: Nota; confianca?: Confianca }[] = [];
   buscas = 0;
   private readonly sessoes: (Sessao | ErroDaApi)[];
   falhasAoResponder: string[] = [];
@@ -60,10 +61,10 @@ class ApiFalsa implements ApiDeRevisao {
     return Promise.resolve();
   }
 
-  responder(cardId: string, nota: Nota): Promise<Resposta> {
+  responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta> {
     const falha = this.falhasAoResponder.shift();
     if (falha !== undefined) return Promise.reject(new ErroDaApi(falha));
-    this.respostas.push({ cardId, nota });
+    this.respostas.push({ cardId, nota, confianca });
     return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
   }
 }
@@ -114,6 +115,82 @@ describe("Revisao", () => {
       { cardId: "id-a", nota: "errei" },
       { cardId: "id-b", nota: "facil" },
     ]);
+  });
+
+  it("marcar a confiança já mostra a resposta e vai junto com a nota (ADR 0037)", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.click(screen.getByRole("button", { name: /certeza/i }));
+    expect(screen.getByText("verso de a")).toBeInTheDocument();
+    expect(screen.getByText("Você marcou: Certeza")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /errei/i }));
+
+    await screen.findByText("b");
+    expect(api.respostas).toEqual([{ cardId: "id-a", nota: "errei", confianca: "certeza" }]);
+    // A marca vale só para o card em que foi feita.
+    expect(screen.queryByText(/você marcou/i)).not.toBeInTheDocument();
+  });
+
+  it("pular a confiança é permitido: a resposta vai sem ela", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+
+    await waitFor(() => {
+      expect(api.respostas).toHaveLength(1);
+    });
+    expect(api.respostas[0]?.confianca).toBeUndefined();
+  });
+
+  it("as teclas Q, W, E e R marcam a confiança e revelam; depois a nota vale", async () => {
+    const api = new ApiFalsa(
+      umaSessao({ vencidos: [umCard("a"), umCard("b"), umCard("c"), umCard("d")] }),
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    for (const [tecla, proximo] of [
+      ["q", "b"],
+      ["W", "c"],
+      ["e", "d"],
+    ] as const) {
+      await usuario.keyboard(tecla);
+      await usuario.keyboard("3");
+      await screen.findByText(proximo);
+    }
+    await usuario.keyboard("r");
+    await usuario.keyboard("3");
+    await waitFor(() => {
+      expect(api.respostas).toHaveLength(4);
+    });
+
+    expect(api.respostas.map((r) => r.confianca)).toEqual([
+      "chutando",
+      "talvez",
+      "seguro",
+      "certeza",
+    ]);
+  });
+
+  it("depois de revelar, as teclas de confiança não fazem nada", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.keyboard(" ");
+    await usuario.keyboard("r");
+
+    expect(screen.queryByText(/você marcou/i)).not.toBeInTheDocument();
+    expect(api.respostas).toEqual([]);
   });
 
   it("marca os cards novos", async () => {

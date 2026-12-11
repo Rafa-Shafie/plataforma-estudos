@@ -59,6 +59,7 @@ from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
+from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.card import SituacaoDoCard
 from estudos.pratica.dominio.conferencia import Veredito
@@ -163,6 +164,8 @@ class SessaoOut(BaseModel):
 
 class RespostaIn(BaseModel):
     nota: Nota
+    confianca: Confianca | None = None
+    """Marcada antes de revelar a resposta; fica vazia se o Rafael pulou (ADR 0037)."""
 
 
 class RespostaOut(BaseModel):
@@ -397,7 +400,9 @@ def criar_router(transacao: Transacao) -> APIRouter:
     def responder_card(card_id: UUID, resposta: RespostaIn) -> RespostaOut:
         """Registra a nota do Rafael e devolve quando o card vence de novo."""
         with transacao() as casos:
-            resultado = casos.responder_card().executar(card_id=CardId(card_id), nota=resposta.nota)
+            resultado = casos.responder_card().executar(
+                card_id=CardId(card_id), nota=resposta.nota, confianca=resposta.confianca
+            )
         return RespostaOut(vence_em=resultado.vence_em)
 
     @router.get("/cards")
