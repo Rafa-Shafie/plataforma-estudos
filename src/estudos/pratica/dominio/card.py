@@ -73,6 +73,7 @@ class Card(RaizDeAgregado):
         criado_em: datetime,
         aprovacao: Aprovacao | None = None,
         retido_por: str | None = None,
+        arquivado_em: datetime | None = None,
     ) -> None:
         super().__init__()
         self._id = id
@@ -84,6 +85,7 @@ class Card(RaizDeAgregado):
         self._criado_em = exigir_fuso(criado_em)
         self._aprovacao = aprovacao
         self._retido_por = retido_por
+        self._arquivado_em = arquivado_em
 
     @classmethod
     def propor(
@@ -147,9 +149,20 @@ class Card(RaizDeAgregado):
         return self._retido_por
 
     @property
+    def arquivado_em(self) -> datetime | None:
+        return self._arquivado_em
+
+    @property
+    def arquivado(self) -> bool:
+        """Guardado pelo Rafael: fora de tudo, sem mudar de situação (ADR 0045)."""
+        return self._arquivado_em is not None
+
+    @property
     def e_novo(self) -> bool:
-        """Ativo e nunca respondido."""
-        return self._situacao is SituacaoDoCard.ATIVO and self._agenda is None
+        """Ativo, fora do Arquivo e nunca respondido."""
+        return (
+            self._situacao is SituacaoDoCard.ATIVO and not self.arquivado and self._agenda is None
+        )
 
     def esta_vencido(self, *, agora: datetime, fim_do_dia_de_estudo: datetime) -> bool:
         """Ativo, já respondido alguma vez e com a agenda vencida (ADR 0020).
@@ -159,7 +172,7 @@ class Card(RaizDeAgregado):
         """
         exigir_fuso(agora)
         exigir_fuso(fim_do_dia_de_estudo)
-        if self._situacao is not SituacaoDoCard.ATIVO or self._agenda is None:
+        if self._situacao is not SituacaoDoCard.ATIVO or self.arquivado or self._agenda is None:
             return False
         if self._agenda.por_dia:
             return self._agenda.vence_em < fim_do_dia_de_estudo
@@ -173,11 +186,25 @@ class Card(RaizDeAgregado):
         """
         exigir_fuso(agora)
         exigir_fuso(fim_do_dia_de_estudo)
-        if self._situacao is not SituacaoDoCard.ATIVO or self._agenda is None:
+        if self._situacao is not SituacaoDoCard.ATIVO or self.arquivado or self._agenda is None:
             return False
         if self._agenda.por_dia:
             return False
         return agora < self._agenda.vence_em < fim_do_dia_de_estudo
+
+    def arquivar(self, instante: datetime) -> None:
+        """Guarda o card. Nada é apagado e a situação não muda (ADR 0045)."""
+        if self._situacao is SituacaoDoCard.DESCARTADO:
+            raise TransicaoDeCardInvalida("Um card descartado não vai para o Arquivo.")
+        if self._arquivado_em is None:
+            self._arquivado_em = exigir_fuso(instante)
+
+    def trazer_de_volta(self) -> None:
+        """Volta à situação que tinha. O que já tinha sido respondido recomeça como novo."""
+        if self._arquivado_em is None:
+            raise TransicaoDeCardInvalida("O card não está no Arquivo.")
+        self._arquivado_em = None
+        self._agenda = None
 
     def aprovar(self, aprovacao: Aprovacao | None = None) -> None:
         self._exigir_proposto("aprovado")
@@ -191,6 +218,7 @@ class Card(RaizDeAgregado):
 
     def devolver_a_fila(self) -> None:
         """Desfaz a aprovação de um card que o Rafael ainda não respondeu."""
+        self._exigir_fora_do_arquivo()
         if self._situacao is not SituacaoDoCard.ATIVO or self._agenda is not None:
             raise TransicaoDeCardInvalida("Só um card ativo e nunca respondido volta para a fila.")
         self._situacao = SituacaoDoCard.PROPOSTO
@@ -207,6 +235,7 @@ class Card(RaizDeAgregado):
 
     def suspender(self) -> None:
         """Tira da revisão. A agenda e o histórico ficam."""
+        self._exigir_fora_do_arquivo()
         if self._situacao is not SituacaoDoCard.ATIVO:
             raise TransicaoDeCardInvalida(
                 f"Só um card ativo pode ser suspenso (situação atual: {self._situacao.value})."
@@ -214,6 +243,7 @@ class Card(RaizDeAgregado):
         self._situacao = SituacaoDoCard.SUSPENSO
 
     def reativar(self) -> None:
+        self._exigir_fora_do_arquivo()
         if self._situacao is not SituacaoDoCard.SUSPENSO:
             raise TransicaoDeCardInvalida(
                 f"Só um card suspenso pode voltar (situação atual: {self._situacao.value})."
@@ -232,6 +262,7 @@ class Card(RaizDeAgregado):
 
         A agenda é mantida. "Tratar como novo" zera: o card volta a contar no limite de novos.
         """
+        self._exigir_fora_do_arquivo()
         if self._situacao not in (SituacaoDoCard.ATIVO, SituacaoDoCard.SUSPENSO):
             raise TransicaoDeCardInvalida(
                 f"Só um card aprovado pode ser corrigido (situação atual: {self._situacao.value})."
@@ -257,6 +288,8 @@ class Card(RaizDeAgregado):
         dia_de_estudo: date,
     ) -> Revisao:
         """Registra a resposta: atualiza a agenda e guarda o evento RevisaoRegistrada."""
+        if self.arquivado:
+            raise CardNaoEstaAtivo("O card está no Arquivo. Traga de volta antes.")
         if self._situacao is not SituacaoDoCard.ATIVO:
             raise CardNaoEstaAtivo(
                 f"Só um card ativo pode ser respondido (situação atual: {self._situacao.value})."
@@ -284,7 +317,12 @@ class Card(RaizDeAgregado):
             era_nova=era_nova,
         )
 
+    def _exigir_fora_do_arquivo(self) -> None:
+        if self.arquivado:
+            raise TransicaoDeCardInvalida("O card está no Arquivo. Traga de volta antes.")
+
     def _exigir_proposto(self, destino: str) -> None:
+        self._exigir_fora_do_arquivo()
         if self._situacao is not SituacaoDoCard.PROPOSTO:
             raise TransicaoDeCardInvalida(
                 f"Só um card proposto pode ser {destino} (situação atual: {self._situacao.value})."

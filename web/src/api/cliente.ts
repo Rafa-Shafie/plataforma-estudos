@@ -14,6 +14,8 @@ export type PropostaNova = components["schemas"]["PropostaNovaIn"];
 export type NivelDoConceito = components["schemas"]["NivelDoConceito"];
 export type CardSuspenso = components["schemas"]["CardSuspensoOut"];
 export type Automacao = components["schemas"]["AutomacaoOut"];
+export type Arquivo = components["schemas"]["ArquivoOut"];
+export type CardsDaArea = components["schemas"]["CardsDaAreaOut"];
 export type EntradaAutomatica = components["schemas"]["EntradaAutomaticaOut"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
@@ -64,6 +66,9 @@ export interface ApiDeAprovacao {
   mudarAutomacao(ligada: boolean): Promise<void>;
   aprovarTudo(conceitoIds: string[], cardIds: string[]): Promise<void>;
   desfazerLote(): Promise<void>;
+  buscarArquivo(): Promise<Arquivo>;
+  arquivarAreas(areas: (string | null)[]): Promise<void>;
+  trazerDeVolta(areas: (string | null)[]): Promise<void>;
 }
 
 export type Api = ApiDeRevisao & ApiDeAprovacao;
@@ -99,6 +104,10 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         }),
       ),
     desfazerLote: () => semDados(() => cliente.POST("/api/propostas/desfazer-lote")),
+    buscarArquivo: () => comDados(() => cliente.GET("/api/arquivo")),
+    arquivarAreas: (areas) => semDados(() => cliente.POST("/api/arquivo", { body: { areas } })),
+    trazerDeVolta: (areas) =>
+      semDados(() => cliente.POST("/api/arquivo/restaurar", { body: { areas } })),
     listarPropostas: () => comDados(() => cliente.GET("/api/propostas")),
     proporConceitoComCards: (proposta) =>
       semDados(() => cliente.POST("/api/propostas", { body: proposta })),

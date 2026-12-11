@@ -14,7 +14,11 @@ from estudos.conhecimento.contratos.conceito import (
     ConsultaDeConceitos,
     SituacaoDeAprovacao,
 )
-from estudos.pratica.aplicacao.erros import ConceitoDescartado, ConceitoInexistente
+from estudos.pratica.aplicacao.erros import (
+    ConceitoComArquivados,
+    ConceitoDescartado,
+    ConceitoInexistente,
+)
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.dominio.card import Aprovacao, Aprovador, SituacaoDoCard
@@ -53,10 +57,12 @@ class AprovarConceitoComCards:
             conceito_id=conceito_id, situacao=SituacaoDoCard.PROPOSTO
         )
         aprovacao = Aprovacao(em=self._relogio.agora(), por=Aprovador.RAFAEL)
-        for card in propostos:
+        # O que está no Arquivo não estava na tela: continua como está (ADR 0045).
+        na_tela = [card for card in propostos if not card.arquivado]
+        for card in na_tela:
             card.aprovar(aprovacao)
             self._cards.salvar(card)
-        return [card.id for card in propostos]
+        return [card.id for card in na_tela]
 
 
 class DescartarConceitoComCards:
@@ -74,7 +80,10 @@ class DescartarConceitoComCards:
         """Devolve os cards descartados junto.
 
         Conceito inexistente ou já decidido: o erro é o de Conhecimento, e nada muda.
+        Conceito com cards no Arquivo não se descarta: descartar não tem volta (ADR 0045).
         """
+        if any(card.conceito_id == conceito_id for card in self._cards.listar_arquivados()):
+            raise ConceitoComArquivados(conceito_id)
         self._comandos.descartar(conceito_id)
 
         propostos = self._cards.listar_do_conceito(

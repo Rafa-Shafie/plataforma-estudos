@@ -68,6 +68,7 @@ class CardRegistro(Base):
     aprovado_por: Mapped[str | None] = mapped_column(String(20))
     versao_da_politica: Mapped[int | None]
     retido_por: Mapped[str | None] = mapped_column(Text)
+    arquivado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PoliticaRegistro(Base):

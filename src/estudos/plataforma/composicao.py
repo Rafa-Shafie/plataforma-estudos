@@ -52,6 +52,7 @@ from estudos.pratica.aplicacao.aprovacao_automatica import (
     DesfazerLote,
     MudarAprovacaoAutomatica,
 )
+from estudos.pratica.aplicacao.arquivo import ArquivarAreas, ConsultarArquivo, TrazerDeVolta
 from estudos.pratica.aplicacao.comandos_de_cards import ComandosDeCardsPelosCasosDeUso
 from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
 from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
@@ -228,6 +229,20 @@ class CasosDeUso:
 
     def listar_suspensos(self) -> ListarSuspensos:
         return ListarSuspensos(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+
+    # O que está guardado (ADR 0045)
+    def consultar_arquivo(self) -> ConsultarArquivo:
+        return ConsultarArquivo(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+
+    def arquivar_areas(self) -> ArquivarAreas:
+        return ArquivarAreas(
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+        )
+
+    def trazer_de_volta(self) -> TrazerDeVolta:
+        return TrazerDeVolta(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
 
     # Conceito e cards de uma vez (ADR 0025)
     def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards:

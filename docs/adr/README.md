@@ -52,3 +52,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0042](0042-aprovacao-automatica-por-politica.md) | Aprovação automática de cards, por política que o Rafael liga | Aceita |
 | [0043](0043-leitura-da-atividade-no-mcp.md) | O MCP também lê o que foi estudado | Aceita |
 | [0044](0044-o-sabia-no-ecossistema.md) | O Sabiá no ecossistema: fornece evidência; rotina e saúde ficam fora | Proposta |
+| [0045](0045-arquivo.md) | Arquivo: guardar o que não está sendo estudado | Aceita |

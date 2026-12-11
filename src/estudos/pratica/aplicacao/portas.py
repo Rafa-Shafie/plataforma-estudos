@@ -29,6 +29,8 @@ class Agendador(Protocol):
 
 
 class RepositorioDeCards(Protocol):
+    """As listas deixam de fora o que está no Arquivo, salvo as que dizem o contrário."""
+
     def obter(self, card_id: CardId) -> Card | None: ...
 
     def salvar(self, card: Card) -> None: ...
@@ -61,7 +63,14 @@ class RepositorioDeCards(Protocol):
     def listar_do_conceito(
         self, *, conceito_id: ConceitoId, situacao: SituacaoDoCard
     ) -> Sequence[Card]:
-        """Os cards do conceito naquela situação, do mais antigo (por criação); empate pelo id."""
+        """Os cards do conceito naquela situação, do mais antigo (por criação); empate pelo id.
+
+        Inclui os do Arquivo: eles continuam contando para não repetir (ADR 0045).
+        """
+        ...
+
+    def listar_arquivados(self) -> Sequence[Card]:
+        """Tudo o que está no Arquivo, do mais antigo (por criação) ao mais novo."""
         ...
 
     def travar_propostas(self) -> None:

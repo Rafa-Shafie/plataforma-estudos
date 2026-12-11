@@ -183,14 +183,22 @@ class RepositorioDeCardsEmMemoria:
         return sorted(novos, key=lambda card: (card.criado_em, card.id))[:limite]
 
     def listar_por_situacao(self, *, situacao: SituacaoDoCard) -> Sequence[Card]:
-        na_situacao = [card for card in self._cards.values() if card.situacao is situacao]
-        return sorted(na_situacao, key=lambda card: (card.criado_em, card.id))
+        na_situacao = self._na_situacao(situacao)
+        return [card for card in na_situacao if not card.arquivado]
 
     def listar_do_conceito(
         self, *, conceito_id: ConceitoId, situacao: SituacaoDoCard
     ) -> Sequence[Card]:
-        na_situacao = self.listar_por_situacao(situacao=situacao)
+        na_situacao = self._na_situacao(situacao)
         return [card for card in na_situacao if card.conceito_id == conceito_id]
+
+    def listar_arquivados(self) -> Sequence[Card]:
+        arquivados = [card for card in self._cards.values() if card.arquivado]
+        return sorted(arquivados, key=lambda card: (card.criado_em, card.id))
+
+    def _na_situacao(self, situacao: SituacaoDoCard) -> list[Card]:
+        na_situacao = [card for card in self._cards.values() if card.situacao is situacao]
+        return sorted(na_situacao, key=lambda card: (card.criado_em, card.id))
 
 
 def _vence_em(card: Card) -> datetime:

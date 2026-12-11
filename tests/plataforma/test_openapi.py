@@ -57,6 +57,10 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "mudar_automacao",
         "aprovar_tudo",
         "desfazer_lote",
+        # Arquivo (ADR 0045)
+        "consultar_arquivo",
+        "arquivar",
+        "trazer_de_volta",
     }
 
 

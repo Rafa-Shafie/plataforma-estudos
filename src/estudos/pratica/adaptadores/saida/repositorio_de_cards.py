@@ -56,6 +56,7 @@ class RepositorioDeCardsPostgres:
             select(CardRegistro)
             .where(
                 CardRegistro.situacao == SituacaoDoCard.ATIVO.value,
+                CardRegistro.arquivado_em.is_(None),
                 CardRegistro.agenda_vence_em.is_not(None),
                 or_(
                     and_(
@@ -79,6 +80,7 @@ class RepositorioDeCardsPostgres:
             select(CardRegistro.agenda_vence_em)
             .where(
                 CardRegistro.situacao == SituacaoDoCard.ATIVO.value,
+                CardRegistro.arquivado_em.is_(None),
                 CardRegistro.agenda_por_dia.is_(False),
                 CardRegistro.agenda_vence_em > agora,
                 CardRegistro.agenda_vence_em < fim_do_dia_de_estudo,
@@ -92,6 +94,7 @@ class RepositorioDeCardsPostgres:
             select(CardRegistro)
             .where(
                 CardRegistro.situacao == SituacaoDoCard.ATIVO.value,
+                CardRegistro.arquivado_em.is_(None),
                 CardRegistro.agenda_vence_em.is_(None),
             )
             .order_by(CardRegistro.criado_em, CardRegistro.id)
@@ -102,7 +105,10 @@ class RepositorioDeCardsPostgres:
     def listar_por_situacao(self, *, situacao: SituacaoDoCard) -> Sequence[Card]:
         consulta = (
             select(CardRegistro)
-            .where(CardRegistro.situacao == situacao.value)
+            .where(
+                CardRegistro.situacao == situacao.value,
+                CardRegistro.arquivado_em.is_(None),
+            )
             .order_by(CardRegistro.criado_em, CardRegistro.id)
         )
         return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
@@ -116,6 +122,14 @@ class RepositorioDeCardsPostgres:
                 CardRegistro.conceito_id == conceito_id,
                 CardRegistro.situacao == situacao.value,
             )
+            .order_by(CardRegistro.criado_em, CardRegistro.id)
+        )
+        return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
+
+    def listar_arquivados(self) -> Sequence[Card]:
+        consulta = (
+            select(CardRegistro)
+            .where(CardRegistro.arquivado_em.is_not(None))
             .order_by(CardRegistro.criado_em, CardRegistro.id)
         )
         return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
@@ -173,6 +187,7 @@ def _para_registro(card: Card) -> CardRegistro:
         aprovado_por=None if aprovacao is None else aprovacao.por.value,
         versao_da_politica=None if aprovacao is None else aprovacao.versao_da_politica,
         retido_por=card.retido_por,
+        arquivado_em=card.arquivado_em,
     )
 
 
@@ -187,6 +202,7 @@ def _para_dominio(registro: CardRegistro) -> Card:
         criado_em=registro.criado_em,
         aprovacao=_aprovacao_do_registro(registro),
         retido_por=registro.retido_por,
+        arquivado_em=registro.arquivado_em,
     )
 
 

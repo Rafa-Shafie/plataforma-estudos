@@ -82,6 +82,8 @@ class SituacaoDosCards:
     esperando_aprovacao: int
     descartados: int
     suspensos: int
+    arquivados: int
+    """Guardados pelo Rafael; não entram nas outras contagens (ADR 0045)."""
 
 
 @dataclass(frozen=True)
@@ -151,6 +153,7 @@ class ResumirEstudo:
                 esperando_aprovacao=self._quantos(SituacaoDoCard.PROPOSTO),
                 descartados=self._quantos(SituacaoDoCard.DESCARTADO),
                 suspensos=len(suspensos),
+                arquivados=len(self._cards.listar_arquivados()),
             ),
         )
 

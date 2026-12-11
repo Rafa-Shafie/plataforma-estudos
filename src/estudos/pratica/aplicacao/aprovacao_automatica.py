@@ -237,7 +237,7 @@ class AprovarTudoDaFila:
         cards = [
             card
             for card in (self._cards.obter(card_id) for card_id in dict.fromkeys(card_ids))
-            if card is not None and card.situacao is proposto
+            if card is not None and card.situacao is proposto and not card.arquivado
         ]
         resumos = self._conceitos.resumos(set(conceito_ids) | {card.conceito_id for card in cards})
         for conceito_id, resumo in resumos.items():

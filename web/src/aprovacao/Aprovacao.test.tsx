@@ -397,3 +397,37 @@ describe("Aprovação automática", () => {
     expect(api.acoes).toEqual(["desfazerLote"]);
   });
 });
+
+describe("Arquivo", () => {
+  it("guarda só as áreas marcadas", async () => {
+    const api = new ApiFalsa([]);
+    api.arquivo = {
+      em_uso: [
+        { area: "Grafos", cards: 35 },
+        { area: "Java", cards: 4 },
+      ],
+      arquivadas: [],
+    };
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(await screen.findByText("Escolher áreas para guardar"));
+    await usuario.click(screen.getByRole("checkbox", { name: "Grafos (35 cards)" }));
+    await usuario.click(screen.getByRole("button", { name: "Guardar 35 cards" }));
+
+    expect(api.acoes).toEqual(["arquivarAreas:Grafos"]);
+  });
+
+  it("traz uma área de volta depois de confirmar", async () => {
+    const api = new ApiFalsa([]);
+    api.arquivo = { em_uso: [], arquivadas: [{ area: "Grafos", cards: 35 }] };
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Trazer de volta" }));
+    expect(api.acoes).toEqual([]);
+    await usuario.click(screen.getByRole("button", { name: "Sim, trazer" }));
+
+    expect(api.acoes).toEqual(["trazerDeVolta:Grafos"]);
+  });
+});

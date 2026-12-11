@@ -33,3 +33,11 @@ class ConceitoNaoAprovado(ErroDeAplicacao):
     def __init__(self, conceito_id: ConceitoId) -> None:
         super().__init__(f"Aprove o conceito {conceito_id} antes de aprovar os cards dele.")
         self.conceito_id = conceito_id
+
+
+class ConceitoComArquivados(ErroDeAplicacao):
+    def __init__(self, conceito_id: ConceitoId) -> None:
+        super().__init__(
+            "Este conceito tem cards no Arquivo. Traga a área de volta ou descarte um a um."
+        )
+        self.conceito_id = conceito_id

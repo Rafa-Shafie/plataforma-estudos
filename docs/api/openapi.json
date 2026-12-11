@@ -27,6 +27,54 @@
         "title": "AprovarTudoIn",
         "type": "object"
       },
+      "AreasIn": {
+        "properties": {
+          "areas": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "minItems": 1,
+            "title": "Areas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "areas"
+        ],
+        "title": "AreasIn",
+        "type": "object"
+      },
+      "ArquivoOut": {
+        "properties": {
+          "arquivadas": {
+            "items": {
+              "$ref": "#/components/schemas/CardsDaAreaOut"
+            },
+            "title": "Arquivadas",
+            "type": "array"
+          },
+          "em_uso": {
+            "items": {
+              "$ref": "#/components/schemas/CardsDaAreaOut"
+            },
+            "title": "Em Uso",
+            "type": "array"
+          }
+        },
+        "required": [
+          "em_uso",
+          "arquivadas"
+        ],
+        "title": "ArquivoOut",
+        "type": "object"
+      },
       "AutomacaoIn": {
         "properties": {
           "ligada": {
@@ -326,6 +374,31 @@
         "title": "CardsCriadosOut",
         "type": "object"
       },
+      "CardsDaAreaOut": {
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "area",
+          "cards"
+        ],
+        "title": "CardsDaAreaOut",
+        "type": "object"
+      },
       "CardsDevolvidosOut": {
         "properties": {
           "ids": {
@@ -341,6 +414,23 @@
           "ids"
         ],
         "title": "CardsDevolvidosOut",
+        "type": "object"
+      },
+      "CardsMovidosOut": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "CardsMovidosOut",
         "type": "object"
       },
       "CardsNovosIn": {
@@ -870,6 +960,180 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/arquivo": {
+      "get": {
+        "description": "Quantos cards há em cada área, fora e dentro do Arquivo.",
+        "operationId": "consultar_arquivo",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Arquivo",
+        "tags": [
+          "Prática"
+        ]
+      },
+      "post": {
+        "description": "Guarda as áreas escolhidas. Nada é apagado.",
+        "operationId": "arquivar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreasIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsMovidosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Arquivar",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/arquivo/restaurar": {
+      "post": {
+        "description": "Tira do Arquivo. O que já tinha sido respondido recomeça como novo.",
+        "operationId": "trazer_de_volta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreasIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsMovidosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Trazer De Volta",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
     "/api/automacao": {
       "get": {
         "description": "O interruptor, o que entrou sozinho nos últimos dias e o último lote.",
