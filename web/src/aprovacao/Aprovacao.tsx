@@ -4,6 +4,7 @@ import {
   mensagemDe,
   type ApiDeAprovacao,
   type CardDaProposta,
+  type CardSuspenso,
   type NivelDoConceito,
   type PropostaNova,
   type PropostasDoConceito,
@@ -14,7 +15,7 @@ import { lerNivel, NIVEIS } from "./nivel";
 
 type Carga =
   | { fase: "carregando" }
-  | { fase: "pronta"; propostas: PropostasDoConceito[] }
+  | { fase: "pronta"; propostas: PropostasDoConceito[]; suspensos: CardSuspenso[] }
   | { fase: "falha"; mensagem: string };
 
 /** Roda uma ação no servidor e recarrega a lista. Devolve se deu certo. */
@@ -36,10 +37,10 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
 
   useEffect(() => {
     let ignorar = false;
-    api.listarPropostas().then(
-      (propostas) => {
+    Promise.all([api.listarPropostas(), api.listarSuspensos()]).then(
+      ([propostas, suspensos]) => {
         if (ignorar) return;
-        setCarga({ fase: "pronta", propostas });
+        setCarga({ fase: "pronta", propostas, suspensos });
         aoMudarPendentes?.(contarPendentes(propostas));
       },
       (falha: unknown) => {
@@ -143,6 +144,15 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
             executar={executar}
           />
         ))}
+
+      {carga.fase === "pronta" && carga.suspensos.length > 0 && (
+        <ForaDaRevisao
+          suspensos={carga.suspensos}
+          api={api}
+          ocupado={ocupado}
+          executar={executar}
+        />
+      )}
     </main>
   );
 }
@@ -355,6 +365,150 @@ function CardProposto({ card, conceitoAprovado, api, ocupado, executar }: PropsD
         </button>
       </div>
     </article>
+  );
+}
+
+interface PropsDosSuspensos {
+  suspensos: CardSuspenso[];
+  api: ApiDeAprovacao;
+  ocupado: boolean;
+  executar: Executar;
+}
+
+/** Os cards que o Rafael marcou como errados: corrigir ou só trazer de volta (ADR 0031). */
+function ForaDaRevisao({ suspensos, api, ocupado, executar }: PropsDosSuspensos) {
+  return (
+    <section className="grupo" aria-labelledby="fora-da-revisao">
+      <header className="cabeca-do-grupo">
+        <h2 id="fora-da-revisao">Fora da revisão</h2>
+        <span className="area">{contar(suspensos.length, "card", "cards")}</span>
+      </header>
+      <ul className="cards-propostos">
+        {suspensos.map((card) => (
+          <li key={card.card_id}>
+            <CardSuspensoNaLista card={card} api={api} ocupado={ocupado} executar={executar} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function CardSuspensoNaLista({
+  card,
+  api,
+  ocupado,
+  executar,
+}: {
+  card: CardSuspenso;
+  api: ApiDeAprovacao;
+  ocupado: boolean;
+  executar: Executar;
+}) {
+  const [corrigindo, setCorrigindo] = useState(false);
+
+  if (corrigindo) {
+    return (
+      <FormularioDeCorrecao
+        card={card}
+        ocupado={ocupado}
+        aoSalvar={async (frente, verso, tratarComoNovo) => {
+          const deuCerto = await executar(async () => {
+            await api.corrigirCard(card.card_id, frente, verso, tratarComoNovo);
+            await api.reativarCard(card.card_id);
+          });
+          if (deuCerto) setCorrigindo(false);
+        }}
+        aoCancelar={() => {
+          setCorrigindo(false);
+        }}
+      />
+    );
+  }
+
+  return (
+    <article className="card-proposto" aria-label={`Fora da revisão: ${card.frente}`}>
+      <p className="area">{card.conceito}</p>
+      <p className="frente">{card.frente}</p>
+      <p className="verso">{card.verso}</p>
+      <div className="acoes">
+        <button
+          type="button"
+          className="principal"
+          disabled={ocupado}
+          onClick={() => {
+            setCorrigindo(true);
+          }}
+        >
+          Corrigir
+        </button>
+        <button
+          type="button"
+          disabled={ocupado}
+          onClick={() => void executar(() => api.reativarCard(card.card_id))}
+        >
+          Voltar sem mudar
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function FormularioDeCorrecao({
+  card,
+  ocupado,
+  aoSalvar,
+  aoCancelar,
+}: {
+  card: CardSuspenso;
+  ocupado: boolean;
+  aoSalvar: (frente: string, verso: string, tratarComoNovo: boolean) => Promise<void>;
+  aoCancelar: () => void;
+}) {
+  const [frente, setFrente] = useState(card.frente);
+  const [verso, setVerso] = useState(card.verso);
+  const [tratarComoNovo, setTratarComoNovo] = useState(false);
+
+  return (
+    <form
+      className="formulario"
+      aria-label="Corrigir card"
+      onSubmit={aoEnviarFormulario(() => void aoSalvar(frente, verso, tratarComoNovo))}
+    >
+      <label>
+        Frente
+        <textarea
+          value={frente}
+          required
+          rows={2}
+          onChange={(e) => {
+            setFrente(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        Verso
+        <textarea
+          value={verso}
+          required
+          rows={3}
+          onChange={(e) => {
+            setVerso(e.target.value);
+          }}
+        />
+      </label>
+      <label className="marcar">
+        <input
+          type="checkbox"
+          checked={tratarComoNovo}
+          onChange={(e) => {
+            setTratarComoNovo(e.target.checked);
+          }}
+        />
+        Mudou muito: estudar como card novo
+      </label>
+      <BotoesDoFormulario rotulo="Salvar e voltar" ocupado={ocupado} aoCancelar={aoCancelar} />
+    </form>
   );
 }
 

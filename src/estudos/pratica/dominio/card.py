@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Self
@@ -9,7 +10,7 @@ from typing import Self
 from estudos.compartilhado.instante import exigir_fuso
 from estudos.compartilhado.raiz_de_agregado import RaizDeAgregado
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId
+from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId, VersaoId
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
@@ -22,6 +23,18 @@ class SituacaoDoCard(StrEnum):
     PROPOSTO = "proposto"
     ATIVO = "ativo"
     DESCARTADO = "descartado"
+    SUSPENSO = "suspenso"
+    """Aprovado e fora da revisão, sem ser apagado (ADR 0031)."""
+
+
+@dataclass(frozen=True)
+class VersaoAnterior:
+    """O que um card aprovado dizia antes de ser corrigido (ADR 0031)."""
+
+    id: VersaoId
+    card_id: CardId
+    conteudo: ConteudoDoCard
+    substituida_em: datetime
 
 
 class Card(RaizDeAgregado):
@@ -144,9 +157,51 @@ class Card(RaizDeAgregado):
         self._situacao = SituacaoDoCard.DESCARTADO
 
     def editar(self, *, conteudo: ConteudoDoCard) -> None:
-        """O Rafael corrige a proposta antes de aprovar. Depois de aprovado, não muda (ADR 0024)."""
+        """O Rafael corrige a proposta antes de aprovar. Depois de aprovado, é `corrigir`."""
         self._exigir_proposto("editado")
         self._conteudo = conteudo
+
+    def suspender(self) -> None:
+        """Tira da revisão. A agenda e o histórico ficam."""
+        if self._situacao is not SituacaoDoCard.ATIVO:
+            raise TransicaoDeCardInvalida(
+                f"Só um card ativo pode ser suspenso (situação atual: {self._situacao.value})."
+            )
+        self._situacao = SituacaoDoCard.SUSPENSO
+
+    def reativar(self) -> None:
+        if self._situacao is not SituacaoDoCard.SUSPENSO:
+            raise TransicaoDeCardInvalida(
+                f"Só um card suspenso pode voltar (situação atual: {self._situacao.value})."
+            )
+        self._situacao = SituacaoDoCard.ATIVO
+
+    def corrigir(
+        self,
+        *,
+        conteudo: ConteudoDoCard,
+        tratar_como_novo: bool,
+        versao_id: VersaoId,
+        instante: datetime,
+    ) -> VersaoAnterior:
+        """Corrige um card aprovado e devolve o que ele dizia, para ser guardado (ADR 0031).
+
+        A agenda é mantida. "Tratar como novo" zera: o card volta a contar no limite de novos.
+        """
+        if self._situacao not in (SituacaoDoCard.ATIVO, SituacaoDoCard.SUSPENSO):
+            raise TransicaoDeCardInvalida(
+                f"Só um card aprovado pode ser corrigido (situação atual: {self._situacao.value})."
+            )
+        anterior = VersaoAnterior(
+            id=versao_id,
+            card_id=self._id,
+            conteudo=self._conteudo,
+            substituida_em=exigir_fuso(instante),
+        )
+        self._conteudo = conteudo
+        if tratar_como_novo:
+            self._agenda = None
+        return anterior
 
     def responder(
         self,

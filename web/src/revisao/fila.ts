@@ -23,6 +23,7 @@ export type Acao =
   | { tipo: "revelar" }
   | { tipo: "enviando" }
   | { tipo: "respondido" }
+  | { tipo: "suspenso" }
   | { tipo: "falhou-ao-responder"; mensagem: string }
   | { tipo: "recarregar" };
 
@@ -61,6 +62,13 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       // Fila vazia: pergunta de novo ao servidor, que sabe se algum errado já voltou.
       if (fila.length === 0) return { fase: "carregando", feitos: feitos + 1 };
       return { ...estado, fila, revelado: false, enviando: false, erro: null, feitos: feitos + 1 };
+    }
+    case "suspenso": {
+      // Sai da fila sem contar como feito: não houve resposta.
+      if (estado.fase !== "revisando" || !estado.enviando) return estado;
+      const fila = estado.fila.slice(1);
+      if (fila.length === 0) return { fase: "carregando", feitos };
+      return { ...estado, fila, revelado: false, enviando: false, erro: null };
     }
     case "falhou-ao-responder":
       if (estado.fase !== "revisando") return estado;

@@ -13,5 +13,11 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pwd -W)",
+      "Bash(npm run *)"
+    ]
   }
 }

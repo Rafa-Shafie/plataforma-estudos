@@ -67,6 +67,22 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
     [api, card, revelado],
   );
 
+  const suspender = useCallback(() => {
+    if (card === undefined || !revelado || emEnvio.current) return;
+    emEnvio.current = true;
+    despachar({ tipo: "enviando" });
+    api.suspenderCard(card.card_id).then(
+      () => {
+        emEnvio.current = false;
+        despachar({ tipo: "suspenso" });
+      },
+      (erro: unknown) => {
+        emEnvio.current = false;
+        despachar({ tipo: "falhou-ao-responder", mensagem: mensagemDe(erro) });
+      },
+    );
+  }, [api, card, revelado]);
+
   useEffect(() => {
     if (card === undefined) return;
     function aoTeclar(evento: KeyboardEvent) {
@@ -142,6 +158,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
 
       {card !== undefined && (
         <CardDaVez
+          key={card.card_id}
           card={card}
           revelado={revelado}
           enviando={enviando}
@@ -150,6 +167,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
             despachar({ tipo: "revelar" });
           }}
           aoResponder={responder}
+          aoSuspender={suspender}
         />
       )}
     </main>
@@ -163,9 +181,13 @@ interface PropsDoCard {
   erro: string | null;
   aoRevelar: () => void;
   aoResponder: (nota: Nota) => void;
+  aoSuspender: () => void;
 }
 
-function CardDaVez({ card, revelado, enviando, erro, aoRevelar, aoResponder }: PropsDoCard) {
+function CardDaVez(props: PropsDoCard) {
+  const { card, revelado, enviando, erro, aoRevelar, aoResponder, aoSuspender } = props;
+  const [confirmando, setConfirmando] = useState(false);
+
   return (
     <section className="card" aria-label="Card">
       {card.e_novo && <span className="selo">novo</span>}
@@ -206,6 +228,40 @@ function CardDaVez({ card, revelado, enviando, erro, aoRevelar, aoResponder }: P
           Mostrar resposta
           <kbd>espaço</kbd>
         </button>
+      )}
+
+      {revelado && !confirmando && (
+        <button
+          type="button"
+          className="esta-errado"
+          disabled={enviando}
+          onClick={() => {
+            setConfirmando(true);
+          }}
+        >
+          Está errado
+        </button>
+      )}
+      {revelado && confirmando && (
+        <div className="confirmacao">
+          <p>
+            Tirar este card da revisão? Ele não é apagado: dá para corrigir e trazer de volta na aba
+            Aprovar.
+          </p>
+          <div className="acoes">
+            <button type="button" className="perigo" disabled={enviando} onClick={aoSuspender}>
+              Sim, tirar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmando(false);
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );

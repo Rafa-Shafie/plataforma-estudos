@@ -3,6 +3,7 @@ import {
   ErroDaApi,
   type Api,
   type CardDaProposta,
+  type CardSuspenso,
   type NivelDoConceito,
   type Nota,
   type PropostaNova,
@@ -47,6 +48,17 @@ export function umaProposta(
   };
 }
 
+export function umSuspenso(id: string, frente = `frente ${id}`): CardSuspenso {
+  return {
+    card_id: id,
+    conceito_id: "c1",
+    conceito: "Heap",
+    area: null,
+    frente,
+    verso: `verso ${id}`,
+  };
+}
+
 /** Devolve as listas preparadas em ordem (a última se repete) e anota as chamadas. */
 export class ApiFalsa implements Api {
   readonly chamadas: string[] = [];
@@ -67,6 +79,30 @@ export class ApiFalsa implements Api {
   responder(cardId: string, nota: Nota): Promise<Resposta> {
     this.respostas.push({ cardId, nota });
     return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+  }
+
+  suspensos: CardSuspenso[] = [];
+
+  listarSuspensos(): Promise<CardSuspenso[]> {
+    return Promise.resolve(this.suspensos);
+  }
+
+  suspenderCard(cardId: string): Promise<void> {
+    return this.acao(`suspenderCard:${cardId}`);
+  }
+
+  corrigirCard(
+    cardId: string,
+    frente: string,
+    verso: string,
+    tratarComoNovo: boolean,
+  ): Promise<void> {
+    const sufixo = tratarComoNovo ? ":novo" : "";
+    return this.acao(`corrigirCard:${cardId}:${frente}:${verso}${sufixo}`);
+  }
+
+  reativarCard(cardId: string): Promise<void> {
+    return this.acao(`reativarCard:${cardId}`);
   }
 
   listarPropostas(): Promise<PropostasDoConceito[]> {

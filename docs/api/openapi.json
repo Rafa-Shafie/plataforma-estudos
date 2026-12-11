@@ -150,6 +150,53 @@
         "title": "CardParaRevisarOut",
         "type": "object"
       },
+      "CardSuspensoOut": {
+        "properties": {
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "conceito": {
+            "title": "Conceito",
+            "type": "string"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card_id",
+          "conceito_id",
+          "conceito",
+          "area",
+          "frente",
+          "verso"
+        ],
+        "title": "CardSuspensoOut",
+        "type": "object"
+      },
       "CardsAprovadosOut": {
         "properties": {
           "ids": {
@@ -327,6 +374,29 @@
           "nivel"
         ],
         "title": "ConceitoOut",
+        "type": "object"
+      },
+      "CorrecaoIn": {
+        "properties": {
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "tratar_como_novo": {
+            "default": false,
+            "title": "Tratar Como Novo",
+            "type": "boolean"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "frente",
+          "verso"
+        ],
+        "title": "CorrecaoIn",
         "type": "object"
       },
       "ErroOut": {
@@ -602,7 +672,8 @@
         "enum": [
           "proposto",
           "ativo",
-          "descartado"
+          "descartado",
+          "suspenso"
         ],
         "title": "SituacaoDoCard",
         "type": "string"
@@ -805,6 +876,73 @@
         ]
       }
     },
+    "/api/cards/{card_id}/correcao": {
+      "put": {
+        "description": "Corrige um card aprovado, guardando a versão anterior. A agenda é mantida.",
+        "operationId": "corrigir_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrecaoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Corrigir Card",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
     "/api/cards/{card_id}/descartar": {
       "post": {
         "description": "Só um card proposto pode ser descartado.",
@@ -857,6 +995,63 @@
           }
         },
         "summary": "Descartar Card",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/cards/{card_id}/reativar": {
+      "post": {
+        "description": "Devolve à revisão um card suspenso.",
+        "operationId": "reativar_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Reativar Card",
         "tags": [
           "Prática"
         ]
@@ -931,6 +1126,63 @@
           }
         },
         "summary": "Responder Card",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/cards/{card_id}/suspender": {
+      "post": {
+        "description": "Tira um card ativo da revisão. Nada é apagado.",
+        "operationId": "suspender_card",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Suspender Card",
         "tags": [
           "Prática"
         ]
@@ -1596,6 +1848,62 @@
           }
         },
         "summary": "Iniciar Sessao",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/suspensos": {
+      "get": {
+        "description": "Os cards fora da revisão, com o conceito de cada um.",
+        "operationId": "listar_suspensos",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CardSuspensoOut"
+                  },
+                  "title": "Response Listar Suspensos",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Suspensos",
         "tags": [
           "Prática"
         ]

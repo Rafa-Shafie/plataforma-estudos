@@ -60,10 +60,14 @@ class ConsultarConceitos:
         )
 
     def _frentes(self, conceito_id: ConceitoId) -> tuple[str, ...]:
-        """Dos cards que valem ou esperam decisão, do mais antigo ao mais novo."""
+        """Dos cards que valem, estão suspensos ou esperam decisão, do mais antigo ao mais novo."""
         cards = [
             card
-            for situacao in (SituacaoDoCard.ATIVO, SituacaoDoCard.PROPOSTO)
+            for situacao in (
+                SituacaoDoCard.ATIVO,
+                SituacaoDoCard.SUSPENSO,
+                SituacaoDoCard.PROPOSTO,
+            )
             for card in self._cards.listar_do_conceito(conceito_id=conceito_id, situacao=situacao)
         ]
         cards.sort(key=lambda card: (card.criado_em, card.id))

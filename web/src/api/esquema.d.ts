@@ -64,6 +64,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards/{card_id}/correcao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Corrigir Card
+         * @description Corrige um card aprovado, guardando a versão anterior. A agenda é mantida.
+         */
+        put: operations["corrigir_card"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards/{card_id}/descartar": {
         parameters: {
             query?: never;
@@ -84,6 +104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards/{card_id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reativar Card
+         * @description Devolve à revisão um card suspenso.
+         */
+        post: operations["reativar_card"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards/{card_id}/resposta": {
         parameters: {
             query?: never;
@@ -98,6 +138,26 @@ export interface paths {
          * @description Registra a nota do Rafael e devolve quando o card vence de novo.
          */
         post: operations["responder_card"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cards/{card_id}/suspender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspender Card
+         * @description Tira um card ativo da revisão. Nada é apagado.
+         */
+        post: operations["suspender_card"];
         delete?: never;
         options?: never;
         head?: never;
@@ -294,6 +354,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/suspensos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Suspensos
+         * @description Os cards fora da revisão, com o conceito de cada um.
+         */
+        get: operations["listar_suspensos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -373,6 +453,27 @@ export interface components {
             /** Verso */
             verso: string;
         };
+        /** CardSuspensoOut */
+        CardSuspensoOut: {
+            /** Area */
+            area: string | null;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Conceito */
+            conceito: string;
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Frente */
+            frente: string;
+            /** Verso */
+            verso: string;
+        };
         /** CardsAprovadosOut */
         CardsAprovadosOut: {
             /** Ids */
@@ -425,6 +526,18 @@ export interface components {
             /** Nome */
             nome: string;
             situacao: components["schemas"]["SituacaoDeAprovacao"];
+        };
+        /** CorrecaoIn */
+        CorrecaoIn: {
+            /** Frente */
+            frente: string;
+            /**
+             * Tratar Como Novo
+             * @default false
+             */
+            tratar_como_novo: boolean;
+            /** Verso */
+            verso: string;
         };
         /**
          * ErroOut
@@ -552,7 +665,7 @@ export interface components {
          * SituacaoDoCard
          * @enum {string}
          */
-        SituacaoDoCard: "proposto" | "ativo" | "descartado";
+        SituacaoDoCard: "proposto" | "ativo" | "descartado" | "suspenso";
     };
     responses: never;
     parameters: never;
@@ -709,7 +822,105 @@ export interface operations {
             };
         };
     };
+    corrigir_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrecaoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     descartar_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    reativar_card: {
         parameters: {
             query?: never;
             header?: never;
@@ -779,6 +990,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RespostaOut"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    suspender_card: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -1317,6 +1575,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessaoOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    listar_suspensos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardSuspensoOut"][];
                 };
             };
             /** @description Not Found */

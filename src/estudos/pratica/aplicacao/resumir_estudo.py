@@ -72,6 +72,7 @@ class SituacaoDosCards:
     ativos: int
     esperando_aprovacao: int
     descartados: int
+    suspensos: int
 
 
 @dataclass(frozen=True)
@@ -135,6 +136,7 @@ class ResumirEstudo:
                 ativos=self._quantos(SituacaoDoCard.ATIVO),
                 esperando_aprovacao=self._quantos(SituacaoDoCard.PROPOSTO),
                 descartados=self._quantos(SituacaoDoCard.DESCARTADO),
+                suspensos=self._quantos(SituacaoDoCard.SUSPENSO),
             ),
         )
 

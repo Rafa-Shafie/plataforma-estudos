@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 
 from estudos.compartilhado.erros import ErroDeAplicacao
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.adaptadores.saida.modelos import CardRegistro
-from estudos.pratica.contratos.card import CardId, OrigemDoCard
+from estudos.pratica.adaptadores.saida.modelos import CardRegistro, CardVersaoRegistro
+from estudos.pratica.contratos.card import CardId, OrigemDoCard, VersaoId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, SituacaoDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.conteudo import ConteudoDoCard, PerguntaResposta, TipoDeCard
 
 
@@ -109,6 +109,36 @@ class RepositorioDeCardsPostgres:
             .order_by(CardRegistro.criado_em, CardRegistro.id)
         )
         return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
+
+    def guardar_versao(self, versao: VersaoAnterior) -> None:
+        self._sessao.add(
+            CardVersaoRegistro(
+                id=versao.id,
+                card_id=versao.card_id,
+                tipo=versao.conteudo.tipo.value,
+                conteudo=_conteudo_para_json(versao.conteudo),
+                substituida_em=versao.substituida_em,
+            )
+        )
+        self._sessao.flush()
+
+    def versoes_do_conceito(self, conceito_id: ConceitoId) -> Sequence[VersaoAnterior]:
+        consulta = (
+            select(CardVersaoRegistro)
+            .join(CardRegistro, CardRegistro.id == CardVersaoRegistro.card_id)
+            .where(CardRegistro.conceito_id == conceito_id)
+            .order_by(CardVersaoRegistro.substituida_em, CardVersaoRegistro.id)
+        )
+        return [_versao_do_registro(registro) for registro in self._sessao.scalars(consulta)]
+
+
+def _versao_do_registro(registro: CardVersaoRegistro) -> VersaoAnterior:
+    return VersaoAnterior(
+        id=VersaoId(registro.id),
+        card_id=CardId(registro.card_id),
+        conteudo=_conteudo_do_registro(registro.tipo, registro.conteudo),
+        substituida_em=registro.substituida_em,
+    )
 
 
 def _para_registro(card: Card) -> CardRegistro:

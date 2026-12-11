@@ -43,7 +43,9 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Propostas** | O que espera a decisão do Rafael na tela de aprovação: cada conceito proposto e cada card proposto, agrupados por conceito. É o número da aba "Aprovar". | TRA |
 | **Aprovar tudo** | Aprovar o conceito (se ainda proposto) e todos os cards propostos dele de uma vez, numa transação. | TRA |
 | **Descartar** | Recusar uma proposta. Descartar um conceito descarta junto os cards propostos dele. O que já foi aprovado nunca é descartado nem apagado. | TRA |
-| **Suspenso** | Card aprovado fora da revisão por decisão do Rafael; não é apagado e pode voltar (F2). | PRA |
+| **Suspenso** | Card aprovado fora da revisão por decisão do Rafael; não é apagado e pode voltar. | PRA |
+| **Está errado** | Botão da revisão, depois de ver a resposta: suspende o card na hora, sem nota. | PRA |
+| **Corrigir** | Mudar a frente ou o verso de um card já aprovado, guardando a versão anterior. A agenda é mantida, salvo se o Rafael pedir para tratar como novo. | PRA |
 | **Origem do card** | De onde o card veio: manual (o Rafael escreveu), despejo ou assistente (a IA propôs fora de um despejo). | PRA |
 | **Vencido** | Card cuja revisão chegou. Se a agenda é por dia, vence desde a virada do dia de estudo em que cai (como no Anki); se é por hora (passos de minutos), na hora exata. | PRA |
 | **Card novo** | Card aprovado que nunca foi respondido. O limite diário (10) vale só para ele. | PRA |

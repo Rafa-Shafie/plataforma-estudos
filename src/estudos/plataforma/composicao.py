@@ -46,6 +46,12 @@ from estudos.pratica.aplicacao.comandos_de_cards import ComandosDeCardsPelosCaso
 from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
 from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
 from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
+from estudos.pratica.aplicacao.corrigir_aprovado import (
+    CorrigirCard,
+    ListarSuspensos,
+    ReativarCard,
+    SuspenderCard,
+)
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -152,6 +158,21 @@ class CasosDeUso:
 
     def editar_card(self) -> EditarCard:
         return EditarCard(cards=self._portas.cards)
+
+    # O que já foi aprovado (ADR 0031)
+    def suspender_card(self) -> SuspenderCard:
+        return SuspenderCard(cards=self._portas.cards)
+
+    def reativar_card(self) -> ReativarCard:
+        return ReativarCard(cards=self._portas.cards)
+
+    def corrigir_card(self) -> CorrigirCard:
+        return CorrigirCard(
+            cards=self._portas.cards, ids=self._portas.ids, relogio=self._portas.relogio
+        )
+
+    def listar_suspensos(self) -> ListarSuspensos:
+        return ListarSuspensos(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
 
     # Conceito e cards de uma vez (ADR 0025)
     def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards:

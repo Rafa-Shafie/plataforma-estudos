@@ -20,6 +20,12 @@ from estudos.conhecimento.contratos.conceito import (
     NivelDoConceito,
     SituacaoDeAprovacao,
 )
+from estudos.pratica.aplicacao.corrigir_aprovado import (
+    CorrigirCard,
+    ListarSuspensos,
+    ReativarCard,
+    SuspenderCard,
+)
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -86,6 +92,14 @@ class CasosDeUsoDePratica(Protocol):
 
     def listar_propostas(self) -> ListarPropostas: ...
 
+    def suspender_card(self) -> SuspenderCard: ...
+
+    def reativar_card(self) -> ReativarCard: ...
+
+    def corrigir_card(self) -> CorrigirCard: ...
+
+    def listar_suspensos(self) -> ListarSuspensos: ...
+
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePratica]]
 
@@ -144,6 +158,21 @@ class CardsCriadosOut(BaseModel):
 
 
 class CardEditadoIn(BaseModel):
+    frente: str
+    verso: str
+
+
+class CorrecaoIn(BaseModel):
+    frente: str
+    verso: str
+    tratar_como_novo: bool = False
+
+
+class CardSuspensoOut(BaseModel):
+    card_id: UUID
+    conceito_id: UUID
+    conceito: str
+    area: str | None
     frente: str
     verso: str
 
@@ -286,6 +315,38 @@ def criar_router(transacao: Transacao) -> APIRouter:
             casos.editar_card().executar(
                 card_id=CardId(card_id), frente=pedido.frente, verso=pedido.verso
             )
+
+    # --- o que já foi aprovado (ADR 0031) ---
+
+    @router.post("/cards/{card_id}/suspender", status_code=204)
+    def suspender_card(card_id: UUID) -> None:
+        """Tira um card ativo da revisão. Nada é apagado."""
+        with transacao() as casos:
+            casos.suspender_card().executar(card_id=CardId(card_id))
+
+    @router.post("/cards/{card_id}/reativar", status_code=204)
+    def reativar_card(card_id: UUID) -> None:
+        """Devolve à revisão um card suspenso."""
+        with transacao() as casos:
+            casos.reativar_card().executar(card_id=CardId(card_id))
+
+    @router.put("/cards/{card_id}/correcao", status_code=204)
+    def corrigir_card(card_id: UUID, pedido: CorrecaoIn) -> None:
+        """Corrige um card aprovado, guardando a versão anterior. A agenda é mantida."""
+        with transacao() as casos:
+            casos.corrigir_card().executar(
+                card_id=CardId(card_id),
+                frente=pedido.frente,
+                verso=pedido.verso,
+                tratar_como_novo=pedido.tratar_como_novo,
+            )
+
+    @router.get("/suspensos")
+    def listar_suspensos() -> list[CardSuspensoOut]:
+        """Os cards fora da revisão, com o conceito de cada um."""
+        with transacao() as casos:
+            suspensos = casos.listar_suspensos().executar()
+        return [CardSuspensoOut.model_validate(c, from_attributes=True) for c in suspensos]
 
     # --- conceito e cards de uma vez (ADR 0025) ---
 

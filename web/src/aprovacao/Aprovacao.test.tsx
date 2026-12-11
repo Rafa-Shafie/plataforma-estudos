@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ErroDaApi } from "../api/cliente";
-import { ApiFalsa, umaProposta, umCardProposto } from "../teste/apiFalsa";
+import { ApiFalsa, umaProposta, umCardProposto, umSuspenso } from "../teste/apiFalsa";
 import { Aprovacao } from "./Aprovacao";
 
 const HEAP = umaProposta("c1", {
@@ -271,5 +271,49 @@ describe("Aprovacao", () => {
     await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
     expect(await grupo("Heap")).toBeInTheDocument();
+  });
+});
+
+describe("Fora da revisão", () => {
+  function comUmSuspenso() {
+    const api = new ApiFalsa([]);
+    api.suspensos = [umSuspenso("k9", "Pergunta torta?")];
+    return api;
+  }
+
+  async function lista() {
+    return screen.findByRole("region", { name: "Fora da revisão" });
+  }
+
+  it("sem card suspenso, a seção não aparece", async () => {
+    render(<Aprovacao api={new ApiFalsa([])} />);
+
+    expect(await screen.findByText("Nada esperando você")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Fora da revisão" })).not.toBeInTheDocument();
+  });
+
+  it("traz de volta sem mudar", async () => {
+    const api = comUmSuspenso();
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(within(await lista()).getByRole("button", { name: "Voltar sem mudar" }));
+
+    expect(api.acoes).toEqual(["reativarCard:k9"]);
+  });
+
+  it("corrigir salva e já devolve à revisão", async () => {
+    const api = comUmSuspenso();
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+
+    await usuario.click(within(await lista()).getByRole("button", { name: "Corrigir" }));
+    const frente = screen.getByRole("textbox", { name: "Frente" });
+    await usuario.clear(frente);
+    await usuario.type(frente, "Pergunta certa?");
+    await usuario.click(screen.getByRole("checkbox", { name: /card novo/i }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar e voltar" }));
+
+    expect(api.acoes).toEqual(["corrigirCard:k9:Pergunta certa?:verso k9:novo", "reativarCard:k9"]);
   });
 });

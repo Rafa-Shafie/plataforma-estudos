@@ -48,6 +48,11 @@ class ProporCardsSemRepetir:
             for situacao in SituacaoDoCard
             for card in self._cards.listar_do_conceito(conceito_id=conceito_id, situacao=situacao)
         }
+        # Nem o que o card dizia antes de corrigido: o erro não volta pela porta dos fundos.
+        conhecidas |= {
+            _chave(versao.conteudo.frente)
+            for versao in self._cards.versoes_do_conceito(conceito_id)
+        }
         novos: list[CardProposto] = []
         repetidas: list[str] = []
         for pedido in cards:

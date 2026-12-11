@@ -10,7 +10,7 @@ from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, SituacaoDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.revisao import Revisao
 
 
@@ -61,6 +61,12 @@ class RepositorioDeCards(Protocol):
         self, *, conceito_id: ConceitoId, situacao: SituacaoDoCard
     ) -> Sequence[Card]:
         """Os cards do conceito naquela situação, do mais antigo (por criação); empate pelo id."""
+        ...
+
+    def guardar_versao(self, versao: VersaoAnterior) -> None: ...
+
+    def versoes_do_conceito(self, conceito_id: ConceitoId) -> Sequence[VersaoAnterior]:
+        """O que os cards do conceito diziam antes de corrigidos, da mais antiga à mais nova."""
         ...
 
 

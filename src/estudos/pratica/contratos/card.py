@@ -12,6 +12,7 @@ from estudos.conhecimento.contratos.conceito import ConceitoId
 
 CardId = NewType("CardId", UUID)
 RevisaoId = NewType("RevisaoId", UUID)
+VersaoId = NewType("VersaoId", UUID)
 
 
 class OrigemDoCard(StrEnum):

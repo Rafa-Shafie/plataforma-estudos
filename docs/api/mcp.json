@@ -1011,12 +1011,18 @@
               "esperando_aprovacao": {
                 "title": "Esperando Aprovacao",
                 "type": "integer"
+              },
+              "suspensos": {
+                "description": "Aprovados que o Rafael tirou da revisão.",
+                "title": "Suspensos",
+                "type": "integer"
               }
             },
             "required": [
               "ativos",
               "esperando_aprovacao",
-              "descartados"
+              "descartados",
+              "suspensos"
             ],
             "title": "SituacaoDosCardsOut",
             "type": "object"

@@ -16,7 +16,7 @@ from estudos.conhecimento.contratos.conceito import (
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, SituacaoDoCard
+from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.revisao import Revisao
 
 INTERVALOS = {
@@ -137,6 +137,16 @@ class ConsultaDeConceitosFalsa:
 class RepositorioDeCardsEmMemoria:
     def __init__(self) -> None:
         self._cards: dict[CardId, Card] = {}
+        self._versoes: list[VersaoAnterior] = []
+
+    def guardar_versao(self, versao: VersaoAnterior) -> None:
+        self._versoes.append(versao)
+
+    def versoes_do_conceito(self, conceito_id: ConceitoId) -> Sequence[VersaoAnterior]:
+        do_conceito = [
+            v for v in self._versoes if self._cards[v.card_id].conceito_id == conceito_id
+        ]
+        return sorted(do_conceito, key=lambda v: (v.substituida_em, v.id))
 
     def obter(self, card_id: CardId) -> Card | None:
         return self._cards.get(card_id)

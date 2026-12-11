@@ -10,7 +10,7 @@ import pytest
 
 from estudos.compartilhado.instante import InstanteSemFuso
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId
+from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId, VersaoId
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
@@ -333,3 +333,88 @@ def test_card_novo_ou_proposto_nao_aguarda() -> None:
 
     assert not _aguardando(_card_ativo(), agora=AGORA, fim_do_dia=fim_do_dia)
     assert not _aguardando(_card_proposto(), agora=AGORA, fim_do_dia=fim_do_dia)
+
+
+# --- o que ja foi aprovado (ADR 0031) ---
+
+OUTRO_CONTEUDO = PerguntaResposta(frente="O que e um min-heap?", verso="O menor fica na raiz.")
+
+
+def _card_com_agenda() -> Card:
+    card = _card_ativo()
+    _responder(card)
+    return card
+
+
+def test_suspender_tira_da_revisao_sem_perder_a_agenda() -> None:
+    card = _card_com_agenda()
+    agenda = card.agenda
+
+    card.suspender()
+
+    assert card.situacao is SituacaoDoCard.SUSPENSO
+    assert card.agenda == agenda
+    assert not _vencido(card, agora=AGORA + timedelta(days=30), fim_do_dia=AGORA)
+    with pytest.raises(CardNaoEstaAtivo):
+        _responder(card, id_da_revisao=11)
+
+
+def test_reativar_devolve_o_card_como_estava() -> None:
+    card = _card_com_agenda()
+    agenda = card.agenda
+    card.suspender()
+
+    card.reativar()
+
+    assert card.situacao is SituacaoDoCard.ATIVO
+    assert card.agenda == agenda
+
+
+@pytest.mark.parametrize("fazer", [Card.suspender, Card.reativar])
+def test_proposto_nao_se_suspende_nem_se_reativa(fazer: Callable[[Card], None]) -> None:
+    with pytest.raises(TransicaoDeCardInvalida):
+        fazer(_card_proposto())
+
+
+def _corrigir(card: Card, *, tratar_como_novo: bool = False) -> PerguntaResposta:
+    anterior = card.corrigir(
+        conteudo=OUTRO_CONTEUDO,
+        tratar_como_novo=tratar_como_novo,
+        versao_id=VersaoId(UUID(int=50)),
+        instante=AGORA,
+    )
+    assert (anterior.card_id, anterior.substituida_em) == (card.id, AGORA)
+    assert isinstance(anterior.conteudo, PerguntaResposta)
+    return anterior.conteudo
+
+
+def test_corrigir_mantem_a_agenda_e_devolve_o_que_dizia_antes() -> None:
+    card = _card_com_agenda()
+    antes, agenda = card.conteudo, card.agenda
+
+    assert _corrigir(card) == antes
+    assert card.conteudo == OUTRO_CONTEUDO
+    assert card.agenda == agenda
+
+
+def test_corrigir_tratando_como_novo_zera_a_agenda() -> None:
+    card = _card_com_agenda()
+
+    _corrigir(card, tratar_como_novo=True)
+
+    assert card.agenda is None
+    assert card.e_novo
+
+
+def test_suspenso_pode_ser_corrigido_e_continua_suspenso() -> None:
+    card = _card_ativo()
+    card.suspender()
+
+    _corrigir(card)
+
+    assert card.situacao is SituacaoDoCard.SUSPENSO
+
+
+def test_proposto_nao_se_corrige() -> None:
+    with pytest.raises(TransicaoDeCardInvalida):
+        _corrigir(_card_proposto())

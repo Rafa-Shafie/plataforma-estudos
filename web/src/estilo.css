@@ -339,6 +339,24 @@ kbd {
   margin: 0;
 }
 
+.card .esta-errado {
+  display: block;
+  margin: 0.75rem 0 0 auto;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.75rem;
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.formulario label.marcar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+}
+
 .cards-propostos {
   list-style: none;
   margin: 1rem 0 0;

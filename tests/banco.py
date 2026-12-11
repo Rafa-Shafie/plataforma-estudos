@@ -11,7 +11,7 @@ from sqlalchemy import Connection, Engine, text
 RAIZ_DO_PROJETO = Path(__file__).resolve().parents[1]
 
 TABELAS = (
-    "conhecimento.conceito, pratica.card, pratica.revisao, "
+    "conhecimento.conceito, pratica.card, pratica.card_versao, pratica.revisao, "
     "ingestao.despejo, ingestao.proposta_do_despejo, plataforma.outbox"
 )
 

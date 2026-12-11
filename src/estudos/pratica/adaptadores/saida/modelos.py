@@ -10,7 +10,17 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Index, MetaData, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+    Text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -26,7 +36,9 @@ class CardRegistro(Base):
 
     __tablename__ = "card"
     __table_args__ = (
-        CheckConstraint("situacao in ('proposto', 'ativo', 'descartado')", name="ck_card_situacao"),
+        CheckConstraint(
+            "situacao in ('proposto', 'ativo', 'descartado', 'suspenso')", name="ck_card_situacao"
+        ),
         CheckConstraint(
             "(agenda_vence_em is null) = (agenda_por_dia is null)"
             " and (agenda_vence_em is null) = (agenda_dados is null)",
@@ -46,6 +58,19 @@ class CardRegistro(Base):
     agenda_vence_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     agenda_por_dia: Mapped[bool | None] = mapped_column(Boolean)
     agenda_dados: Mapped[str | None] = mapped_column(Text)
+
+
+class CardVersaoRegistro(Base):
+    """O que um card dizia antes de uma correção. Só acrescenta (ADR 0031)."""
+
+    __tablename__ = "card_versao"
+    __table_args__ = (Index("ix_card_versao_card", "card_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    card_id: Mapped[UUID] = mapped_column(ForeignKey(f"{ESQUEMA}.card.id"))
+    tipo: Mapped[str] = mapped_column(String(40))
+    conteudo: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    substituida_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class RevisaoRegistro(Base):
