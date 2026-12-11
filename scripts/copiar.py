@@ -29,6 +29,12 @@ from estudos.plataforma.arquivo_de_ambiente import (
     ArquivoDeAmbienteInvalido,
     ler_arquivo_de_ambiente,
 )
+from estudos.plataforma.aviso import (
+    VARIAVEL_DO_AVISO_DA_COPIA,
+    AvisoInvalido,
+    endereco_do_aviso,
+    enviar_sinal,
+)
 from estudos.plataforma.configuracao import ConfiguracaoInvalida
 from estudos.plataforma.copia import (
     Deposito,
@@ -198,6 +204,20 @@ def _configurar_registro(arquivo: Path | None) -> None:
     registro.setLevel(logging.INFO)
 
 
+def _endereco_do_aviso(configuracao: Mapping[str, str]) -> str | None:
+    try:
+        return endereco_do_aviso(configuracao, VARIAVEL_DO_AVISO_DA_COPIA)
+    except AvisoInvalido as erro:
+        # Um aviso mal configurado não impede a cópia; só deixa de avisar.
+        registro.warning("%s", erro)
+        return None
+
+
+def _avisar(endereco: str | None, *, falhou: bool) -> None:
+    if endereco is not None and not enviar_sinal(endereco, falhou=falhou):
+        registro.warning("o healthchecks.io não recebeu o sinal da cópia")
+
+
 def main(argumentos: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description="Cópia do banco de produção no R2.")
     parser.add_argument("acao", choices=["fazer", "testar"])
@@ -208,8 +228,10 @@ def main(argumentos: Sequence[str]) -> int:
         parser.error(f"arquivo de configuração não encontrado: {opcoes.ambiente}")
     _configurar_registro(opcoes.log)
 
+    aviso: str | None = None
     try:
         configuracao = ler_arquivo_de_ambiente(opcoes.ambiente)
+        aviso = _endereco_do_aviso(configuracao) if opcoes.acao == "fazer" else None
         deposito = deposito_do_ambiente(configuracao)
         if opcoes.acao == "fazer":
             fazer(configuracao, deposito, agora=datetime.now(UTC))
@@ -217,11 +239,14 @@ def main(argumentos: Sequence[str]) -> int:
             conferir_restauracao(configuracao, deposito)
     except (ArquivoDeAmbienteInvalido, ConfiguracaoInvalida, CopiaFalhou) as erro:
         registro.error("%s", erro)
+        _avisar(aviso, falhou=True)
         return 1
     except Exception:
         # Sem tela quando roda agendado: o que der errado precisa ficar no registro.
         registro.exception("a cópia falhou")
+        _avisar(aviso, falhou=True)
         return 1
+    _avisar(aviso, falhou=False)
     return 0
 
 
