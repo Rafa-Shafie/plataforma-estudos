@@ -4,6 +4,30 @@
  */
 
 export interface paths {
+    "/api/automacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Automacao
+         * @description O interruptor, o que entrou sozinho nos últimos dias e o último lote.
+         */
+        get: operations["consultar_automacao"];
+        /**
+         * Mudar Automacao
+         * @description Liga ou desliga a aprovação automática. Só a PWA chega aqui.
+         */
+        put: operations["mudar_automacao"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards": {
         parameters: {
             query?: never;
@@ -314,6 +338,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/propostas/aprovar-tudo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aprovar Tudo
+         * @description Aprova de uma vez o que estava na tela.
+         */
+        post: operations["aprovar_tudo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/propostas/desfazer-lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desfazer Lote
+         * @description Devolve à fila o que o último "aprovar tudo" aprovou e ainda não foi visto.
+         */
+        post: operations["desfazer_lote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saude": {
         parameters: {
             query?: never;
@@ -378,6 +442,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AprovarTudoIn */
+        AprovarTudoIn: {
+            /** Card Ids */
+            card_ids: string[];
+            /** Conceito Ids */
+            conceito_ids: string[];
+        };
+        /** AutomacaoIn */
+        AutomacaoIn: {
+            /** Ligada */
+            ligada: boolean;
+        };
+        /** AutomacaoOut */
+        AutomacaoOut: {
+            /** Entraram */
+            entraram: components["schemas"]["EntradaAutomaticaOut"][];
+            /** Ligada */
+            ligada: boolean;
+            lote: components["schemas"]["LoteAprovadoOut"] | null;
+            /** Mudada Em */
+            mudada_em: string | null;
+        };
         /** CardDaPropostaOut */
         CardDaPropostaOut: {
             /**
@@ -393,6 +479,8 @@ export interface components {
              */
             id: string;
             origem: components["schemas"]["OrigemDoCard"];
+            /** Retido Por */
+            retido_por?: string | null;
             /** Verso */
             verso: string;
         };
@@ -484,6 +572,11 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** CardsDevolvidosOut */
+        CardsDevolvidosOut: {
+            /** Ids */
+            ids: string[];
+        };
         /** CardsNovosIn */
         CardsNovosIn: {
             /** Cards */
@@ -539,6 +632,32 @@ export interface components {
             /** Verso */
             verso: string;
         };
+        /** EntradaAutomaticaOut */
+        EntradaAutomaticaOut: {
+            /** Area */
+            area: string | null;
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Conceito */
+            conceito: string;
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /**
+             * Entrou Em
+             * Format: date-time
+             */
+            entrou_em: string;
+            /** Frente */
+            frente: string;
+            /** Verso */
+            verso: string;
+        };
         /**
          * ErroOut
          * @description Corpo de toda resposta de erro: o nome da regra violada e o texto para o Rafael.
@@ -548,6 +667,16 @@ export interface components {
             erro: string;
             /** Mensagem */
             mensagem: string;
+        };
+        /** LoteAprovadoOut */
+        LoteAprovadoOut: {
+            /**
+             * Aprovado Em
+             * Format: date-time
+             */
+            aprovado_em: string;
+            /** Nao Vistos */
+            nao_vistos: number;
         };
         /**
          * NivelDoConceito
@@ -675,6 +804,102 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    consultar_automacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomacaoOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    mudar_automacao: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomacaoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     listar_cards: {
         parameters: {
             query: {
@@ -1481,6 +1706,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PropostaCriadaOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    aprovar_tudo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AprovarTudoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsAprovadosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    desfazer_lote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsDevolvidosOut"];
                 };
             };
             /** @description Not Found */

@@ -11,6 +11,7 @@ from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
+from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
 
 
@@ -63,11 +64,23 @@ class RepositorioDeCards(Protocol):
         """Os cards do conceito naquela situação, do mais antigo (por criação); empate pelo id."""
         ...
 
+    def travar_propostas(self) -> None:
+        """Até o fim da transação, ninguém mais confere repetição e propõe ao mesmo tempo."""
+        ...
+
     def guardar_versao(self, versao: VersaoAnterior) -> None: ...
 
     def versoes_do_conceito(self, conceito_id: ConceitoId) -> Sequence[VersaoAnterior]:
         """O que os cards do conceito diziam antes de corrigidos, da mais antiga à mais nova."""
         ...
+
+
+class RepositorioDaPolitica(Protocol):
+    def obter(self) -> PoliticaDeAprovacao:
+        """Sem nada guardado, a política está desligada."""
+        ...
+
+    def salvar(self, politica: PoliticaDeAprovacao) -> None: ...
 
 
 class RepositorioDeRevisoes(Protocol):

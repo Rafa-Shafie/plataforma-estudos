@@ -78,7 +78,7 @@ Mudou uma rota, uma ferramenta do MCP ou um formato de resposta? Regere os esque
 
 ### MCP (ChatGPT e Claude)
 
-O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta aprova nada (ADR 0027):
+O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta aprova, suspende nem liga a automação (ADR 0027 e 0042):
 
 | Ferramenta | O que faz |
 |---|---|
@@ -91,6 +91,8 @@ O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta ap
 | `resumo_de_estudo` | só leitura: contagens por dia, nota e área, e onde houve mais erro |
 | `consultar_despejos` | só leitura: os despejos de um período, sem o texto |
 
+Com a **aprovação automática** ligada na PWA, o que `registrar_despejo` e `propor_cards` criam entra direto na revisão, salvo o que as conferências seguram; a resposta diz quantos entraram e por que os outros ficaram (ADR 0042).
+
 As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num despejo, conceito de mesmo nome e área de um existente é reaproveitado, e a resposta avisa (ADR 0040). De fora, o conector só entra com o login do MCP (abaixo).
 
 ### PWA (revisão e aprovação)
@@ -98,8 +100,9 @@ As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num desp
 Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 
 - **Usar:** na raiz do projeto, `npm --prefix web run build`; depois suba a API (acima) e abra **`http://127.0.0.1:8000/`**. As duas coisas num comando só: `npm --prefix web run build; uv run python scripts/servir.py`. O build só precisa ser refeito quando a PWA muda.
-  - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil).
+  - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar.
   - Aba **Aprovar:** o que foi proposto, por conceito. "Aprovar tudo" aprova o conceito e os cards dele de uma vez; dá para editar ou descartar antes. "Novo conceito" cria um conceito com cards (nasce proposto). O nível do conceito (básico, intermediário, avançado) é opcional e pode ser corrigido ao editar.
+  - Na mesma aba: o interruptor **Aprovação automática** (desligado de fábrica), o motivo de cada card que ficou na fila, **"Aprovar tudo o que espera"** (com volta, enquanto os cards não forem vistos), **Entrou sozinho** (últimos 7 dias) e **Fora da revisão**, onde se corrige e devolve um card (ADR 0031 e 0042).
 - **Desenvolver:** com a API no ar, em `web/`, `npm run dev` e abra `http://127.0.0.1:5173/` (o Vite repassa `/api` para a API).
 - **Travas do front:** `npm run verificar` (ESLint, tsc, Prettier, Vitest e build). O GitHub roda o mesmo num job próprio.
 

@@ -49,5 +49,5 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0039](0039-curriculo-quinto-contexto.md) | Currículo, o quinto contexto | Aceita |
 | [0040](0040-conceito-repetido-no-despejo.md) | Conceito repetido num despejo é reaproveitado | Aceita |
 | [0041](0041-pondo-no-ar-no-notebook.md) | Pôr no ar no notebook (fatia 7) | Aceita |
-| [0042](0042-aprovacao-automatica-por-politica.md) | Aprovação automática de cards, por política que o Rafael liga | Proposta |
-| [0043](0043-leitura-da-atividade-no-mcp.md) | O MCP também lê o que foi estudado | Proposta |
+| [0042](0042-aprovacao-automatica-por-politica.md) | Aprovação automática de cards, por política que o Rafael liga | Aceita |
+| [0043](0043-leitura-da-atividade-no-mcp.md) | O MCP também lê o que foi estudado | Aceita |

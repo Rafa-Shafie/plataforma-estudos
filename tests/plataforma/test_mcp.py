@@ -179,7 +179,12 @@ def test_propor_cards_usa_a_origem_assistente_e_nao_repete() -> None:
     segundo = _chamar(aplicacao, "propor_cards", conceito_id=conceito_id, cards=cards)
 
     assert len(primeiro["card_ids"]) == 1
-    assert segundo == {"card_ids": [], "frentes_repetidas": ["Custo de inserir?"]}
+    assert segundo == {
+        "card_ids": [],
+        "frentes_repetidas": ["Custo de inserir?"],
+        "entraram_na_revisao": [],
+        "retidos": [],
+    }
     [conceito] = _chamar(aplicacao, "listar_propostas")["propostas"]
     assert [card["origem"] for card in conceito["cards"]] == ["despejo", "assistente"]
 
@@ -295,3 +300,51 @@ def test_periodo_invertido_vira_um_erro_que_o_assistente_le() -> None:
     erro = _erro(AplicacaoEmMemoria(), "consultar_historico", de="2026-12-05", ate="2026-12-01")
 
     assert "começa depois de terminar" in erro
+
+
+# ------------------------------------------------------------------ aprovação automática
+
+
+def _ligar(aplicacao: AplicacaoEmMemoria) -> None:
+    aplicacao.casos.mudar_aprovacao_automatica().executar(ligada=True)
+
+
+def test_ligada_o_despejo_entra_na_revisao_e_o_duvidoso_fica_com_o_motivo() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    _ligar(aplicacao)
+
+    despejo = _chamar(
+        aplicacao,
+        "registrar_despejo",
+        texto="aula de heap",
+        conceitos_novos=[
+            {
+                "nome": "Heap",
+                "cards": [
+                    {"frente": "O que é um heap?", "verso": "Uma árvore."},
+                    {"frente": "Custo de achar o menor?", "verso": "O(1).", "duvidoso": True},
+                ],
+            }
+        ],
+    )
+
+    certo, duvidoso = despejo["card_ids"]
+    assert despejo["entraram_na_revisao"] == [certo]
+    [retido] = despejo["retidos"]
+    assert retido["card_id"] == duvidoso
+    assert "duvidoso" in retido["motivo"]
+    [proposta] = _chamar(aplicacao, "listar_propostas")["propostas"]
+    assert [card["retido_por"] for card in proposta["cards"]] == [retido["motivo"]]
+
+
+def test_desligada_nada_entra_pelo_assistente() -> None:
+    despejo = _despejar(AplicacaoEmMemoria())
+
+    assert (despejo["entraram_na_revisao"], despejo["retidos"]) == ([], [])
+
+
+def test_nenhuma_ferramenta_liga_ou_aprova() -> None:
+    nomes = {f["name"] for f in json.loads(esquema_mcp_em_texto())["ferramentas"]}
+
+    for proibido in ("aprov", "ligar", "descart", "suspend", "corrig", "automa", "respond"):
+        assert not [nome for nome in nomes if proibido in nome], proibido

@@ -17,6 +17,7 @@ from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
+from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
 
 INTERVALOS = {
@@ -139,6 +140,9 @@ class RepositorioDeCardsEmMemoria:
         self._cards: dict[CardId, Card] = {}
         self._versoes: list[VersaoAnterior] = []
 
+    def travar_propostas(self) -> None:
+        pass  # não há concorrência em memória
+
     def guardar_versao(self, versao: VersaoAnterior) -> None:
         self._versoes.append(versao)
 
@@ -192,6 +196,17 @@ class RepositorioDeCardsEmMemoria:
 def _vence_em(card: Card) -> datetime:
     assert card.agenda is not None
     return card.agenda.vence_em
+
+
+class RepositorioDaPoliticaEmMemoria:
+    def __init__(self) -> None:
+        self._politica = PoliticaDeAprovacao()
+
+    def obter(self) -> PoliticaDeAprovacao:
+        return self._politica
+
+    def salvar(self, politica: PoliticaDeAprovacao) -> None:
+        self._politica = politica
 
 
 class RepositorioDeRevisoesEmMemoria:

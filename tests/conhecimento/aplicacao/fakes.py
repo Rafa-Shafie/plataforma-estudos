@@ -12,6 +12,9 @@ class RepositorioDeConceitosEmMemoria:
     def __init__(self) -> None:
         self._conceitos: dict[ConceitoId, Conceito] = {}
 
+    def travar_propostas(self) -> None:
+        pass  # não há concorrência em memória
+
     def obter(self, conceito_id: ConceitoId) -> Conceito | None:
         return self._conceitos.get(conceito_id)
 

@@ -44,6 +44,12 @@ class CardRegistro(Base):
             " and (agenda_vence_em is null) = (agenda_dados is null)",
             name="ck_card_agenda_completa",
         ),
+        CheckConstraint(
+            "aprovado_por in ('rafael', 'lote', 'politica')", name="ck_card_aprovado_por"
+        ),
+        CheckConstraint(
+            "(aprovado_em is null) = (aprovado_por is null)", name="ck_card_aprovacao_completa"
+        ),
         Index("ix_card_conceito", "conceito_id"),
         Index("ix_card_situacao_vencimento", "situacao", "agenda_vence_em"),
     )
@@ -58,6 +64,21 @@ class CardRegistro(Base):
     agenda_vence_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     agenda_por_dia: Mapped[bool | None] = mapped_column(Boolean)
     agenda_dados: Mapped[str | None] = mapped_column(Text)
+    aprovado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    aprovado_por: Mapped[str | None] = mapped_column(String(20))
+    versao_da_politica: Mapped[int | None]
+    retido_por: Mapped[str | None] = mapped_column(Text)
+
+
+class PoliticaRegistro(Base):
+    """O interruptor da aprovação automática: uma linha só (ADR 0042)."""
+
+    __tablename__ = "politica_de_aprovacao"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_politica_uma_so"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    ligada: Mapped[bool] = mapped_column(Boolean)
+    mudada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CardVersaoRegistro(Base):

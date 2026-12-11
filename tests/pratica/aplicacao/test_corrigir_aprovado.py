@@ -16,7 +16,6 @@ from estudos.pratica.aplicacao.corrigir_aprovado import (
     SuspenderCard,
 )
 from estudos.pratica.aplicacao.erros import CardNaoEncontrado
-from estudos.pratica.aplicacao.propor_cards_sem_repetir import ProporCardsSemRepetir
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.card import SituacaoDoCard
@@ -29,12 +28,7 @@ def _corrigir(cenario: Cenario) -> CorrigirCard:
 
 
 def _propor_de_novo(cenario: Cenario, conceito: ConceitoId, frente: str) -> tuple[str, ...]:
-    resultado = ProporCardsSemRepetir(
-        cards=cenario.cards,
-        conceitos=cenario.conceitos,
-        ids=cenario.ids,
-        relogio=cenario.relogio,
-    ).executar(
+    resultado = cenario.propor_cards_sem_repetir().executar(
         conceito_id=conceito,
         cards=[CardProposto(frente=frente, verso="v")],
         origem=OrigemDoCard.ASSISTENTE,

@@ -350,6 +350,33 @@ kbd {
   font-size: 0.9rem;
 }
 
+.interruptor {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+
+.interruptor input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--destaque);
+}
+
+.grupo .dica {
+  margin: 0.5rem 0 0;
+}
+
+.aprovar-tudo {
+  margin-bottom: 1rem;
+}
+
+.retido {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--errei);
+}
+
 .formulario label.marcar {
   display: flex;
   align-items: center;

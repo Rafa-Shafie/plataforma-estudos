@@ -37,7 +37,9 @@ DESCRICAO_DO_DESPEJO = (
     "Antes, use consultar_conceitos: para o que já existe, mande os cards em "
     "cards_para_conceitos; em conceitos_novos vai só o que ainda não existe. "
     "Depois de uma prova, guarde assunto e dúvida, nunca o enunciado nem dado pessoal. "
-    "Tudo nasce proposto: quem aprova é o Rafael, na aba Aprovar da PWA. "
+    "Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na "
+    "revisão; o resto espera por ele na aba Aprovar. Marque duvidoso no card cujo verso você não "
+    "tem certeza. Diga a ele quantos entraram e quantos ficaram, e por quê. "
     "O mesmo texto no mesmo dia não registra de novo; para acrescentar cards, use propor_cards."
 )
 
@@ -62,6 +64,13 @@ Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeIngestaoNoMcp]]
 class CardDoDespejoIn(BaseModel):
     frente: str = Field(description="A pergunta que o Rafael tenta responder de memória.")
     verso: str = Field(description="A resposta.")
+    duvidoso: bool = Field(
+        default=False,
+        description=(
+            "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. "
+            "Nunca faz um card entrar."
+        ),
+    )
 
 
 class ConceitoNovoIn(BaseModel):
@@ -100,6 +109,11 @@ class ConceitoReaproveitadoOut(BaseModel):
     nome: str
 
 
+class CardRetidoNoDespejoOut(BaseModel):
+    card_id: UUID
+    motivo: str
+
+
 class DespejoOut(BaseModel):
     despejo_id: UUID
     ja_registrado: bool = Field(
@@ -115,6 +129,12 @@ class DespejoOut(BaseModel):
     card_ids: list[UUID]
     frentes_repetidas: list[str] = Field(
         description="Ficaram de fora: o conceito já tinha um card com a mesma frente."
+    )
+    entraram_na_revisao: list[UUID] = Field(
+        description="Aprovados pela política do Rafael. Vazio com a automação desligada."
+    )
+    retidos: list[CardRetidoNoDespejoOut] = Field(
+        description="Seguraram na fila por uma conferência. Os demais criados também esperam."
     )
 
 
@@ -201,8 +221,13 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
             ],
             card_ids=list(registrado.card_ids),
             frentes_repetidas=list(registrado.frentes_repetidas),
+            entraram_na_revisao=list(registrado.aprovados),
+            retidos=[
+                CardRetidoNoDespejoOut(card_id=r.card_id, motivo=r.motivo)
+                for r in registrado.retidos
+            ],
         )
 
 
 def _pedidos(cards: list[CardDoDespejoIn]) -> tuple[CardProposto, ...]:
-    return tuple(CardProposto(frente=c.frente, verso=c.verso) for c in cards)
+    return tuple(CardProposto(frente=c.frente, verso=c.verso, duvidoso=c.duvidoso) for c in cards)

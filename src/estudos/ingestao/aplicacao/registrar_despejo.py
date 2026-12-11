@@ -1,6 +1,7 @@
 """Caso de uso: guardar o despejo e criar as propostas que saíram dele (ADR 0029).
 
-Tudo na transação de quem chama: ou entra tudo, ou nada. Quem aprova é o Rafael, na PWA.
+Tudo na transação de quem chama: ou entra tudo, ou nada. Quem aprova é o Rafael, na PWA, ou a
+aprovação automática que ele ligou (ADR 0042).
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from estudos.ingestao.dominio.despejo import Despejo, impressao_do_texto, valida
 from estudos.pratica.contratos.card import (
     CardId,
     CardProposto,
+    CardRetido,
     ComandosDeCards,
     OrigemDoCard,
 )
@@ -57,6 +59,9 @@ class DespejoRegistrado:
     frentes_repetidas: tuple[str, ...] = ()
     conceitos_reaproveitados: tuple[PropostaDeConceito, ...] = ()
     """Pedidos como novos, mas já existiam: os cards foram para eles (ADR 0040)."""
+    aprovados: tuple[CardId, ...] = ()
+    """Entraram direto na revisão (ADR 0042)."""
+    retidos: tuple[CardRetido, ...] = ()
 
 
 class RegistrarDespejo:
@@ -117,12 +122,16 @@ class RegistrarDespejo:
 
         card_ids: list[CardId] = []
         repetidas: list[str] = []
+        aprovados: list[CardId] = []
+        retidos: list[CardRetido] = []
         for lote in lotes:
             propostos = self._cards.propor_sem_repetir(
                 conceito_id=lote.conceito_id, cards=lote.cards, origem=OrigemDoCard.DESPEJO
             )
             card_ids.extend(propostos.card_ids)
             repetidas.extend(propostos.frentes_repetidas)
+            aprovados.extend(propostos.aprovados)
+            retidos.extend(propostos.retidos)
 
         despejo = Despejo(
             id=DespejoId(self._ids.novo()),
@@ -140,6 +149,8 @@ class RegistrarDespejo:
             card_ids=despejo.card_ids,
             frentes_repetidas=tuple(repetidas),
             conceitos_reaproveitados=tuple(reaproveitados.values()),
+            aprovados=tuple(aprovados),
+            retidos=tuple(retidos),
         )
 
 

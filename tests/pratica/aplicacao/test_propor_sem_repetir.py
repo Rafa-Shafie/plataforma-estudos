@@ -26,12 +26,7 @@ from tests.pratica.aplicacao.cenario import Cenario
 
 
 def _caso(cenario: Cenario) -> ProporCardsSemRepetir:
-    return ProporCardsSemRepetir(
-        cards=cenario.cards,
-        conceitos=cenario.conceitos,
-        ids=cenario.ids,
-        relogio=cenario.relogio,
-    )
+    return cenario.propor_cards_sem_repetir()
 
 
 def _pedidos(*frentes: str) -> list[CardProposto]:
@@ -165,12 +160,7 @@ def test_os_comandos_publicados_seguem_a_mesma_regra() -> None:
     cenario = Cenario()
     conceito_id = cenario.conceito()
     cenario.cards_propostos(conceito_id, "Já existe?")
-    comandos = ComandosDeCardsPelosCasosDeUso(
-        cards=cenario.cards,
-        conceitos=cenario.conceitos,
-        ids=cenario.ids,
-        relogio=cenario.relogio,
-    )
+    comandos = ComandosDeCardsPelosCasosDeUso(propor=_caso(cenario))
 
     resultado = comandos.propor_sem_repetir(
         conceito_id=conceito_id,

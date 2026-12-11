@@ -18,6 +18,10 @@ class RepositorioDeConceitos(Protocol):
 
     def salvar(self, conceito: Conceito) -> None: ...
 
+    def travar_propostas(self) -> None:
+        """Até o fim da transação, ninguém mais procura repetido e cria ao mesmo tempo."""
+        ...
+
     def listar(self, *, situacao: SituacaoDeAprovacao) -> Sequence[Conceito]:
         """Os conceitos naquela situação, por nome (sem diferenciar maiúsculas) e depois por id."""
         ...

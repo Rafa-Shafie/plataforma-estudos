@@ -6,6 +6,10 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.pratica.aplicacao.aprovacao_automatica import (
+    AplicarPolitica,
+    MudarAprovacaoAutomatica,
+)
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -16,6 +20,7 @@ from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
 from estudos.pratica.aplicacao.propor_cards import ProporCards
+from estudos.pratica.aplicacao.propor_cards_sem_repetir import ProporCardsSemRepetir
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
@@ -24,6 +29,7 @@ from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, Relog
 from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
     ConsultaDeConceitosFalsa,
+    RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
     RepositorioDeRevisoesEmMemoria,
 )
@@ -39,6 +45,7 @@ class Cenario:
         self.cards = RepositorioDeCardsEmMemoria()
         self.revisoes = RepositorioDeRevisoesEmMemoria()
         self.agendador = AgendadorDeTeste()
+        self.politica = RepositorioDaPoliticaEmMemoria()
         self.conceitos = ConsultaDeConceitosFalsa(self.ids)
         self.publicador = PublicadorEmMemoria()
         self.parametros = ParametrosDeRevisao(
@@ -61,8 +68,31 @@ class Cenario:
             cards=self.cards, conceitos=self.conceitos, ids=self.ids, relogio=self.relogio
         )
 
+    def aplicar_politica(self) -> AplicarPolitica:
+        return AplicarPolitica(
+            cards=self.cards,
+            conceitos=self.conceitos,
+            comandos=self.conceitos,
+            politica=self.politica,
+            relogio=self.relogio,
+        )
+
+    def propor_cards_sem_repetir(self) -> ProporCardsSemRepetir:
+        return ProporCardsSemRepetir(
+            cards=self.cards,
+            conceitos=self.conceitos,
+            ids=self.ids,
+            relogio=self.relogio,
+            politica=self.aplicar_politica(),
+        )
+
+    def ligar_aprovacao_automatica(self, *, ligada: bool = True) -> None:
+        MudarAprovacaoAutomatica(politica=self.politica, relogio=self.relogio).executar(
+            ligada=ligada
+        )
+
     def aprovar_card(self) -> AprovarCard:
-        return AprovarCard(cards=self.cards, conceitos=self.conceitos)
+        return AprovarCard(cards=self.cards, conceitos=self.conceitos, relogio=self.relogio)
 
     def descartar_card(self) -> DescartarCard:
         return DescartarCard(cards=self.cards)
@@ -86,7 +116,10 @@ class Cenario:
 
     def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards:
         return AprovarConceitoComCards(
-            cards=self.cards, conceitos=self.conceitos, comandos=self.conceitos
+            cards=self.cards,
+            conceitos=self.conceitos,
+            comandos=self.conceitos,
+            relogio=self.relogio,
         )
 
     def descartar_conceito_com_cards(self) -> DescartarConceitoComCards:

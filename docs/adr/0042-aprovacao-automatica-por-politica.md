@@ -1,6 +1,6 @@
 # 0042 — Aprovação automática de cards, por política que o Rafael liga
 
-- **Status:** Proposta · **Data:** 2026-12-10 · **Origem:** pedido do Rafael em 2026-12-10; muda, só com a política ligada, a ADR 0019 e a ADR 0027; antecipa a ADR 0031
+- **Status:** Aceita (2026-12-11) · **Data:** 2026-12-10 · **Origem:** pedido do Rafael em 2026-12-10; muda, só com a política ligada, a ADR 0019 e a ADR 0027; antecipa a ADR 0031
 
 ## Contexto
 Tudo o que a IA cria nasce proposto e espera o Rafael aprovar (ADR 0019). Na prática a fila só cresce: em 2026-12-10 havia 266 cards propostos e 15 ativos. O despejo funciona; o que não funciona é aprovar um por um.
@@ -15,6 +15,14 @@ Um limite que nenhuma regra resolve: **a plataforma não sabe se um verso está 
 5. **Rastro.** Cada aprovação guarda quando, por quem (Rafael ou política), a versão da política e o motivo. A PWA mostra o que entrou sozinho e o que ficou.
 6. **A fila antiga não entra sozinha.** Há um botão "aprovar tudo o que espera", com a contagem e confirmação; é um ato do Rafael, não da política.
 7. **Duas chamadas ao mesmo tempo não duplicam:** a conferência de repetição passa a travar o conceito no banco.
+
+## Como ficou (2026-12-11)
+- "Muito parecida" é a fração de palavras em comum, sem acento, plural em "s" nem artigos e preposições: a partir de 0,8 para frentes e 0,75 para nomes de conceito. "Não", "sem", "como" e "quando" contam.
+- A comparação de frentes inclui os cards em qualquer situação (e o que diziam antes de corrigidos).
+- O rastro fica no próprio card: `rafael`, `lote` (o "aprovar tudo") ou `politica`, com o instante e a versão.
+- O "aprovar tudo" aprova só o que estava na tela, e o último lote pode ser devolvido à fila enquanto os cards não forem respondidos.
+- A trava é no banco, para todas as propostas (uma para conceitos, outra para cards): o app tem um usuário só.
+- Com a política desligada, a marca de dúvida não é guardada: nada muda em relação a antes.
 
 ## Consequências
 - O limite de 10 cards novos por dia (ADR 0018) não muda: a revisão diária não cresce por causa disto, a fila de novos cresce. A aprovação deixa de ser um filtro de volume.

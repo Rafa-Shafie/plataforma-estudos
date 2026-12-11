@@ -2,6 +2,7 @@
 import {
   ErroDaApi,
   type Api,
+  type Automacao,
   type CardDaProposta,
   type CardSuspenso,
   type NivelDoConceito,
@@ -59,6 +60,10 @@ export function umSuspenso(id: string, frente = `frente ${id}`): CardSuspenso {
   };
 }
 
+export function umaAutomacao(parcial: Partial<Automacao> = {}): Automacao {
+  return { ligada: false, mudada_em: null, entraram: [], lote: null, ...parcial };
+}
+
 /** Devolve as listas preparadas em ordem (a última se repete) e anota as chamadas. */
 export class ApiFalsa implements Api {
   readonly chamadas: string[] = [];
@@ -82,6 +87,23 @@ export class ApiFalsa implements Api {
   }
 
   suspensos: CardSuspenso[] = [];
+  automacao: Automacao = umaAutomacao();
+
+  buscarAutomacao(): Promise<Automacao> {
+    return Promise.resolve(this.automacao);
+  }
+
+  mudarAutomacao(ligada: boolean): Promise<void> {
+    return this.acao(`mudarAutomacao:${String(ligada)}`);
+  }
+
+  aprovarTudo(conceitoIds: string[], cardIds: string[]): Promise<void> {
+    return this.acao(`aprovarTudo:${conceitoIds.join(",")}:${cardIds.join(",")}`);
+  }
+
+  desfazerLote(): Promise<void> {
+    return this.acao("desfazerLote");
+  }
 
   listarSuspensos(): Promise<CardSuspenso[]> {
     return Promise.resolve(this.suspensos);

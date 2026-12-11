@@ -27,6 +27,24 @@ class SituacaoDoCard(StrEnum):
     """Aprovado e fora da revisão, sem ser apagado (ADR 0031)."""
 
 
+class Aprovador(StrEnum):
+    """Quem pôs o card na revisão (ADR 0042)."""
+
+    RAFAEL = "rafael"
+    LOTE = "lote"
+    """O Rafael, aprovando de uma vez tudo o que esperava."""
+    POLITICA = "politica"
+
+
+@dataclass(frozen=True)
+class Aprovacao:
+    """O rastro de uma entrada na revisão: quando, por quem e sob qual versão da política."""
+
+    em: datetime
+    por: Aprovador
+    versao_da_politica: int | None = None
+
+
 @dataclass(frozen=True)
 class VersaoAnterior:
     """O que um card aprovado dizia antes de ser corrigido (ADR 0031)."""
@@ -53,6 +71,8 @@ class Card(RaizDeAgregado):
         situacao: SituacaoDoCard,
         agenda: EstadoDeAgenda | None,
         criado_em: datetime,
+        aprovacao: Aprovacao | None = None,
+        retido_por: str | None = None,
     ) -> None:
         super().__init__()
         self._id = id
@@ -62,6 +82,8 @@ class Card(RaizDeAgregado):
         self._situacao = situacao
         self._agenda = agenda
         self._criado_em = exigir_fuso(criado_em)
+        self._aprovacao = aprovacao
+        self._retido_por = retido_por
 
     @classmethod
     def propor(
@@ -116,6 +138,15 @@ class Card(RaizDeAgregado):
         return self._criado_em
 
     @property
+    def aprovacao(self) -> Aprovacao | None:
+        """Quando e por quem entrou na revisão. Cards anteriores à ADR 0042 não têm."""
+        return self._aprovacao
+
+    @property
+    def retido_por(self) -> str | None:
+        return self._retido_por
+
+    @property
     def e_novo(self) -> bool:
         """Ativo e nunca respondido."""
         return self._situacao is SituacaoDoCard.ATIVO and self._agenda is None
@@ -148,9 +179,22 @@ class Card(RaizDeAgregado):
             return False
         return agora < self._agenda.vence_em < fim_do_dia_de_estudo
 
-    def aprovar(self) -> None:
+    def aprovar(self, aprovacao: Aprovacao | None = None) -> None:
         self._exigir_proposto("aprovado")
         self._situacao = SituacaoDoCard.ATIVO
+        self._aprovacao = aprovacao
+
+    def segurar(self, motivo: str) -> None:
+        """A política deixa o card na fila e diz por quê."""
+        self._exigir_proposto("segurado")
+        self._retido_por = motivo
+
+    def devolver_a_fila(self) -> None:
+        """Desfaz a aprovação de um card que o Rafael ainda não respondeu."""
+        if self._situacao is not SituacaoDoCard.ATIVO or self._agenda is not None:
+            raise TransicaoDeCardInvalida("Só um card ativo e nunca respondido volta para a fila.")
+        self._situacao = SituacaoDoCard.PROPOSTO
+        self._aprovacao = None
 
     def descartar(self) -> None:
         self._exigir_proposto("descartado")

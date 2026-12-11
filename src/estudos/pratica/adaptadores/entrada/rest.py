@@ -20,6 +20,12 @@ from estudos.conhecimento.contratos.conceito import (
     NivelDoConceito,
     SituacaoDeAprovacao,
 )
+from estudos.pratica.aplicacao.aprovacao_automatica import (
+    AprovarTudoDaFila,
+    ConsultarAutomacao,
+    DesfazerLote,
+    MudarAprovacaoAutomatica,
+)
 from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
@@ -100,6 +106,14 @@ class CasosDeUsoDePratica(Protocol):
 
     def listar_suspensos(self) -> ListarSuspensos: ...
 
+    def consultar_automacao(self) -> ConsultarAutomacao: ...
+
+    def mudar_aprovacao_automatica(self) -> MudarAprovacaoAutomatica: ...
+
+    def aprovar_tudo_da_fila(self) -> AprovarTudoDaFila: ...
+
+    def desfazer_lote(self) -> DesfazerLote: ...
+
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePratica]]
 
@@ -162,6 +176,41 @@ class CardEditadoIn(BaseModel):
     verso: str
 
 
+class AutomacaoIn(BaseModel):
+    ligada: bool
+
+
+class EntradaAutomaticaOut(BaseModel):
+    card_id: UUID
+    conceito_id: UUID
+    conceito: str
+    area: str | None
+    frente: str
+    verso: str
+    entrou_em: datetime
+
+
+class LoteAprovadoOut(BaseModel):
+    aprovado_em: datetime
+    nao_vistos: int
+
+
+class AutomacaoOut(BaseModel):
+    ligada: bool
+    mudada_em: datetime | None
+    entraram: list[EntradaAutomaticaOut]
+    lote: LoteAprovadoOut | None
+
+
+class AprovarTudoIn(BaseModel):
+    conceito_ids: list[UUID]
+    card_ids: list[UUID]
+
+
+class CardsDevolvidosOut(BaseModel):
+    ids: list[UUID]
+
+
 class CorrecaoIn(BaseModel):
     frente: str
     verso: str
@@ -201,6 +250,8 @@ class CardDaPropostaOut(BaseModel):
     verso: str
     origem: OrigemDoCard
     criado_em: datetime
+    retido_por: str | None = None
+    """Por que a aprovação automática o deixou na fila."""
 
 
 class PropostasDoConceitoOut(BaseModel):
@@ -238,6 +289,7 @@ def _propostas(propostas: PropostasDoConceito) -> PropostasDoConceitoOut:
                 verso=card.verso,
                 origem=card.origem,
                 criado_em=card.criado_em,
+                retido_por=card.retido_por,
             )
             for card in propostas.cards
         ],
@@ -315,6 +367,38 @@ def criar_router(transacao: Transacao) -> APIRouter:
             casos.editar_card().executar(
                 card_id=CardId(card_id), frente=pedido.frente, verso=pedido.verso
             )
+
+    # --- aprovação automática (ADR 0042) ---
+
+    @router.get("/automacao")
+    def consultar_automacao() -> AutomacaoOut:
+        """O interruptor, o que entrou sozinho nos últimos dias e o último lote."""
+        with transacao() as casos:
+            painel = casos.consultar_automacao().executar()
+        return AutomacaoOut.model_validate(painel, from_attributes=True)
+
+    @router.put("/automacao", status_code=204)
+    def mudar_automacao(pedido: AutomacaoIn) -> None:
+        """Liga ou desliga a aprovação automática. Só a PWA chega aqui."""
+        with transacao() as casos:
+            casos.mudar_aprovacao_automatica().executar(ligada=pedido.ligada)
+
+    @router.post("/propostas/aprovar-tudo")
+    def aprovar_tudo(pedido: AprovarTudoIn) -> CardsAprovadosOut:
+        """Aprova de uma vez o que estava na tela."""
+        with transacao() as casos:
+            ids = casos.aprovar_tudo_da_fila().executar(
+                conceito_ids=[ConceitoId(i) for i in pedido.conceito_ids],
+                card_ids=[CardId(i) for i in pedido.card_ids],
+            )
+        return CardsAprovadosOut(ids=list(ids))
+
+    @router.post("/propostas/desfazer-lote")
+    def desfazer_lote() -> CardsDevolvidosOut:
+        """Devolve à fila o que o último "aprovar tudo" aprovou e ainda não foi visto."""
+        with transacao() as casos:
+            ids = casos.desfazer_lote().executar()
+        return CardsDevolvidosOut(ids=list(ids))
 
     # --- o que já foi aprovado (ADR 0031) ---
 

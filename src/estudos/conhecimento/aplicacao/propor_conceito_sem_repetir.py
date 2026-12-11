@@ -27,6 +27,7 @@ class ProporConceitoSemRepetir:
     ) -> PropostaDeConceito:
         # Montado antes da procura: as regras de nome valem mesmo quando nada é criado.
         pedido = Conceito.propor(id=ConceitoId(self._ids.novo()), nome=nome, area=area, nivel=nivel)
+        self._conceitos.travar_propostas()
         # Aprovado primeiro: é onde já estão o histórico e os cards do Rafael.
         for situacao in (SituacaoDeAprovacao.APROVADO, SituacaoDeAprovacao.PROPOSTO):
             for existente in self._conceitos.listar(situacao=situacao):

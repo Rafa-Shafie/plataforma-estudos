@@ -28,7 +28,9 @@ from estudos.pratica.adaptadores.entrada.mcp_de_leitura import CasosDeUsoDeLeitu
 
 INSTRUCOES = (
     "Plataforma de estudos do Rafael, baseada em recuperação de memória. "
-    "Você propõe; só o Rafael aprova, edita ou descarta, na PWA. "
+    "Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências "
+    "entra direto na revisão; o resto espera por ele. Você não aprova, edita, descarta, suspende "
+    "nem liga a automação. "
     "Antes de propor, use consultar_conceitos para não repetir. "
     "Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. "
     "Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. "

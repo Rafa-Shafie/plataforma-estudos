@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "r
 import {
   mensagemDe,
   type ApiDeAprovacao,
+  type Automacao,
   type CardDaProposta,
   type CardSuspenso,
   type NivelDoConceito,
@@ -10,16 +11,22 @@ import {
   type PropostasDoConceito,
 } from "../api/cliente";
 import { contar } from "../texto";
+import { AprovarTudo, EntrouSozinho, Interruptor, UltimoLote } from "./Automacao";
 import { contarPendentes, montarProposta, type LinhaDeCard } from "./formulario";
 import { lerNivel, NIVEIS } from "./nivel";
 
 type Carga =
   | { fase: "carregando" }
-  | { fase: "pronta"; propostas: PropostasDoConceito[]; suspensos: CardSuspenso[] }
+  | {
+      fase: "pronta";
+      propostas: PropostasDoConceito[];
+      suspensos: CardSuspenso[];
+      automacao: Automacao;
+    }
   | { fase: "falha"; mensagem: string };
 
 /** Roda uma ação no servidor e recarrega a lista. Devolve se deu certo. */
-type Executar = (acao: () => Promise<void>) => Promise<boolean>;
+export type Executar = (acao: () => Promise<void>) => Promise<boolean>;
 
 interface Props {
   api: ApiDeAprovacao;
@@ -37,10 +44,10 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
 
   useEffect(() => {
     let ignorar = false;
-    Promise.all([api.listarPropostas(), api.listarSuspensos()]).then(
-      ([propostas, suspensos]) => {
+    Promise.all([api.listarPropostas(), api.listarSuspensos(), api.buscarAutomacao()]).then(
+      ([propostas, suspensos, automacao]) => {
         if (ignorar) return;
-        setCarga({ fase: "pronta", propostas, suspensos });
+        setCarga({ fase: "pronta", propostas, suspensos, automacao });
         aoMudarPendentes?.(contarPendentes(propostas));
       },
       (falha: unknown) => {
@@ -124,6 +131,31 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
         </section>
       )}
 
+      {carga.fase === "pronta" && (
+        <>
+          <Interruptor
+            ligada={carga.automacao.ligada}
+            api={api}
+            ocupado={ocupado}
+            executar={executar}
+          />
+          {carga.automacao.lote !== null && (
+            <UltimoLote
+              lote={carga.automacao.lote}
+              api={api}
+              ocupado={ocupado}
+              executar={executar}
+            />
+          )}
+          <AprovarTudo
+            propostas={carga.propostas}
+            api={api}
+            ocupado={ocupado}
+            executar={executar}
+          />
+        </>
+      )}
+
       {carga.fase === "pronta" && carga.propostas.length === 0 && !criando && (
         <section className="aviso">
           <h2>Nada esperando você</h2>
@@ -144,6 +176,15 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
             executar={executar}
           />
         ))}
+
+      {carga.fase === "pronta" && carga.automacao.entraram.length > 0 && (
+        <EntrouSozinho
+          entraram={carga.automacao.entraram}
+          api={api}
+          ocupado={ocupado}
+          executar={executar}
+        />
+      )}
 
       {carga.fase === "pronta" && carga.suspensos.length > 0 && (
         <ForaDaRevisao
@@ -335,6 +376,7 @@ function CardProposto({ card, conceitoAprovado, api, ocupado, executar }: PropsD
     <article className="card-proposto" aria-label={`Card: ${card.frente}`}>
       <p className="frente">{card.frente}</p>
       <p className="verso">{card.verso}</p>
+      {card.retido_por != null && <p className="retido">Ficou aqui: {card.retido_por}</p>}
       <div className="acoes">
         {conceitoAprovado && (
           <button

@@ -1,8 +1,9 @@
 """Ferramentas MCP de Prática (ADR 0010 e ADR 0027).
 
 Só traduzem a chamada para o caso de uso e de volta: nenhuma regra de negócio mora aqui.
-Nenhuma aprova, edita ou descarta: quem decide é o Rafael, na PWA. O texto das `DESCRICAO_*`
-e de cada `description` é o que o assistente lê. Não use docstring para isso: o recuo do código
+Nenhuma aprova, edita, descarta nem liga a aprovação automática: quem decide é o Rafael, na PWA.
+O texto das `DESCRICAO_*` e de cada `description` é o que o assistente lê. Não use docstring para
+isso: o recuo do código
 iria junto.
 """
 
@@ -40,8 +41,14 @@ DESCRICAO_DE_CONSULTAR = (
 DESCRICAO_DE_LISTAR = "O que está esperando a decisão do Rafael, agrupado por conceito."
 DESCRICAO_DE_PROPOR = (
     "Propõe cards para um conceito que já existe, fora de um despejo. "
-    "Os cards nascem propostos: quem aprova é o Rafael, na aba Aprovar da PWA. "
+    "Se o Rafael ligou a aprovação automática, o que passa nas conferências entra direto na "
+    "revisão (entraram_na_revisao); o resto espera por ele na aba Aprovar (retidos, com o "
+    "motivo). Desligada, tudo espera. Diga a ele quantos entraram e quantos ficaram. "
     "Para um conceito que ainda não existe, use registrar_despejo."
+)
+DESCRICAO_DE_DUVIDOSO = (
+    "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. "
+    "Nunca faz um card entrar."
 )
 
 
@@ -59,6 +66,7 @@ Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePraticaNoMcp]]
 class CardIn(BaseModel):
     frente: str = Field(description="A pergunta que o Rafael tenta responder de memória.")
     verso: str = Field(description="A resposta.")
+    duvidoso: bool = Field(default=False, description=DESCRICAO_DE_DUVIDOSO)
 
 
 class ConceitoEncontradoOut(BaseModel):
@@ -80,6 +88,9 @@ class CardPendenteOut(BaseModel):
     frente: str
     verso: str
     origem: OrigemDoCard
+    retido_por: str | None = Field(
+        default=None, description="Por que a aprovação automática o deixou na fila."
+    )
 
 
 class ConceitoPendenteOut(BaseModel):
@@ -97,10 +108,21 @@ class PropostasOut(BaseModel):
     propostas: list[ConceitoPendenteOut]
 
 
+class CardRetidoOut(BaseModel):
+    card_id: UUID
+    motivo: str
+
+
 class CardsPropostosOut(BaseModel):
-    card_ids: list[UUID] = Field(description="Os cards criados, esperando o Rafael aprovar.")
+    card_ids: list[UUID] = Field(description="Os cards criados.")
     frentes_repetidas: list[str] = Field(
         description="Ficaram de fora: o conceito já tinha um card com a mesma frente."
+    )
+    entraram_na_revisao: list[UUID] = Field(
+        description="Aprovados pela política do Rafael. Vazio com a automação desligada."
+    )
+    retidos: list[CardRetidoOut] = Field(
+        description="Seguraram na fila por uma conferência. Os demais criados também esperam."
     )
 
 
@@ -146,6 +168,7 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
                             frente=card.frente,
                             verso=card.verso,
                             origem=card.origem,
+                            retido_por=card.retido_por,
                         )
                         for card in item.cards
                     ],
@@ -162,10 +185,14 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
         with transacao() as casos:
             propostos = casos.propor_cards_sem_repetir().executar(
                 conceito_id=ConceitoId(conceito_id),
-                cards=[CardProposto(frente=c.frente, verso=c.verso) for c in cards],
+                cards=[
+                    CardProposto(frente=c.frente, verso=c.verso, duvidoso=c.duvidoso) for c in cards
+                ],
                 origem=OrigemDoCard.ASSISTENTE,
             )
         return CardsPropostosOut(
             card_ids=list(propostos.card_ids),
             frentes_repetidas=list(propostos.frentes_repetidas),
+            entraram_na_revisao=list(propostos.aprovados),
+            retidos=[CardRetidoOut(card_id=r.card_id, motivo=r.motivo) for r in propostos.retidos],
         )

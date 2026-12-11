@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from estudos.compartilhado.erros import ErroDeAplicacao
@@ -14,7 +14,13 @@ from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.adaptadores.saida.modelos import CardRegistro, CardVersaoRegistro
 from estudos.pratica.contratos.card import CardId, OrigemDoCard, VersaoId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
-from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
+from estudos.pratica.dominio.card import (
+    Aprovacao,
+    Aprovador,
+    Card,
+    SituacaoDoCard,
+    VersaoAnterior,
+)
 from estudos.pratica.dominio.conteudo import ConteudoDoCard, PerguntaResposta, TipoDeCard
 
 
@@ -24,6 +30,10 @@ class TipoDeCardDesconhecido(ErroDeAplicacao):
 
 class DadosDeCardInconsistentes(ErroDeAplicacao):
     """A linha do card contradiz a regra de agenda completa (a tabela já a protege)."""
+
+
+# Número do cadeado do Postgres que protege a proposta de cards (ADR 0042).
+_CADEADO_DE_CARDS = 7_242_002
 
 
 class RepositorioDeCardsPostgres:
@@ -110,6 +120,10 @@ class RepositorioDeCardsPostgres:
         )
         return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
 
+    def travar_propostas(self) -> None:
+        # Solto sozinho no fim da transação. Quem espera relê o que o outro gravou.
+        self._sessao.execute(select(func.pg_advisory_xact_lock(_CADEADO_DE_CARDS)))
+
     def guardar_versao(self, versao: VersaoAnterior) -> None:
         self._sessao.add(
             CardVersaoRegistro(
@@ -143,6 +157,7 @@ def _versao_do_registro(registro: CardVersaoRegistro) -> VersaoAnterior:
 
 def _para_registro(card: Card) -> CardRegistro:
     agenda = card.agenda
+    aprovacao = card.aprovacao
     return CardRegistro(
         id=card.id,
         conceito_id=card.conceito_id,
@@ -154,6 +169,10 @@ def _para_registro(card: Card) -> CardRegistro:
         agenda_vence_em=None if agenda is None else agenda.vence_em,
         agenda_por_dia=None if agenda is None else agenda.por_dia,
         agenda_dados=None if agenda is None else agenda.dados_do_algoritmo,
+        aprovado_em=None if aprovacao is None else aprovacao.em,
+        aprovado_por=None if aprovacao is None else aprovacao.por.value,
+        versao_da_politica=None if aprovacao is None else aprovacao.versao_da_politica,
+        retido_por=card.retido_por,
     )
 
 
@@ -166,6 +185,18 @@ def _para_dominio(registro: CardRegistro) -> Card:
         situacao=SituacaoDoCard(registro.situacao),
         agenda=_agenda_do_registro(registro),
         criado_em=registro.criado_em,
+        aprovacao=_aprovacao_do_registro(registro),
+        retido_por=registro.retido_por,
+    )
+
+
+def _aprovacao_do_registro(registro: CardRegistro) -> Aprovacao | None:
+    if registro.aprovado_em is None or registro.aprovado_por is None:
+        return None
+    return Aprovacao(
+        em=registro.aprovado_em,
+        por=Aprovador(registro.aprovado_por),
+        versao_da_politica=registro.versao_da_politica,
     )
 
 
