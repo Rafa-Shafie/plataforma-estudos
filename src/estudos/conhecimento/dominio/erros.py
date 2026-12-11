@@ -11,3 +11,11 @@ class NomeDeConceitoInvalido(ErroDeDominio):
 
 class TransicaoDeConceitoInvalida(ErroDeDominio):
     """A situação atual do conceito não permite a mudança pedida."""
+
+
+class ItemDaFilaInvalido(ErroDeDominio):
+    """Um texto do item da fila está vazio ou é longo demais."""
+
+
+class DadoPessoalNaFila(ErroDeDominio):
+    """Um texto do item da fila traz o que parece dado pessoal."""

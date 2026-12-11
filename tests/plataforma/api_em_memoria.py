@@ -12,7 +12,10 @@ from fastapi.testclient import TestClient
 from estudos.plataforma.api import criar_app
 from estudos.plataforma.composicao import CasosDeUso, Portas
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
-from tests.conhecimento.aplicacao.fakes import RepositorioDeConceitosEmMemoria
+from tests.conhecimento.aplicacao.fakes import (
+    RepositorioDaFilaEmMemoria,
+    RepositorioDeConceitosEmMemoria,
+)
 from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, RelogioFixo
 from tests.ingestao.aplicacao.fakes import RepositorioDeDespejosEmMemoria
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
@@ -43,6 +46,7 @@ class AplicacaoEmMemoria:
         self.casos = CasosDeUso(
             Portas(
                 conceitos=RepositorioDeConceitosEmMemoria(),
+                fila=RepositorioDaFilaEmMemoria(),
                 cards=RepositorioDeCardsEmMemoria(),
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),

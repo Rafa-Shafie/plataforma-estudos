@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from estudos.compartilhado.evento import PublicadorDeEventos
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
+from estudos.conhecimento.adaptadores.saida.repositorio_da_fila import RepositorioDaFilaPostgres
 from estudos.conhecimento.adaptadores.saida.repositorio_de_conceitos import (
     RepositorioDeConceitosPostgres,
 )
@@ -24,8 +25,13 @@ from estudos.conhecimento.aplicacao.comandos_de_conceitos import (
 from estudos.conhecimento.aplicacao.consulta_de_conceitos import ConsultaDeConceitosPeloRepositorio
 from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
 from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
+from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
+    ConsultarFila,
+    MudarItemDaFila,
+    RegistrarNaFila,
+)
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
-from estudos.conhecimento.aplicacao.portas import RepositorioDeConceitos
+from estudos.conhecimento.aplicacao.portas import RepositorioDaFila, RepositorioDeConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.ingestao.adaptadores.saida.repositorio_de_despejos import (
     RepositorioDeDespejosPostgres,
@@ -93,6 +99,7 @@ class Portas:
     """Tudo o que os casos de uso precisam de fora. Testes montam isto com fakes."""
 
     conceitos: RepositorioDeConceitos
+    fila: RepositorioDaFila
     cards: RepositorioDeCards
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
@@ -128,6 +135,21 @@ class CasosDeUso:
 
     def listar_conceitos(self) -> ListarConceitos:
         return ListarConceitos(conceitos=self._portas.conceitos)
+
+    # Fila de aprendizado (ADR 0047): não toca em conceito nem em card.
+    def registrar_na_fila(self) -> RegistrarNaFila:
+        return RegistrarNaFila(
+            fila=self._portas.fila,
+            conceitos=self._portas.conceitos,
+            ids=self._portas.ids,
+            relogio=self._portas.relogio,
+        )
+
+    def consultar_fila(self) -> ConsultarFila:
+        return ConsultarFila(fila=self._portas.fila, conceitos=self._portas.conceitos)
+
+    def mudar_item_da_fila(self) -> MudarItemDaFila:
+        return MudarItemDaFila(fila=self._portas.fila)
 
     # Prática
     def iniciar_sessao(self) -> IniciarSessao:
@@ -372,6 +394,7 @@ class Aplicacao:
             yield CasosDeUso(
                 Portas(
                     conceitos=RepositorioDeConceitosPostgres(sessao),
+                    fila=RepositorioDaFilaPostgres(sessao),
                     cards=RepositorioDeCardsPostgres(sessao),
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),

@@ -31,8 +31,13 @@ SO_LEEM = {
     "consultar_historico",
     "resumo_de_estudo",
     "consultar_despejos",
+    "consultar_fila_de_aprendizado",
 }
-FERRAMENTAS = SO_LEEM | {"registrar_despejo", "propor_cards"}
+FERRAMENTAS = SO_LEEM | {
+    "registrar_despejo",
+    "propor_cards",
+    "registrar_na_fila_de_aprendizado",
+}
 
 
 def _com_cliente[T](aplicacao: AplicacaoEmMemoria, usar: Callable[[Client], Awaitable[T]]) -> T:
@@ -76,7 +81,7 @@ def _despejar(aplicacao: AplicacaoEmMemoria, texto: str = "aula de heap") -> dic
 # ------------------------------------------------------------------ o que existe
 
 
-def test_sao_oito_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
+def test_sao_dez_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
     ferramentas = _com_cliente(AplicacaoEmMemoria(), lambda c: c.list_tools()).tools
 
     assert {f.name for f in ferramentas} == FERRAMENTAS

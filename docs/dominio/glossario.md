@@ -27,6 +27,12 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Reativação** | Volta de um conceito a ativo, em geral pelo aquecimento. | CON |
 | **Importância** | Peso do conceito no grafo (quantos dependem dele); define a meta de retenção. | CON |
 | **Projeção do grafo** | Cópia de leitura do grafo no Neo4j, reconstruível a partir do Postgres. | CON |
+| **Fila de aprendizado** | O que o Rafael identificou que precisa aprender e ainda quer estudar. Não é revisão: registrar ou concluir um item não cria conceito nem card. | CON |
+| **Item da fila** | Um assunto na fila: nome, área, prioridade, origem, contexto (por que aprender), data de registro e andamento. Não é um conceito; mostra o conceito de mesmo nome, se houver. | CON |
+| **Andamento** | Onde o item da fila está: pendente, em estudo, estudado ou adiado. Quem muda é o Rafael. Não se confunde com a situação nem com o estado de revisão. | CON |
+| **Prioridade** | Alta, média ou baixa. Ordena a fila; a baixa continua à vista. | CON |
+| **Origem do item** | De onde veio a necessidade: projeto, curso, livro, artigo, conversa ou outro, com o nome se ajudar. | CON |
+| **Aprofundar** | Pedir mais de um assunto que já está na fila: guarda o novo motivo e reabre o estudado ou adiado, sem criar outro item. | CON |
 | **Outbox** | Tabela de eventos a publicar, escrita na mesma transação do dado; alimenta a projeção sem divergir e guarda o histórico. | TRA |
 
 ## Prática

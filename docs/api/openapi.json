@@ -1,6 +1,16 @@
 {
   "components": {
     "schemas": {
+      "Andamento": {
+        "enum": [
+          "pendente",
+          "em_estudo",
+          "estudado",
+          "adiado"
+        ],
+        "title": "Andamento",
+        "type": "string"
+      },
       "AprovarTudoIn": {
         "properties": {
           "card_ids": {
@@ -850,6 +860,93 @@
         "title": "ErroOut",
         "type": "object"
       },
+      "ItemDaFilaOut": {
+        "properties": {
+          "andamento": {
+            "$ref": "#/components/schemas/Andamento"
+          },
+          "aprofundamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O que mais se quer saber, se pedido depois.",
+            "title": "Aprofundamento"
+          },
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "conceito_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O conceito de mesmo nome que já existe no Sabiá, se houver.",
+            "title": "Conceito Id"
+          },
+          "contexto": {
+            "description": "Por que aprender.",
+            "title": "Contexto",
+            "type": "string"
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/TipoDeOrigem"
+          },
+          "origem_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem Detalhe"
+          },
+          "prioridade": {
+            "$ref": "#/components/schemas/Prioridade"
+          },
+          "registrado_em": {
+            "format": "date-time",
+            "title": "Registrado Em",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "nome",
+          "area",
+          "prioridade",
+          "andamento",
+          "origem",
+          "origem_detalhe",
+          "contexto",
+          "aprofundamento",
+          "registrado_em",
+          "conceito_id"
+        ],
+        "title": "ItemDaFilaOut",
+        "type": "object"
+      },
       "LoteAprovadoOut": {
         "properties": {
           "aprovado_em": {
@@ -867,6 +964,33 @@
           "nao_vistos"
         ],
         "title": "LoteAprovadoOut",
+        "type": "object"
+      },
+      "MudancaNaFilaIn": {
+        "description": "O que não vier fica como está.",
+        "properties": {
+          "andamento": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Andamento"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prioridade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Prioridade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "MudancaNaFilaIn",
         "type": "object"
       },
       "NivelDoConceito": {
@@ -961,6 +1085,15 @@
         ],
         "title": "ParecerOut",
         "type": "object"
+      },
+      "Prioridade": {
+        "enum": [
+          "alta",
+          "media",
+          "baixa"
+        ],
+        "title": "Prioridade",
+        "type": "string"
       },
       "PropostaCriadaOut": {
         "properties": {
@@ -1199,6 +1332,18 @@
           "suspenso"
         ],
         "title": "SituacaoDoCard",
+        "type": "string"
+      },
+      "TipoDeOrigem": {
+        "enum": [
+          "projeto",
+          "curso",
+          "livro",
+          "artigo",
+          "conversa",
+          "outro"
+        ],
+        "title": "TipoDeOrigem",
         "type": "string"
       },
       "Veredito": {
@@ -2557,6 +2702,129 @@
         "summary": "Dar Parecer",
         "tags": [
           "Prática"
+        ]
+      }
+    },
+    "/api/fila-de-aprendizado": {
+      "get": {
+        "description": "O que falta estudar, na ordem (ADR 0047).",
+        "operationId": "consultar_fila_de_aprendizado",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ItemDaFilaOut"
+                  },
+                  "title": "Response Consultar Fila De Aprendizado",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Fila De Aprendizado",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/fila-de-aprendizado/{item_id}": {
+      "patch": {
+        "description": "Muda a prioridade ou o andamento. Não cria conceito nem card.",
+        "operationId": "mudar_item_da_fila",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudancaNaFilaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Mudar Item Da Fila",
+        "tags": [
+          "Conhecimento"
         ]
       }
     },

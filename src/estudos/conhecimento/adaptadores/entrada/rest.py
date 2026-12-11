@@ -14,9 +14,15 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from estudos.conhecimento.adaptadores.entrada.item_da_fila import ItemDaFilaOut, item_da_fila_out
 from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
 from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
-from estudos.conhecimento.aplicacao.erros import ConceitoNaoEncontrado
+from estudos.conhecimento.aplicacao.erros import (
+    ConceitoNaoEncontrado,
+    ItemDaFilaNaoEncontrado,
+    ItensDemaisNaFila,
+)
+from estudos.conhecimento.aplicacao.fila_de_aprendizado import ConsultarFila, MudarItemDaFila
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.conhecimento.contratos.conceito import (
@@ -24,13 +30,23 @@ from estudos.conhecimento.contratos.conceito import (
     NivelDoConceito,
     SituacaoDeAprovacao,
 )
-from estudos.conhecimento.dominio.erros import NomeDeConceitoInvalido, TransicaoDeConceitoInvalida
+from estudos.conhecimento.dominio.erros import (
+    DadoPessoalNaFila,
+    ItemDaFilaInvalido,
+    NomeDeConceitoInvalido,
+    TransicaoDeConceitoInvalida,
+)
+from estudos.conhecimento.dominio.fila_de_aprendizado import Andamento, ItemId, Prioridade
 
 # Erro de regra → status HTTP. A plataforma monta a resposta (ADR 0023). Erro novo entra aqui.
 ERROS_HTTP: Mapping[type[Exception], int] = {
     ConceitoNaoEncontrado: 404,
     TransicaoDeConceitoInvalida: 409,
     NomeDeConceitoInvalido: 422,
+    ItemDaFilaNaoEncontrado: 404,
+    ItensDemaisNaFila: 422,
+    ItemDaFilaInvalido: 422,
+    DadoPessoalNaFila: 422,
 }
 
 
@@ -44,6 +60,10 @@ class CasosDeUsoDeConhecimento(Protocol):
     def editar_conceito(self) -> EditarConceito: ...
 
     def listar_conceitos(self) -> ListarConceitos: ...
+
+    def consultar_fila(self) -> ConsultarFila: ...
+
+    def mudar_item_da_fila(self) -> MudarItemDaFila: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeConhecimento]]
@@ -71,6 +91,13 @@ class ConceitoOut(BaseModel):
     area: str | None
     situacao: SituacaoDeAprovacao
     nivel: NivelDoConceito | None
+
+
+class MudancaNaFilaIn(BaseModel):
+    """O que não vier fica como está."""
+
+    prioridade: Prioridade | None = None
+    andamento: Andamento | None = None
 
 
 def criar_router(transacao: Transacao) -> APIRouter:
@@ -112,6 +139,23 @@ def criar_router(transacao: Transacao) -> APIRouter:
                 nome=pedido.nome,
                 area=pedido.area,
                 nivel=pedido.nivel,
+            )
+
+    @router.get("/fila-de-aprendizado")
+    def consultar_fila_de_aprendizado() -> list[ItemDaFilaOut]:
+        """O que falta estudar, na ordem (ADR 0047)."""
+        with transacao() as casos:
+            fila = casos.consultar_fila().executar()
+        return [item_da_fila_out(item) for item in fila.itens]
+
+    @router.patch("/fila-de-aprendizado/{item_id}", status_code=204)
+    def mudar_item_da_fila(item_id: UUID, pedido: MudancaNaFilaIn) -> None:
+        """Muda a prioridade ou o andamento. Não cria conceito nem card."""
+        with transacao() as casos:
+            casos.mudar_item_da_fila().executar(
+                item_id=ItemId(item_id),
+                prioridade=pedido.prioridade,
+                andamento=pedido.andamento,
             )
 
     # Descartar o conceito leva junto os cards propostos dele: a rota mora em Prática (ADR 0025).

@@ -90,6 +90,8 @@ O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta ap
 | `consultar_historico` | só leitura: as revisões feitas num período, com id e instante |
 | `resumo_de_estudo` | só leitura: contagens por dia, nota e área, onde houve mais erro e quantos cards entraram na revisão |
 | `consultar_despejos` | só leitura: os despejos de um período, sem o texto |
+| `consultar_fila_de_aprendizado` | só leitura: o que falta estudar, em ordem (ADR 0047) |
+| `registrar_na_fila_de_aprendizado` | anota o que falta estudar; não cria conceito nem card |
 
 Com a **aprovação automática** ligada na PWA, o que `registrar_despejo` e `propor_cards` criam entra direto na revisão, salvo o que as conferências seguram; a resposta diz quantos entraram e por que os outros ficaram (ADR 0042).
 
@@ -101,6 +103,7 @@ Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 
 - **Usar:** na raiz do projeto, `npm --prefix web run build`; depois suba a API (acima) e abra **`http://127.0.0.1:8000/`**. As duas coisas num comando só: `npm --prefix web run build; uv run python scripts/servir.py`. O build só precisa ser refeito quando a PWA muda.
   - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar.
+  - Aba **Aprender:** o que falta estudar, com o porquê e a origem. Você muda a prioridade (alta, média, baixa) e o andamento (pendente, em estudo, estudado, adiado). Nada ali vira card sozinho (ADR 0047).
   - Aba **Aprovar:** o que foi proposto, por conceito. "Aprovar tudo" aprova o conceito e os cards dele de uma vez; dá para editar ou descartar antes. "Novo conceito" cria um conceito com cards (nasce proposto). O nível do conceito (básico, intermediário, avançado) é opcional e pode ser corrigido ao editar.
   - Na mesma aba: o interruptor **Aprovação automática** (desligado de fábrica), o motivo de cada card que ficou na fila, **"Aprovar tudo o que espera"** (com volta, enquanto os cards não forem vistos), **Entrou sozinho** (últimos 7 dias) e **Fora da revisão**, onde se corrige e devolve um card (ADR 0031 e 0042).
 - **Desenvolver:** com a API no ar, em `web/`, `npm run dev` e abra `http://127.0.0.1:5173/` (o Vite repassa `/api` para a API).

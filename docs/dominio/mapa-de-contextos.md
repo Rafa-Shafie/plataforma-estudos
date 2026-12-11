@@ -6,7 +6,7 @@ Fonte: briefing seção 5.2, adendo v1.2 e ADRs 0003, 0005 e 0039. Há código e
 
 | Contexto | Responsabilidade | Modelo | Publica (contratos) | Consome |
 |---|---|---|---|---|
-| **Conhecimento** | Conceitos, áreas, eixos, relações, situação e estado de revisão | DDD tático: agregado `Conceito` | `ConceitoMudouDeEstado`, `ConceitoReativado`, identificador, consulta (com busca) e comandos de conceito (propor, aprovar, descartar; ADR 0025) | nada de outros contextos |
+| **Conhecimento** | Conceitos, áreas, eixos, relações, situação e estado de revisão; fila de aprendizado (ADR 0047) | DDD tático: agregado `Conceito` | `ConceitoMudouDeEstado`, `ConceitoReativado`, identificador, consulta (com busca) e comandos de conceito (propor, aprovar, descartar; ADR 0025) | nada de outros contextos |
 | **Prática** | Cards, agenda, sessões, tentativas, dúvidas, plano da semana | DDD tático: agregados `Card`, `Sessao`, `Tentativa` | `RevisaoRegistrada`, `TentativaRegistrada`, `ComandosDeCards` (propor; ADR 0029) | identificador e situação do conceito; comandos de conceito, para decidir conceito e cards juntos (ADR 0025) |
 | **Avaliação** | Domínio e nível de evidência por conceito, calibração, padrões de erro, gargalos, metas, prontidão, previsão, relatórios, política de avaliação | Lado de leitura (CQRS leve), sem agregados | consultas de fraqueza, prontidão e plano | eventos de Prática, Conhecimento e Currículo, para manter modelos de leitura próprios |
 | **Ingestão** | Processos de entrada: despejo, importação de PDF, leitura de artigo, decomposição de projeto, deduplicação | Pipeline com aprovação humana | nada por enquanto | consulta e comandos de conceito (Conhecimento) e comandos de card (Prática) |
