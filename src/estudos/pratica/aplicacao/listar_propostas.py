@@ -52,7 +52,13 @@ class ListarPropostas:
         for card in self._cards.listar_por_situacao(situacao=SituacaoDoCard.PROPOSTO):
             cards_por_conceito.setdefault(card.conceito_id, []).append(_da_proposta(card))
 
-        resumos = {resumo.conceito_id: resumo for resumo in self._conceitos.propostos()}
+        # Conceito proposto cujos cards estão todos no Arquivo não espera ninguém (ADR 0045).
+        guardados = {card.conceito_id for card in self._cards.listar_arquivados()}
+        resumos = {
+            resumo.conceito_id: resumo
+            for resumo in self._conceitos.propostos()
+            if resumo.conceito_id in cards_por_conceito or resumo.conceito_id not in guardados
+        }
         resumos.update(self._conceitos.resumos(cards_por_conceito.keys() - resumos.keys()))
         # Um card sem conceito não acontece: ProporCards exige que o conceito exista.
 

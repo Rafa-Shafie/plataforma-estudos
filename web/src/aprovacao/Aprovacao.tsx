@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "r
 import {
   mensagemDe,
   type ApiDeAprovacao,
+  type Arquivo,
   type Automacao,
   type CardDaProposta,
   type CardSuspenso,
@@ -11,6 +12,7 @@ import {
   type PropostasDoConceito,
 } from "../api/cliente";
 import { contar } from "../texto";
+import { SecaoDoArquivo } from "./Arquivo";
 import { AprovarTudo, EntrouSozinho, Interruptor, UltimoLote } from "./Automacao";
 import { contarPendentes, montarProposta, type LinhaDeCard } from "./formulario";
 import { lerNivel, NIVEIS } from "./nivel";
@@ -22,6 +24,7 @@ type Carga =
       propostas: PropostasDoConceito[];
       suspensos: CardSuspenso[];
       automacao: Automacao;
+      arquivo: Arquivo;
     }
   | { fase: "falha"; mensagem: string };
 
@@ -44,10 +47,15 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
 
   useEffect(() => {
     let ignorar = false;
-    Promise.all([api.listarPropostas(), api.listarSuspensos(), api.buscarAutomacao()]).then(
-      ([propostas, suspensos, automacao]) => {
+    Promise.all([
+      api.listarPropostas(),
+      api.listarSuspensos(),
+      api.buscarAutomacao(),
+      api.buscarArquivo(),
+    ]).then(
+      ([propostas, suspensos, automacao, arquivo]) => {
         if (ignorar) return;
-        setCarga({ fase: "pronta", propostas, suspensos, automacao });
+        setCarga({ fase: "pronta", propostas, suspensos, automacao, arquivo });
         aoMudarPendentes?.(contarPendentes(propostas));
       },
       (falha: unknown) => {
@@ -193,6 +201,10 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
           ocupado={ocupado}
           executar={executar}
         />
+      )}
+
+      {carga.fase === "pronta" && (
+        <SecaoDoArquivo arquivo={carga.arquivo} api={api} ocupado={ocupado} executar={executar} />
       )}
     </main>
   );

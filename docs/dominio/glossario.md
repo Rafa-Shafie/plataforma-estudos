@@ -48,6 +48,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Lote** | Os cards que o Rafael aprovou de uma vez em "aprovar tudo o que espera"; os ainda não respondidos podem voltar para a fila. | PRA |
 | **Descartar** | Recusar uma proposta. Descartar um conceito descarta junto os cards propostos dele. O que já foi aprovado nunca é descartado nem apagado. | TRA |
 | **Suspenso** | Card aprovado fora da revisão por decisão do Rafael; não é apagado e pode voltar. | PRA |
+| **Arquivo** | Onde o Rafael guarda, por área, os cards do que não está estudando agora. Card arquivado não aparece na revisão nem na aprovação, não é apagado e continua contando para não repetir. | PRA |
 | **Está errado** | Botão da revisão, depois de ver a resposta: suspende o card na hora, sem nota. | PRA |
 | **Corrigir** | Mudar a frente ou o verso de um card já aprovado, guardando a versão anterior. A agenda é mantida, salvo se o Rafael pedir para tratar como novo. | PRA |
 | **Origem do card** | De onde o card veio: manual (o Rafael escreveu), despejo ou assistente (a IA propôs fora de um despejo). | PRA |

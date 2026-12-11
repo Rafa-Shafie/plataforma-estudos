@@ -26,6 +26,7 @@ from estudos.pratica.aplicacao.aprovacao_automatica import (
     DesfazerLote,
     MudarAprovacaoAutomatica,
 )
+from estudos.pratica.aplicacao.arquivo import ArquivarAreas, ConsultarArquivo, TrazerDeVolta
 from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
@@ -40,6 +41,7 @@ from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, Desc
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.erros import (
     CardNaoEncontrado,
+    ConceitoComArquivados,
     ConceitoDescartado,
     ConceitoInexistente,
     ConceitoNaoAprovado,
@@ -66,6 +68,7 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     ConceitoInexistente: 404,
     ConceitoDescartado: 409,
     ConceitoNaoAprovado: 409,
+    ConceitoComArquivados: 409,
     TransicaoDeCardInvalida: 409,
     CardNaoEstaAtivo: 409,
     ConteudoDeCardInvalido: 422,
@@ -113,6 +116,12 @@ class CasosDeUsoDePratica(Protocol):
     def aprovar_tudo_da_fila(self) -> AprovarTudoDaFila: ...
 
     def desfazer_lote(self) -> DesfazerLote: ...
+
+    def consultar_arquivo(self) -> ConsultarArquivo: ...
+
+    def arquivar_areas(self) -> ArquivarAreas: ...
+
+    def trazer_de_volta(self) -> TrazerDeVolta: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePratica]]
@@ -227,6 +236,24 @@ class CardSuspensoOut(BaseModel):
 
 
 class CardsAprovadosOut(BaseModel):
+    ids: list[UUID]
+
+
+class CardsDaAreaOut(BaseModel):
+    area: str | None
+    cards: int
+
+
+class ArquivoOut(BaseModel):
+    em_uso: list[CardsDaAreaOut]
+    arquivadas: list[CardsDaAreaOut]
+
+
+class AreasIn(BaseModel):
+    areas: list[str | None] = Field(min_length=1)
+
+
+class CardsMovidosOut(BaseModel):
     ids: list[UUID]
 
 
@@ -431,6 +458,29 @@ def criar_router(transacao: Transacao) -> APIRouter:
         with transacao() as casos:
             suspensos = casos.listar_suspensos().executar()
         return [CardSuspensoOut.model_validate(c, from_attributes=True) for c in suspensos]
+
+    # --- o que está guardado (ADR 0045) ---
+
+    @router.get("/arquivo")
+    def consultar_arquivo() -> ArquivoOut:
+        """Quantos cards há em cada área, fora e dentro do Arquivo."""
+        with transacao() as casos:
+            painel = casos.consultar_arquivo().executar()
+        return ArquivoOut.model_validate(painel, from_attributes=True)
+
+    @router.post("/arquivo")
+    def arquivar(pedido: AreasIn) -> CardsMovidosOut:
+        """Guarda as áreas escolhidas. Nada é apagado."""
+        with transacao() as casos:
+            ids = casos.arquivar_areas().executar(areas=pedido.areas)
+        return CardsMovidosOut(ids=list(ids))
+
+    @router.post("/arquivo/restaurar")
+    def trazer_de_volta(pedido: AreasIn) -> CardsMovidosOut:
+        """Tira do Arquivo. O que já tinha sido respondido recomeça como novo."""
+        with transacao() as casos:
+            ids = casos.trazer_de_volta().executar(areas=pedido.areas)
+        return CardsMovidosOut(ids=list(ids))
 
     # --- conceito e cards de uma vez (ADR 0025) ---
 

@@ -158,6 +158,9 @@ class SituacaoDosCardsOut(BaseModel):
     esperando_aprovacao: int
     descartados: int
     suspensos: int = Field(description="Aprovados que o Rafael tirou da revisão.")
+    arquivados: int = Field(
+        description="Guardados pelo Rafael para depois: não os sugira nem conte como pendência."
+    )
 
 
 class NotasOut(BaseModel):

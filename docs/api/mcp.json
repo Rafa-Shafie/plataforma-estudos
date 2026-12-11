@@ -1079,6 +1079,11 @@
           },
           "SituacaoDosCardsOut": {
             "properties": {
+              "arquivados": {
+                "description": "Guardados pelo Rafael para depois: não os sugira nem conte como pendência.",
+                "title": "Arquivados",
+                "type": "integer"
+              },
               "ativos": {
                 "title": "Ativos",
                 "type": "integer"
@@ -1101,7 +1106,8 @@
               "ativos",
               "esperando_aprovacao",
               "descartados",
-              "suspensos"
+              "suspensos",
+              "arquivados"
             ],
             "title": "SituacaoDosCardsOut",
             "type": "object"

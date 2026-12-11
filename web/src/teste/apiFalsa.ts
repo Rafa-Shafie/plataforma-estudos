@@ -2,6 +2,7 @@
 import {
   ErroDaApi,
   type Api,
+  type Arquivo,
   type Automacao,
   type CardDaProposta,
   type CardSuspenso,
@@ -103,6 +104,20 @@ export class ApiFalsa implements Api {
 
   desfazerLote(): Promise<void> {
     return this.acao("desfazerLote");
+  }
+
+  arquivo: Arquivo = { em_uso: [], arquivadas: [] };
+
+  buscarArquivo(): Promise<Arquivo> {
+    return Promise.resolve(this.arquivo);
+  }
+
+  arquivarAreas(areas: (string | null)[]): Promise<void> {
+    return this.acao(`arquivarAreas:${areas.join(",")}`);
+  }
+
+  trazerDeVolta(areas: (string | null)[]): Promise<void> {
+    return this.acao(`trazerDeVolta:${areas.join(",")}`);
   }
 
   listarSuspensos(): Promise<CardSuspenso[]> {

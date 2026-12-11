@@ -4,6 +4,50 @@
  */
 
 export interface paths {
+    "/api/arquivo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Arquivo
+         * @description Quantos cards há em cada área, fora e dentro do Arquivo.
+         */
+        get: operations["consultar_arquivo"];
+        put?: never;
+        /**
+         * Arquivar
+         * @description Guarda as áreas escolhidas. Nada é apagado.
+         */
+        post: operations["arquivar"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/arquivo/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Trazer De Volta
+         * @description Tira do Arquivo. O que já tinha sido respondido recomeça como novo.
+         */
+        post: operations["trazer_de_volta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/automacao": {
         parameters: {
             query?: never;
@@ -449,6 +493,18 @@ export interface components {
             /** Conceito Ids */
             conceito_ids: string[];
         };
+        /** AreasIn */
+        AreasIn: {
+            /** Areas */
+            areas: (string | null)[];
+        };
+        /** ArquivoOut */
+        ArquivoOut: {
+            /** Arquivadas */
+            arquivadas: components["schemas"]["CardsDaAreaOut"][];
+            /** Em Uso */
+            em_uso: components["schemas"]["CardsDaAreaOut"][];
+        };
         /** AutomacaoIn */
         AutomacaoIn: {
             /** Ligada */
@@ -572,8 +628,20 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** CardsDaAreaOut */
+        CardsDaAreaOut: {
+            /** Area */
+            area: string | null;
+            /** Cards */
+            cards: number;
+        };
         /** CardsDevolvidosOut */
         CardsDevolvidosOut: {
+            /** Ids */
+            ids: string[];
+        };
+        /** CardsMovidosOut */
+        CardsMovidosOut: {
             /** Ids */
             ids: string[];
         };
@@ -804,6 +872,155 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    consultar_arquivo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArquivoOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    arquivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreasIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsMovidosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    trazer_de_volta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreasIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsMovidosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     consultar_automacao: {
         parameters: {
             query?: never;
