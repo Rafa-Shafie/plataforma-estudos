@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 
 import {
   mensagemDe,
@@ -8,7 +8,7 @@ import {
   type Nota,
 } from "../api/cliente";
 import { contar } from "../texto";
-import { descreverEspera, estadoInicial, reduzir } from "./fila";
+import { descreverEspera, estadoInicial, reduzir, type Novos } from "./fila";
 
 const NOTAS: readonly { nota: Nota; rotulo: string; tecla: string }[] = [
   { nota: "errei", rotulo: "Errei", tecla: "1" },
@@ -40,11 +40,21 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
   const recarregar = useCallback(() => {
     despachar({ tipo: "recarregar" });
   }, []);
+  // Ligado quando ele pede para passar da meta de cards novos; vale só enquanto a tela está aberta.
+  const [continuando, setContinuando] = useState(false);
+  const continuar = useCallback(() => {
+    setContinuando(true);
+    despachar({ tipo: "recarregar" });
+  }, []);
+  const parar = useCallback(() => {
+    setContinuando(false);
+    despachar({ tipo: "parar" });
+  }, []);
 
   useEffect(() => {
     if (estado.fase !== "carregando") return;
     let ignorar = false;
-    api.buscarSessao().then(
+    api.buscarSessao(continuando).then(
       (sessao) => {
         if (!ignorar) despachar({ tipo: "sessao-carregada", sessao });
       },
@@ -55,7 +65,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
     return () => {
       ignorar = true;
     };
-  }, [api, estado.fase]);
+  }, [api, estado.fase, continuando]);
 
   const card = estado.fase === "revisando" ? estado.fila[0] : undefined;
   const revelado = estado.fase === "revisando" && estado.revelado;
@@ -158,6 +168,15 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
         </section>
       )}
 
+      {estado.fase === "revisando" && continuando && estado.novos.hoje >= estado.novos.meta && (
+        <div className="alem-da-meta">
+          <p>{descreverNovos(estado.novos)}</p>
+          <button type="button" disabled={enviando} onClick={parar}>
+            Parar de ver novos
+          </button>
+        </div>
+      )}
+
       {estado.fase === "fim" && (
         <section className="aviso">
           <h2>Terminou por hoje</h2>
@@ -166,6 +185,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
               ? "Nenhum card para revisar agora."
               : `Você revisou ${contar(estado.feitos, "card", "cards")} nesta sessão.`}
           </p>
+          <ContinuarComNovos novos={estado.novos} aoContinuar={continuar} />
           <button type="button" className="secundario" onClick={recarregar}>
             Verificar de novo
           </button>
@@ -178,7 +198,9 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
           proximo={estado.proximo}
           relogio={relogio}
           aoVerificar={recarregar}
-        />
+        >
+          <ContinuarComNovos novos={estado.novos} aoContinuar={continuar} />
+        </Aguardando>
       )}
 
       {card !== undefined && (
@@ -200,6 +222,24 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
         />
       )}
     </main>
+  );
+}
+
+function descreverNovos({ hoje, meta }: Novos): string {
+  return `Cards novos hoje: ${String(hoje)} (meta: ${String(meta)}).`;
+}
+
+/** Quanto da meta já foi e, sobrando card novo, o convite para continuar (ADR 0048). */
+function ContinuarComNovos({ novos, aoContinuar }: { novos: Novos; aoContinuar: () => void }) {
+  return (
+    <>
+      {(novos.hoje > 0 || novos.haMais) && <p>{descreverNovos(novos)}</p>}
+      {novos.haMais && (
+        <button type="button" onClick={aoContinuar}>
+          Continuar com cards novos
+        </button>
+      )}
+    </>
   );
 }
 
@@ -331,10 +371,11 @@ interface PropsDaEspera {
   proximo: Date;
   relogio: () => Date;
   aoVerificar: () => void;
+  children: ReactNode;
 }
 
 /** Cards errados voltam em minutos: espera e pergunta de novo na hora (ADR 0024). */
-function Aguardando({ quantos, proximo, relogio, aoVerificar }: PropsDaEspera) {
+function Aguardando({ quantos, proximo, relogio, aoVerificar, children }: PropsDaEspera) {
   const [agora, setAgora] = useState(relogio);
 
   useEffect(() => {
@@ -357,6 +398,7 @@ function Aguardando({ quantos, proximo, relogio, aoVerificar }: PropsDaEspera) {
       <h2>Quase lá</h2>
       <p role="status">{descreverEspera(quantos, proximo, agora)}</p>
       <p className="dica">Pode deixar esta tela aberta: o card aparece sozinho.</p>
+      {children}
       <button type="button" className="secundario" onClick={aoVerificar}>
         Verificar agora
       </button>

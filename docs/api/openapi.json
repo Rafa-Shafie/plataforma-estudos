@@ -1287,7 +1287,7 @@
         "type": "object"
       },
       "SessaoOut": {
-        "description": "Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.\n\n`aguardando` conta os cards que ainda vencem hoje, mais tarde (os errados voltam em\nminutos); `proximo_vencimento` diz quando o primeiro deles vence (ADR 0024).",
+        "description": "Os cards do dia: primeiro os vencidos, depois os novos que faltam para a meta.\n\n`novos_hoje` conta os cards novos já respondidos no dia; `ha_mais_novos` diz se dá para\ncontinuar além da meta (ADR 0048).\n\n`aguardando` conta os cards que ainda vencem hoje, mais tarde (os errados voltam em\nminutos); `proximo_vencimento` diz quando o primeiro deles vence (ADR 0024).",
         "properties": {
           "aguardando": {
             "title": "Aguardando",
@@ -1298,12 +1298,24 @@
             "title": "Dia De Estudo",
             "type": "string"
           },
+          "ha_mais_novos": {
+            "title": "Ha Mais Novos",
+            "type": "boolean"
+          },
+          "meta_de_novos": {
+            "title": "Meta De Novos",
+            "type": "integer"
+          },
           "novos": {
             "items": {
               "$ref": "#/components/schemas/CardParaRevisarOut"
             },
             "title": "Novos",
             "type": "array"
+          },
+          "novos_hoje": {
+            "title": "Novos Hoje",
+            "type": "integer"
           },
           "proximo_vencimento": {
             "anyOf": [
@@ -1329,6 +1341,9 @@
           "dia_de_estudo",
           "vencidos",
           "novos",
+          "novos_hoje",
+          "meta_de_novos",
+          "ha_mais_novos",
           "aguardando",
           "proximo_vencimento"
         ],
@@ -3133,8 +3148,20 @@
     },
     "/api/sessao": {
       "get": {
-        "description": "Os cards do dia. Cards vencidos nunca são cortados; o limite vale só para os novos.",
+        "description": "Os cards do dia. Vencidos nunca são cortados; a meta vale só para os novos.\n\nCom `continuar`, cumprida a meta vem mais um card novo (ADR 0048).",
         "operationId": "iniciar_sessao",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "continuar",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Continuar",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

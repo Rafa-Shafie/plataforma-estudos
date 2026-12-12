@@ -30,6 +30,9 @@ function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     novos: [],
     aguardando: 0,
     proximo_vencimento: null,
+    novos_hoje: 0,
+    meta_de_novos: 10,
+    ha_mais_novos: false,
     ...parcial,
   };
 }
@@ -46,7 +49,11 @@ class ApiFalsa implements ApiDeRevisao {
     this.sessoes = sessoes;
   }
 
-  buscarSessao(): Promise<Sessao> {
+  /** O `continuar` de cada busca, em ordem. */
+  readonly pedidos: boolean[] = [];
+
+  buscarSessao(continuar = false): Promise<Sessao> {
+    this.pedidos.push(continuar);
     this.buscas += 1;
     const proxima = this.sessoes.length > 1 ? this.sessoes.shift() : this.sessoes[0];
     if (proxima === undefined) return Promise.reject(new ErroDaApi("nenhuma sessão preparada"));
@@ -428,5 +435,61 @@ describe("Está errado", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sem servidor.");
     expect(screen.getByText("verso de a")).toBeInTheDocument();
+  });
+});
+
+describe("Meta de cards novos (ADR 0048)", () => {
+  const cumprida = umaSessao({ novos_hoje: 10, ha_mais_novos: true });
+
+  it("cumprida a meta, continua com um card novo por vez até ele parar", async () => {
+    const api = new ApiFalsa(
+      cumprida,
+      umaSessao({ novos: [umCard("onze", true)], novos_hoje: 10, ha_mais_novos: true }),
+      umaSessao({ novos: [umCard("doze", true)], novos_hoje: 11, ha_mais_novos: true }),
+      umaSessao({ novos_hoje: 11, ha_mais_novos: true }),
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+
+    expect(await screen.findByText("Cards novos hoje: 10 (meta: 10).")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /continuar com cards novos/i }));
+
+    await screen.findByText("onze");
+    expect(screen.getByText("Cards novos hoje: 10 (meta: 10).")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+
+    await screen.findByText("doze");
+    await usuario.click(screen.getByRole("button", { name: /parar de ver novos/i }));
+
+    await screen.findByText("Cards novos hoje: 11 (meta: 10).");
+    expect(screen.queryByText("doze")).not.toBeInTheDocument();
+    expect(api.pedidos).toEqual([false, true, true, false]);
+    expect(api.respostas).toHaveLength(1);
+  });
+
+  it("enquanto espera um card errado, também dá para continuar", async () => {
+    const api = new ApiFalsa(
+      umaSessao({
+        aguardando: 1,
+        proximo_vencimento: new Date(Date.now() + 600_000).toISOString(),
+        novos_hoje: 10,
+        ha_mais_novos: true,
+      }),
+      umaSessao({ novos: [umCard("onze", true)], novos_hoje: 10 }),
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+
+    await usuario.click(await screen.findByRole("button", { name: /continuar com cards novos/i }));
+
+    expect(await screen.findByText("onze")).toBeInTheDocument();
+  });
+
+  it("sem card novo sobrando, não oferece continuar", async () => {
+    render(<Revisao api={new ApiFalsa(umaSessao({ novos_hoje: 3 }))} />);
+
+    await screen.findByText("Terminou por hoje");
+    expect(screen.queryByRole("button", { name: /continuar/i })).not.toBeInTheDocument();
   });
 });

@@ -17,7 +17,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from estudos.plataforma.persistencia.sessao import VARIAVEL_DA_URL, BancoNaoConfigurado
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
-VARIAVEL_DO_LIMITE_DE_NOVOS = "ESTUDOS_LIMITE_DE_NOVOS"
+# O nome da variável é o antigo, para não quebrar a configuração (ADR 0048).
+VARIAVEL_DA_META_DE_NOVOS = "ESTUDOS_LIMITE_DE_NOVOS"
 VARIAVEL_DO_FUSO = "ESTUDOS_FUSO"
 VARIAVEL_DA_VIRADA_DO_DIA = "ESTUDOS_VIRADA_DO_DIA"
 VARIAVEL_DA_RETENCAO = "ESTUDOS_RETENCAO_DESEJADA"
@@ -35,7 +36,7 @@ VARIAVEIS_DO_ACCESS = (
     VARIAVEL_DO_AUD_DO_MCP,
 )
 
-LIMITE_DE_NOVOS_PADRAO = 10
+META_DE_NOVOS_PADRAO = 10
 FUSO_PADRAO = "America/Sao_Paulo"
 VIRADA_DO_DIA_PADRAO = time(3, 0)
 RETENCAO_DESEJADA_PADRAO = 0.9
@@ -73,7 +74,7 @@ class ConfiguracaoDoAccess:
 @dataclass(frozen=True)
 class Configuracao:
     banco_url: str
-    limite_de_novos_por_dia: int = LIMITE_DE_NOVOS_PADRAO
+    meta_de_novos_por_dia: int = META_DE_NOVOS_PADRAO
     fuso: str = FUSO_PADRAO
     virada_do_dia: time = VIRADA_DO_DIA_PADRAO
     retencao_desejada: float = RETENCAO_DESEJADA_PADRAO
@@ -82,7 +83,7 @@ class Configuracao:
 
     def parametros_de_revisao(self) -> ParametrosDeRevisao:
         return ParametrosDeRevisao(
-            limite_de_novos_por_dia=self.limite_de_novos_por_dia,
+            meta_de_novos_por_dia=self.meta_de_novos_por_dia,
             fuso=ZoneInfo(self.fuso),
             virada_do_dia=self.virada_do_dia,
         )
@@ -98,8 +99,8 @@ class Configuracao:
             )
         return cls(
             banco_url=banco_url,
-            limite_de_novos_por_dia=_ler(
-                env, VARIAVEL_DO_LIMITE_DE_NOVOS, LIMITE_DE_NOVOS_PADRAO, _inteiro_nao_negativo
+            meta_de_novos_por_dia=_ler(
+                env, VARIAVEL_DA_META_DE_NOVOS, META_DE_NOVOS_PADRAO, _inteiro_nao_negativo
             ),
             fuso=_ler(env, VARIAVEL_DO_FUSO, FUSO_PADRAO, _fuso),
             virada_do_dia=_ler(env, VARIAVEL_DA_VIRADA_DO_DIA, VIRADA_DO_DIA_PADRAO, _hora),
@@ -167,7 +168,7 @@ def _endereco_publico(texto: str) -> str:
 def _inteiro_nao_negativo(texto: str) -> int:
     valor = int(texto)
     if valor < 0:
-        raise ValueError("o limite de cards novos não pode ser negativo.")
+        raise ValueError("a meta de cards novos não pode ser negativa.")
     return valor
 
 

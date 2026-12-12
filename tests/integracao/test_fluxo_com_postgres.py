@@ -52,7 +52,7 @@ class Sistema:
         relogio: RelogioFixo,
         ids: GeradorDeIdsSequencial,
         publicador: PublicadorDeEventos | None = None,
-        limite_de_novos: int = 2,
+        meta_de_novos: int = 2,
     ) -> None:
         self.conceitos = RepositorioDeConceitosPostgres(sessao)
         self.cards = RepositorioDeCardsPostgres(sessao)
@@ -63,7 +63,7 @@ class Sistema:
         self.ids = ids
         self.agendador = AgendadorFsrs(retencao_desejada=0.9)
         self.parametros = ParametrosDeRevisao(
-            limite_de_novos_por_dia=limite_de_novos,
+            meta_de_novos_por_dia=meta_de_novos,
             fuso=SAO_PAULO,
             virada_do_dia=time(3, 0),
         )

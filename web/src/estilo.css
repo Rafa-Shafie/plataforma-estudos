@@ -547,6 +547,20 @@ kbd {
   border-color: var(--destaque);
 }
 
+.alem-da-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.alem-da-meta p {
+  margin: 0;
+}
+
 .marca-de-confianca {
   margin: 0.75rem 0 0;
   color: var(--texto-suave);

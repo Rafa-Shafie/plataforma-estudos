@@ -27,7 +27,7 @@ def _listar(repositorio: RepositorioDeDespejos) -> ListarDespejos:
     return ListarDespejos(
         despejos=repositorio,
         calendario=ParametrosDeRevisao(
-            limite_de_novos_por_dia=10, fuso=SAO_PAULO, virada_do_dia=time(3, 0)
+            meta_de_novos_por_dia=10, fuso=SAO_PAULO, virada_do_dia=time(3, 0)
         ),
         relogio=RelogioFixo(AGORA),
     )

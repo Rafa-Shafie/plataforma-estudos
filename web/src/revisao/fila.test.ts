@@ -20,6 +20,9 @@ function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     novos: [],
     aguardando: 0,
     proximo_vencimento: null,
+    novos_hoje: 0,
+    meta_de_novos: 10,
+    ha_mais_novos: false,
     ...parcial,
   };
 }
@@ -53,12 +56,17 @@ describe("reduzir", () => {
       fase: "aguardando",
       quantos: 2,
       proximo: new Date("2026-12-02T15:10:00Z"),
+      novos: { hoje: 0, meta: 10, haMais: false },
       feitos: 0,
     });
   });
 
   it("sem cards e sem nada aguardando, terminou", () => {
-    expect(aplicar(estadoInicial, carregada(umaSessao()))).toEqual({ fase: "fim", feitos: 0 });
+    expect(aplicar(estadoInicial, carregada(umaSessao()))).toEqual({
+      fase: "fim",
+      novos: { hoje: 0, meta: 10, haMais: false },
+      feitos: 0,
+    });
   });
 
   it("só aceita nota depois de revelar o verso", () => {
@@ -137,7 +145,7 @@ describe("reduzir", () => {
 
   it("uma falha ao carregar guarda a mensagem e a contagem", () => {
     const estado = aplicar(
-      { fase: "fim", feitos: 3 },
+      { fase: "fim", novos: { hoje: 0, meta: 10, haMais: false }, feitos: 3 },
       { tipo: "recarregar" },
       { tipo: "falhou-ao-carregar", mensagem: "fora do ar" },
     );

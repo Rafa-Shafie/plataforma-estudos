@@ -37,7 +37,8 @@ export class ErroDaApi extends Error {
 
 /** O que a tela de revisão precisa do servidor. Os testes usam uma versão falsa. */
 export interface ApiDeRevisao {
-  buscarSessao(): Promise<Sessao>;
+  /** `continuar`: cumprida a meta, traz mais um card novo (ADR 0048). */
+  buscarSessao(continuar?: boolean): Promise<Sessao>;
   /** `confianca` é a marcada antes de revelar; fica de fora se ele pulou (ADR 0037). */
   responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta>;
   /** Tira o card da revisão sem apagar nada (ADR 0031). */
@@ -92,7 +93,10 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const noConceito = (conceitoId: string) => ({ params: { path: { conceito_id: conceitoId } } });
   const noCard = (cardId: string) => ({ params: { path: { card_id: cardId } } });
   return {
-    buscarSessao: () => comDados(() => cliente.GET("/api/sessao")),
+    buscarSessao: (continuar) =>
+      comDados(() =>
+        cliente.GET("/api/sessao", { params: { query: continuar ? { continuar } : {} } }),
+      ),
     buscarFila: () => comDados(() => cliente.GET("/api/fila-de-aprendizado")),
     mudarItemDaFila: (itemId, mudanca) =>
       semDados(() =>

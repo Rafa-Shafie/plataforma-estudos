@@ -44,7 +44,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Anulada** | Revisão desfeita pelo Rafael: continua no histórico, mas não conta (F2). | PRA |
 | **Nota** | A resposta do Rafael a uma revisão: errei, difícil, bom ou fácil. | PRA |
 | **Confiança** | Grau de certeza marcado **antes** de revelar a resposta: chutando, talvez, seguro ou certeza. | PRA |
-| **Dia de estudo** | O dia do Rafael para o limite e o histórico: vira às 03:00 no fuso dele, não à meia-noite. | PRA |
+| **Dia de estudo** | O dia do Rafael para a meta e o histórico: vira às 03:00 no fuso dele, não à meia-noite. | PRA |
 | **Proposto** | Conceito ou card sugerido (pela IA ou por um despejo) que só vale depois que o Rafael aprova, ou a aprovação automática que ele ligou. | TRA |
 | **Propostas** | O que espera a decisão do Rafael na tela de aprovação: cada conceito proposto e cada card proposto, agrupados por conceito. É o número da aba "Aprovar". | TRA |
 | **Aprovar tudo** | Aprovar o conceito (se ainda proposto) e todos os cards propostos dele de uma vez, numa transação. | TRA |
@@ -61,7 +61,8 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Corrigir** | Mudar a frente ou o verso de um card já aprovado, guardando a versão anterior. A agenda é mantida, salvo se o Rafael pedir para tratar como novo. | PRA |
 | **Origem do card** | De onde o card veio: manual (o Rafael escreveu), despejo ou assistente (a IA propôs fora de um despejo). | PRA |
 | **Vencido** | Card cuja revisão chegou. Se a agenda é por dia, vence desde a virada do dia de estudo em que cai (como no Anki); se é por hora (passos de minutos), na hora exata. | PRA |
-| **Card novo** | Card aprovado que nunca foi respondido. O limite diário (10) vale só para ele. | PRA |
+| **Card novo** | Card aprovado que nunca foi respondido. A meta de novos vale só para ele. | PRA |
+| **Meta de novos** | Quantos cards novos o Rafael quer ver por dia (10). Não é teto: cumprida, "Continuar com cards novos" traz mais, um por vez (ADR 0048). | PRA |
 | **Aguardando** | Card que ainda vence hoje, mais tarde: em geral um card errado, que volta em minutos (agenda por hora). Quando a fila acaba, a sessão espera por ele, como no Anki. | PRA |
 | **Agendador** | Porta que decide quando revisar de novo (FSRS por trás). | PRA |
 | **Sessão** | Período de estudo: aquecimento, revisões e novidades, dentro do orçamento. | PRA |

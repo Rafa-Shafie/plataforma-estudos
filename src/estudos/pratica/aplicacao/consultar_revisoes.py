@@ -42,7 +42,7 @@ class PanoramaDeRevisoes:
     aguardando: int
     proximo_vencimento: datetime | None
     feitas_hoje: int
-    limite_de_novos_por_dia: int
+    meta_de_novos_por_dia: int
     novos_disponiveis_hoje: int
     """Do app inteiro: o limite diário não é por área."""
     novos_na_fila: int
@@ -108,7 +108,7 @@ class ConsultarRevisoes:
         )
 
         iniciados_hoje = self._revisoes.contar_novas_no_dia(hoje)
-        restante = max(0, self._parametros.limite_de_novos_por_dia - iniciados_hoje)
+        restante = self._parametros.novos_da_sessao(iniciados_hoje=iniciados_hoje)
 
         return PanoramaDeRevisoes(
             gerado_em=agora.astimezone(self._parametros.fuso),
@@ -121,7 +121,7 @@ class ConsultarRevisoes:
             feitas_hoje=sum(
                 1 for r in feitas if filtro.aceita(r.conceito_id, resumos.get(r.conceito_id))
             ),
-            limite_de_novos_por_dia=self._parametros.limite_de_novos_por_dia,
+            meta_de_novos_por_dia=self._parametros.meta_de_novos_por_dia,
             novos_disponiveis_hoje=min(restante, sum(1 for c in ativos if c.e_novo)),
             novos_na_fila=len(novos),
             conceitos=self._por_conceito(vencidos, aguardando, novos),

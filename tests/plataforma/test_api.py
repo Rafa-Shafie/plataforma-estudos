@@ -168,8 +168,8 @@ def test_descartar_conceito_proposto(cliente: TestClient) -> None:
     assert [conceito["id"] for conceito in descartados] == [conceito_id]
 
 
-def test_o_limite_de_novos_vale_na_sessao() -> None:
-    aplicacao = AplicacaoEmMemoria(limite_de_novos=1)
+def test_a_meta_de_novos_vale_na_sessao() -> None:
+    aplicacao = AplicacaoEmMemoria(meta_de_novos=1)
     cliente = aplicacao.cliente()
     ids = _cards_ativos(cliente, _conceito(cliente))
 
@@ -345,3 +345,17 @@ def test_os_ids_devolvidos_sao_uuids(cliente: TestClient) -> None:
     ids = cliente.post(f"/api/conceitos/{conceito_id}/cards", json=CARDS).json()["ids"]
 
     assert all(isinstance(UUID(valor), UUID) for valor in [conceito_id, *ids])
+
+
+def test_cumprida_a_meta_a_sessao_so_traz_mais_novos_se_pedir() -> None:
+    aplicacao = AplicacaoEmMemoria(meta_de_novos=0)
+    cliente = aplicacao.cliente()
+    ids = _cards_ativos(cliente, _conceito(cliente))
+
+    normal = cliente.get("/api/sessao").json()
+    continuando = cliente.get("/api/sessao", params={"continuar": "true"}).json()
+
+    assert normal["novos"] == []
+    assert (normal["novos_hoje"], normal["meta_de_novos"], normal["ha_mais_novos"]) == (0, 0, True)
+    assert [card["card_id"] for card in continuando["novos"]] == ids[:1]
+    assert continuando["ha_mais_novos"] is True
