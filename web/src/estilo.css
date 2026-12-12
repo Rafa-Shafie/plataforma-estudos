@@ -541,6 +541,12 @@ kbd {
   font-weight: 600;
 }
 
+.grau[aria-pressed="true"] {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: var(--destaque);
+}
+
 .marca-de-confianca {
   margin: 0.75rem 0 0;
   color: var(--texto-suave);

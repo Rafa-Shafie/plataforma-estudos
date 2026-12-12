@@ -117,21 +117,65 @@ describe("Revisao", () => {
     ]);
   });
 
-  it("marcar a confiança já mostra a resposta e vai junto com a nota (ADR 0037)", async () => {
+  it("marcar não revela: dá para trocar antes de mostrar a resposta (ADR 0037)", async () => {
     const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
     const usuario = userEvent.setup();
     render(<Revisao api={api} />);
     await screen.findByText("a");
 
     await usuario.click(screen.getByRole("button", { name: /certeza/i }));
-    expect(screen.getByText("verso de a")).toBeInTheDocument();
-    expect(screen.getByText("Você marcou: Certeza")).toBeInTheDocument();
+    expect(screen.queryByText("verso de a")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /certeza/i })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await usuario.click(screen.getByRole("button", { name: /talvez/i }));
+    expect(screen.getByRole("button", { name: /certeza/i })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    expect(screen.getByText("Você marcou: Talvez")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: /errei/i }));
 
     await screen.findByText("b");
-    expect(api.respostas).toEqual([{ cardId: "id-a", nota: "errei", confianca: "certeza" }]);
+    expect(api.respostas).toEqual([{ cardId: "id-a", nota: "errei", confianca: "talvez" }]);
     // A marca vale só para o card em que foi feita.
     expect(screen.queryByText(/você marcou/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /talvez/i })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("tocar de novo no grau marcado desmarca", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.click(screen.getByRole("button", { name: /seguro/i }));
+    await usuario.click(screen.getByRole("button", { name: /seguro/i }));
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+
+    expect(screen.queryByText(/você marcou/i)).not.toBeInTheDocument();
+  });
+
+  it("clicar num grau e apertar espaço mostra a resposta sem desmarcar", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.click(screen.getByRole("button", { name: /seguro/i }));
+    await usuario.keyboard("r"); // com o foco no botão, a letra ainda troca a marca
+    await usuario.click(screen.getByRole("button", { name: /certeza/i }));
+    await usuario.click(screen.getByRole("button", { name: /seguro/i }));
+    await usuario.keyboard(" ");
+
+    expect(screen.getByText("verso de a")).toBeInTheDocument();
+    expect(screen.getByText("Você marcou: Seguro")).toBeInTheDocument();
   });
 
   it("pular a confiança é permitido: a resposta vai sem ela", async () => {
@@ -149,7 +193,7 @@ describe("Revisao", () => {
     expect(api.respostas[0]?.confianca).toBeUndefined();
   });
 
-  it("as teclas Q, W, E e R marcam a confiança e revelam; depois a nota vale", async () => {
+  it("as teclas Q, W, E e R marcam a confiança; espaço revela e a nota vale", async () => {
     const api = new ApiFalsa(
       umaSessao({ vencidos: [umCard("a"), umCard("b"), umCard("c"), umCard("d")] }),
     );
@@ -163,10 +207,12 @@ describe("Revisao", () => {
       ["e", "d"],
     ] as const) {
       await usuario.keyboard(tecla);
+      await usuario.keyboard(" ");
       await usuario.keyboard("3");
       await screen.findByText(proximo);
     }
     await usuario.keyboard("r");
+    await usuario.keyboard(" ");
     await usuario.keyboard("3");
     await waitFor(() => {
       expect(api.respostas).toHaveLength(4);

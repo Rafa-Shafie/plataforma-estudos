@@ -17,8 +17,8 @@ const NOTAS: readonly { nota: Nota; rotulo: string; tecla: string }[] = [
   { nota: "facil", rotulo: "Fácil", tecla: "4" },
 ];
 
-// Marcada antes de revelar (ADR 0037). Tocar numa delas já mostra a resposta; "Mostrar resposta"
-// sem marcar é pular, e a revisão fica sem confiança.
+// Marcada antes de revelar (ADR 0037). Marcar não revela: dá para trocar ou desmarcar até pedir
+// "Mostrar resposta". Sem marca, a revisão fica sem confiança.
 const CONFIANCAS: readonly { confianca: Confianca; rotulo: string; tecla: string }[] = [
   { confianca: "chutando", rotulo: "Chutando", tecla: "Q" },
   { confianca: "talvez", rotulo: "Talvez", tecla: "W" },
@@ -103,14 +103,17 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
     if (card === undefined) return;
     function aoTeclar(evento: KeyboardEvent) {
       if (evento.repeat || evento.altKey || evento.ctrlKey || evento.metaKey) return;
-      // Num botão ou campo com foco, a tecla é dele.
-      if (
-        evento.target instanceof HTMLElement &&
-        evento.target.closest("button, input, textarea")
-      ) {
-        return;
-      }
-      if (!revelado && (evento.key === " " || evento.key === "Enter")) {
+      const pedeResposta = evento.key === " " || evento.key === "Enter";
+      const foco =
+        evento.target instanceof HTMLElement
+          ? evento.target.closest("button, input, textarea")
+          : null;
+      // Num botão ou campo com foco, a tecla é dele. Menos num grau de confiança: lá as letras
+      // continuam valendo, e no grau já marcado o espaço mostra a resposta em vez de desmarcar.
+      const noGrau = foco?.classList.contains("grau") ?? false;
+      const marcadoEmFoco = foco?.getAttribute("aria-pressed") === "true";
+      if (foco !== null && !(noGrau && (!pedeResposta || marcadoEmFoco))) return;
+      if (!revelado && pedeResposta) {
         evento.preventDefault();
         despachar({ tipo: "revelar" });
         return;
@@ -118,7 +121,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
       const marcada = CONFIANCAS.find(({ tecla }) => tecla === evento.key.toUpperCase());
       if (!revelado && marcada !== undefined) {
         evento.preventDefault();
-        despachar({ tipo: "revelar", confianca: marcada.confianca });
+        despachar({ tipo: "marcar", confianca: marcada.confianca });
         return;
       }
       const escolhida = NOTAS.find(({ tecla }) => tecla === evento.key);
@@ -186,8 +189,11 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
           confianca={confianca}
           enviando={enviando}
           erro={estado.fase === "revisando" ? estado.erro : null}
-          aoRevelar={(marcada) => {
-            despachar({ tipo: "revelar", confianca: marcada });
+          aoMarcar={(marcada) => {
+            despachar({ tipo: "marcar", confianca: marcada });
+          }}
+          aoRevelar={() => {
+            despachar({ tipo: "revelar" });
           }}
           aoResponder={responder}
           aoSuspender={suspender}
@@ -203,13 +209,15 @@ interface PropsDoCard {
   confianca: Confianca | null;
   enviando: boolean;
   erro: string | null;
-  aoRevelar: (confianca?: Confianca) => void;
+  aoMarcar: (confianca: Confianca) => void;
+  aoRevelar: () => void;
   aoResponder: (nota: Nota) => void;
   aoSuspender: () => void;
 }
 
 function CardDaVez(props: PropsDoCard) {
-  const { card, revelado, confianca, enviando, erro, aoRevelar, aoResponder, aoSuspender } = props;
+  const { card, revelado, confianca, enviando, erro } = props;
+  const { aoMarcar, aoRevelar, aoResponder, aoSuspender } = props;
   const [confirmando, setConfirmando] = useState(false);
 
   return (
@@ -263,8 +271,9 @@ function CardDaVez(props: PropsDoCard) {
                   type="button"
                   className={`grau grau-${grau}`}
                   aria-keyshortcuts={tecla}
+                  aria-pressed={confianca === grau}
                   onClick={() => {
-                    aoRevelar(grau);
+                    aoMarcar(grau);
                   }}
                 >
                   {rotulo}
@@ -273,14 +282,7 @@ function CardDaVez(props: PropsDoCard) {
               ))}
             </div>
           </div>
-          <button
-            type="button"
-            className="revelar"
-            aria-keyshortcuts="Space"
-            onClick={() => {
-              aoRevelar();
-            }}
-          >
+          <button type="button" className="revelar" aria-keyshortcuts="Space" onClick={aoRevelar}>
             Mostrar resposta
             <kbd>espaço</kbd>
           </button>
