@@ -22,7 +22,8 @@ export type Estado =
 export type Acao =
   | { tipo: "sessao-carregada"; sessao: Sessao }
   | { tipo: "falhou-ao-carregar"; mensagem: string }
-  | { tipo: "revelar"; confianca?: Confianca }
+  | { tipo: "marcar"; confianca: Confianca }
+  | { tipo: "revelar" }
   | { tipo: "enviando" }
   | { tipo: "respondido" }
   | { tipo: "suspenso" }
@@ -60,9 +61,13 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
     }
     case "falhou-ao-carregar":
       return { fase: "falha", mensagem: acao.mensagem, feitos };
+    case "marcar":
+      // Só antes de revelar; marcar de novo o mesmo grau desmarca.
+      if (estado.fase !== "revisando" || estado.revelado) return estado;
+      return { ...estado, confianca: estado.confianca === acao.confianca ? null : acao.confianca };
     case "revelar":
       if (estado.fase !== "revisando" || estado.revelado) return estado;
-      return { ...estado, revelado: true, confianca: acao.confianca ?? null };
+      return { ...estado, revelado: true };
     case "enviando":
       if (estado.fase !== "revisando" || !estado.revelado || estado.enviando) return estado;
       return { ...estado, enviando: true, erro: null };
