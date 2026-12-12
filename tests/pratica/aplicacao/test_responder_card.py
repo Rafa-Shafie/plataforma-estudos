@@ -9,6 +9,7 @@ import pytest
 
 from estudos.pratica.aplicacao.erros import CardNaoEncontrado
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
+from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.erros import CardNaoEstaAtivo
@@ -86,8 +87,44 @@ def test_o_evento_revisao_registrada_e_publicado() -> None:
             nota=Nota.ERREI,
             dia_de_estudo=MEIO_DIA.date(),
             era_nova=True,
+            confianca=None,
         )
     ]
+
+
+@pytest.mark.parametrize("confianca", list(Confianca))
+def test_a_confianca_marcada_vai_na_revisao_e_no_evento(confianca: Confianca) -> None:
+    cenario = Cenario()
+    card_id = cenario.card_ativo(cenario.conceito())
+
+    cenario.responder_card().executar(card_id=card_id, nota=Nota.BOM, confianca=confianca)
+
+    [revisao] = cenario.revisoes.revisoes
+    assert revisao.confianca is confianca
+    [evento] = cenario.publicador.eventos
+    assert isinstance(evento, RevisaoRegistrada)
+    assert evento.confianca is confianca
+
+
+def test_sem_confianca_a_revisao_fica_sem_ela() -> None:
+    cenario = Cenario()
+    card_id = cenario.card_ativo(cenario.conceito())
+
+    cenario.responder_card().executar(card_id=card_id, nota=Nota.BOM)
+
+    [revisao] = cenario.revisoes.revisoes
+    assert revisao.confianca is None
+
+
+def test_a_confianca_nao_muda_a_agenda() -> None:
+    # A calibração é da Avaliação (ADR 0037); o agendador só recebe a nota.
+    com, sem = Cenario(), Cenario()
+    card_com, card_sem = com.card_ativo(com.conceito()), sem.card_ativo(sem.conceito())
+
+    a = com.responder_card().executar(card_id=card_com, nota=Nota.BOM, confianca=Confianca.CHUTANDO)
+    b = sem.responder_card().executar(card_id=card_sem, nota=Nota.BOM)
+
+    assert a.vence_em == b.vence_em
 
 
 def test_resposta_de_madrugada_conta_para_o_dia_de_estudo_anterior() -> None:

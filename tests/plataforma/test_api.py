@@ -8,6 +8,8 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
+from estudos.pratica.contratos.confianca import Confianca
+from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from tests.plataforma.api_em_memoria import AplicacaoEmMemoria
 
 INEXISTENTE = "00000000-0000-0000-0000-00000000ffff"
@@ -185,6 +187,46 @@ def test_responder_publica_o_evento_da_revisao(
 
     [evento] = aplicacao.publicador.eventos
     assert type(evento).__name__ == "RevisaoRegistrada"
+
+
+def test_a_confianca_marcada_antes_de_revelar_vai_no_evento(
+    aplicacao: AplicacaoEmMemoria, cliente: TestClient
+) -> None:
+    [card_id, _] = _cards_ativos(cliente, _conceito(cliente))
+
+    resposta = cliente.post(
+        f"/api/cards/{card_id}/resposta", json={"nota": "errei", "confianca": "certeza"}
+    )
+
+    assert resposta.status_code == 200
+    [evento] = aplicacao.publicador.eventos
+    assert isinstance(evento, RevisaoRegistrada)
+    assert evento.confianca is Confianca.CERTEZA
+
+
+def test_pular_a_confianca_deixa_o_evento_sem_ela(
+    aplicacao: AplicacaoEmMemoria, cliente: TestClient
+) -> None:
+    [card_id, _] = _cards_ativos(cliente, _conceito(cliente))
+
+    cliente.post(f"/api/cards/{card_id}/resposta", json={"nota": "bom"})
+
+    [evento] = aplicacao.publicador.eventos
+    assert isinstance(evento, RevisaoRegistrada)
+    assert evento.confianca is None
+
+
+def test_confianca_fora_dos_quatro_graus_e_422(
+    aplicacao: AplicacaoEmMemoria, cliente: TestClient
+) -> None:
+    [card_id, _] = _cards_ativos(cliente, _conceito(cliente))
+
+    resposta = cliente.post(
+        f"/api/cards/{card_id}/resposta", json={"nota": "bom", "confianca": "acho"}
+    )
+
+    assert resposta.status_code == 422
+    assert aplicacao.publicador.eventos == []
 
 
 # --- erros: o corpo é sempre {"erro", "mensagem"} ------------------------------------------------

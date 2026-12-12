@@ -11,6 +11,7 @@ from estudos.compartilhado.instante import exigir_fuso
 from estudos.compartilhado.raiz_de_agregado import RaizDeAgregado
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId, VersaoId
+from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
@@ -362,8 +363,12 @@ class Card(RaizDeAgregado):
         nova_agenda: EstadoDeAgenda,
         instante: datetime,
         dia_de_estudo: date,
+        confianca: Confianca | None = None,
     ) -> Revisao:
-        """Registra a resposta: atualiza a agenda e guarda o evento RevisaoRegistrada."""
+        """Registra a resposta: atualiza a agenda e guarda o evento RevisaoRegistrada.
+
+        A confiança só é registrada: a agenda depende apenas da nota (ADR 0037).
+        """
         if self.arquivado:
             raise CardNaoEstaAtivo("O card está no Arquivo. Traga de volta antes.")
         if self._situacao is not SituacaoDoCard.ATIVO:
@@ -381,6 +386,7 @@ class Card(RaizDeAgregado):
                 nota=nota,
                 dia_de_estudo=dia_de_estudo,
                 era_nova=era_nova,
+                confianca=confianca,
             )
         )
         return Revisao(
@@ -391,6 +397,7 @@ class Card(RaizDeAgregado):
             revisada_em=instante,
             dia_de_estudo=dia_de_estudo,
             era_nova=era_nova,
+            confianca=confianca,
         )
 
     def _exigir_fora_do_arquivo(self) -> None:

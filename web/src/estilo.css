@@ -516,3 +516,39 @@ kbd {
   border-radius: 8px;
   padding: 0.35rem 0.6rem;
 }
+
+/* Confiança antes de revelar (ADR 0037) */
+.confianca {
+  margin-top: 1.5rem;
+}
+
+.confianca-pergunta {
+  margin: 0 0 0.5rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.graus {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+.grau {
+  background: var(--superficie);
+  color: var(--texto);
+  border-color: var(--borda);
+  font-weight: 600;
+}
+
+.marca-de-confianca {
+  margin: 0.75rem 0 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 30rem) {
+  .graus {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

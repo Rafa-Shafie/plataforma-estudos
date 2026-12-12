@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import { mensagemDe, type ApiDeRevisao, type CardParaRevisar, type Nota } from "../api/cliente";
+import {
+  mensagemDe,
+  type ApiDeRevisao,
+  type CardParaRevisar,
+  type Confianca,
+  type Nota,
+} from "../api/cliente";
 import { contar } from "../texto";
 import { descreverEspera, estadoInicial, reduzir } from "./fila";
 
@@ -9,6 +15,15 @@ const NOTAS: readonly { nota: Nota; rotulo: string; tecla: string }[] = [
   { nota: "dificil", rotulo: "Difícil", tecla: "2" },
   { nota: "bom", rotulo: "Bom", tecla: "3" },
   { nota: "facil", rotulo: "Fácil", tecla: "4" },
+];
+
+// Marcada antes de revelar (ADR 0037). Tocar numa delas já mostra a resposta; "Mostrar resposta"
+// sem marcar é pular, e a revisão fica sem confiança.
+const CONFIANCAS: readonly { confianca: Confianca; rotulo: string; tecla: string }[] = [
+  { confianca: "chutando", rotulo: "Chutando", tecla: "Q" },
+  { confianca: "talvez", rotulo: "Talvez", tecla: "W" },
+  { confianca: "seguro", rotulo: "Seguro", tecla: "E" },
+  { confianca: "certeza", rotulo: "Certeza", tecla: "R" },
 ];
 
 const relogioDoNavegador = (): Date => new Date();
@@ -44,6 +59,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
 
   const card = estado.fase === "revisando" ? estado.fila[0] : undefined;
   const revelado = estado.fase === "revisando" && estado.revelado;
+  const confianca = estado.fase === "revisando" ? estado.confianca : null;
   const enviando = estado.fase === "revisando" && estado.enviando;
 
   // Trava contra clique duplo: a nota não pode ser gravada duas vezes para o mesmo card.
@@ -53,7 +69,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
       if (card === undefined || !revelado || emEnvio.current) return;
       emEnvio.current = true;
       despachar({ tipo: "enviando" });
-      api.responder(card.card_id, nota).then(
+      api.responder(card.card_id, nota, confianca ?? undefined).then(
         () => {
           emEnvio.current = false;
           despachar({ tipo: "respondido" });
@@ -64,7 +80,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
         },
       );
     },
-    [api, card, revelado],
+    [api, card, revelado, confianca],
   );
 
   const suspender = useCallback(() => {
@@ -97,6 +113,12 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
       if (!revelado && (evento.key === " " || evento.key === "Enter")) {
         evento.preventDefault();
         despachar({ tipo: "revelar" });
+        return;
+      }
+      const marcada = CONFIANCAS.find(({ tecla }) => tecla === evento.key.toUpperCase());
+      if (!revelado && marcada !== undefined) {
+        evento.preventDefault();
+        despachar({ tipo: "revelar", confianca: marcada.confianca });
         return;
       }
       const escolhida = NOTAS.find(({ tecla }) => tecla === evento.key);
@@ -161,10 +183,11 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
           key={card.card_id}
           card={card}
           revelado={revelado}
+          confianca={confianca}
           enviando={enviando}
           erro={estado.fase === "revisando" ? estado.erro : null}
-          aoRevelar={() => {
-            despachar({ tipo: "revelar" });
+          aoRevelar={(marcada) => {
+            despachar({ tipo: "revelar", confianca: marcada });
           }}
           aoResponder={responder}
           aoSuspender={suspender}
@@ -177,15 +200,16 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
 interface PropsDoCard {
   card: CardParaRevisar;
   revelado: boolean;
+  confianca: Confianca | null;
   enviando: boolean;
   erro: string | null;
-  aoRevelar: () => void;
+  aoRevelar: (confianca?: Confianca) => void;
   aoResponder: (nota: Nota) => void;
   aoSuspender: () => void;
 }
 
 function CardDaVez(props: PropsDoCard) {
-  const { card, revelado, enviando, erro, aoRevelar, aoResponder, aoSuspender } = props;
+  const { card, revelado, confianca, enviando, erro, aoRevelar, aoResponder, aoSuspender } = props;
   const [confirmando, setConfirmando] = useState(false);
 
   return (
@@ -196,6 +220,11 @@ function CardDaVez(props: PropsDoCard) {
         <>
           <hr />
           <p className="verso">{card.verso}</p>
+          {confianca !== null && (
+            <p className="marca-de-confianca">
+              Você marcou: {CONFIANCAS.find((c) => c.confianca === confianca)?.rotulo}
+            </p>
+          )}
         </>
       )}
 
@@ -224,10 +253,38 @@ function CardDaVez(props: PropsDoCard) {
           ))}
         </div>
       ) : (
-        <button type="button" className="revelar" aria-keyshortcuts="Space" onClick={aoRevelar}>
-          Mostrar resposta
-          <kbd>espaço</kbd>
-        </button>
+        <>
+          <div className="confianca" role="group" aria-label="Quanto você confia que sabe?">
+            <p className="confianca-pergunta">Quanto você confia que sabe? (opcional)</p>
+            <div className="graus">
+              {CONFIANCAS.map(({ confianca: grau, rotulo, tecla }) => (
+                <button
+                  key={grau}
+                  type="button"
+                  className={`grau grau-${grau}`}
+                  aria-keyshortcuts={tecla}
+                  onClick={() => {
+                    aoRevelar(grau);
+                  }}
+                >
+                  {rotulo}
+                  <kbd>{tecla}</kbd>
+                </button>
+              ))}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="revelar"
+            aria-keyshortcuts="Space"
+            onClick={() => {
+              aoRevelar();
+            }}
+          >
+            Mostrar resposta
+            <kbd>espaço</kbd>
+          </button>
+        </>
       )}
 
       {revelado && !confirmando && (

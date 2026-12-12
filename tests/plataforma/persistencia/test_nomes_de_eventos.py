@@ -17,7 +17,8 @@ from estudos.plataforma.persistencia.outbox import (
     serializar_evento,
 )
 
-# O formato de cada versão. Mudou um campo? Não edite a linha: crie a versão seguinte do nome.
+# O formato de cada versão, inclusive as que já saíram de uso: o outbox ainda pode tê-las.
+# Mudou um campo? Não edite a linha: crie a versão seguinte do nome.
 FORMATOS = {
     "pratica.revisao_registrada.v1": {
         "ocorreu_em",
@@ -26,6 +27,16 @@ FORMATOS = {
         "nota",
         "dia_de_estudo",
         "era_nova",
+    },
+    # ADR 0037: a confiança marcada antes de revelar.
+    "pratica.revisao_registrada.v2": {
+        "ocorreu_em",
+        "card_id",
+        "conceito_id",
+        "nota",
+        "dia_de_estudo",
+        "era_nova",
+        "confianca",
     },
 }
 
@@ -57,7 +68,7 @@ def test_mudar_o_formato_de_um_evento_exige_versao_nova() -> None:
         for classe, nome in NOMES_DOS_EVENTOS.items()
     }
 
-    assert atuais == FORMATOS
+    assert atuais == {nome: FORMATOS.get(nome) for nome in atuais}
 
 
 def test_evento_sem_nome_nao_entra_no_outbox() -> None:

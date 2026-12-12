@@ -24,8 +24,9 @@ ESQUEMA = "plataforma"
 
 # O nome com que cada evento fica gravado, para sempre (ADR 0038). Ele não muda quando o código
 # muda de lugar; mudou o formato do evento, entra uma versão nova (`.v2`).
+# A `v1` (sem a confiança) saiu de uso em 2026-12-11, mas o outbox ainda pode guardá-la.
 NOMES_DOS_EVENTOS: Mapping[type[EventoDeDominio], str] = {
-    RevisaoRegistrada: "pratica.revisao_registrada.v1",
+    RevisaoRegistrada: "pratica.revisao_registrada.v2",
 }
 
 

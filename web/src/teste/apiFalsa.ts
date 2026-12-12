@@ -9,6 +9,7 @@ import {
   type ItemDaFila,
   type MudancaNaFila,
   type NivelDoConceito,
+  type Confianca,
   type Nota,
   type PropostaNova,
   type PropostasDoConceito,
@@ -108,10 +109,10 @@ export class ApiFalsa implements Api {
     return Promise.resolve(umaSessao());
   }
 
-  readonly respostas: { cardId: string; nota: Nota }[] = [];
+  readonly respostas: { cardId: string; nota: Nota; confianca?: Confianca }[] = [];
 
-  responder(cardId: string, nota: Nota): Promise<Resposta> {
-    this.respostas.push({ cardId, nota });
+  responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta> {
+    this.respostas.push({ cardId, nota, confianca });
     return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
   }
 
