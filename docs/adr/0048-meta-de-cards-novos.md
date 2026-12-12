@@ -1,6 +1,6 @@
 # 0048 — Os 10 cards novos viram meta, não teto
 
-- **Status:** Proposta · **Data:** 2026-12-12 · **Origem:** pedido do Rafael em 2026-12-12; muda o limite diário da ADR 0018
+- **Status:** Aceita (2026-12-12) · **Data:** 2026-12-12 · **Origem:** pedido do Rafael em 2026-12-12; muda o limite diário da ADR 0018
 
 ## Contexto
 A ADR 0018 limitou em 10 os cards novos por dia, para não criar dívida de revisão. No uso, o limite impede estudar mais num dia em que o Rafael quer.
