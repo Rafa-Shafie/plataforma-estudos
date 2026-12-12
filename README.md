@@ -54,7 +54,7 @@ Configuração por variáveis de ambiente (só a primeira é obrigatória):
 | Variável | Padrão |
 |---|---|
 | `ESTUDOS_BANCO_URL` | (obrigatória) |
-| `ESTUDOS_LIMITE_DE_NOVOS` | `10` cards novos por dia |
+| `ESTUDOS_LIMITE_DE_NOVOS` | Meta de `10` cards novos por dia |
 | `ESTUDOS_FUSO` | `America/Sao_Paulo` |
 | `ESTUDOS_VIRADA_DO_DIA` | `03:00` |
 | `ESTUDOS_RETENCAO_DESEJADA` | `0.9` |

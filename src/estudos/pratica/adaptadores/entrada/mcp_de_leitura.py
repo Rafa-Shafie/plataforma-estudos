@@ -82,7 +82,9 @@ class RevisoesOut(BaseModel):
     aguardando: int
     proximo_vencimento: datetime | None
     feitas_hoje: int
-    limite_de_novos_por_dia: int
+    limite_de_novos_por_dia: int = Field(
+        description="Meta diária de cards novos; o Rafael pode passar dela."
+    )
     novos_disponiveis_hoje: int = Field(description="No app inteiro, mesmo com filtro.")
     novos_na_fila: int
     conceitos: list[RevisoesDoConceitoOut] = Field(
@@ -214,7 +216,7 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
             aguardando=panorama.aguardando,
             proximo_vencimento=panorama.proximo_vencimento,
             feitas_hoje=panorama.feitas_hoje,
-            limite_de_novos_por_dia=panorama.limite_de_novos_por_dia,
+            limite_de_novos_por_dia=panorama.meta_de_novos_por_dia,
             novos_disponiveis_hoje=panorama.novos_disponiveis_hoje,
             novos_na_fila=panorama.novos_na_fila,
             conceitos=[

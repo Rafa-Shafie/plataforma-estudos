@@ -35,7 +35,7 @@ def _aplicacao(fabrica: sessionmaker[Session]) -> Aplicacao:
         ids=GeradorDeIdsSequencial(),
         agendador=AgendadorFsrs(retencao_desejada=0.9),
         parametros=ParametrosDeRevisao(
-            limite_de_novos_por_dia=10, fuso=SAO_PAULO, virada_do_dia=time(3, 0)
+            meta_de_novos_por_dia=10, fuso=SAO_PAULO, virada_do_dia=time(3, 0)
         ),
     )
 

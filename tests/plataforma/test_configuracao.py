@@ -17,7 +17,7 @@ def test_so_a_url_do_banco_e_obrigatoria_e_o_resto_usa_o_que_as_adrs_decidiram()
     configuracao = Configuracao.do_ambiente({"ESTUDOS_BANCO_URL": URL})
 
     assert configuracao.banco_url == URL
-    assert configuracao.limite_de_novos_por_dia == 10
+    assert configuracao.meta_de_novos_por_dia == 10
     assert configuracao.fuso == "America/Sao_Paulo"
     assert configuracao.virada_do_dia == time(3, 0)
     assert configuracao.retencao_desejada == 0.9
@@ -39,7 +39,7 @@ def test_valores_do_ambiente_substituem_os_padroes() -> None:
         }
     )
 
-    assert configuracao.limite_de_novos_por_dia == 20
+    assert configuracao.meta_de_novos_por_dia == 20
     assert configuracao.fuso == "UTC"
     assert configuracao.virada_do_dia == time(4, 30)
     assert configuracao.retencao_desejada == 0.85
@@ -50,13 +50,13 @@ def test_variavel_vazia_conta_como_nao_definida() -> None:
         {"ESTUDOS_BANCO_URL": URL, "ESTUDOS_LIMITE_DE_NOVOS": " "}
     )
 
-    assert configuracao.limite_de_novos_por_dia == 10
+    assert configuracao.meta_de_novos_por_dia == 10
 
 
 def test_parametros_de_revisao_trazem_o_fuso_e_a_virada() -> None:
     parametros = Configuracao.do_ambiente({"ESTUDOS_BANCO_URL": URL}).parametros_de_revisao()
 
-    assert parametros.limite_de_novos_por_dia == 10
+    assert parametros.meta_de_novos_por_dia == 10
     assert parametros.fuso == ZoneInfo("America/Sao_Paulo")
     assert parametros.virada_do_dia == time(3, 0)
 

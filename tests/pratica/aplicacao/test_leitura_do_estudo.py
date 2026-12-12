@@ -24,10 +24,10 @@ HEAP = ConceitoId(UUID(int=501))
 DNS = ConceitoId(UUID(int=502))
 
 
-def _cenario(*, limite_de_novos: int = 10) -> Cenario:
+def _cenario(*, meta_de_novos: int = 10) -> Cenario:
     """Heap (Árvores): um vencido ontem e um novo. DNS (Redes): um para depois de amanhã,
     um novo e um ainda proposto."""
-    cenario = Cenario(limite_de_novos=limite_de_novos)
+    cenario = Cenario(meta_de_novos=meta_de_novos)
     aprovado = SituacaoDeAprovacao.APROVADO
     cenario.conceitos.definir(HEAP, aprovado, nome="Heap", area="Árvores")
     cenario.conceitos.definir(DNS, aprovado, nome="DNS", area="Redes")
@@ -119,7 +119,7 @@ def test_filtra_por_area_sem_ligar_para_acento_nem_por_conceito() -> None:
 
 
 def test_novos_de_hoje_descontam_o_que_ja_foi_iniciado() -> None:
-    cenario = _cenario(limite_de_novos=2)
+    cenario = _cenario(meta_de_novos=2)
     _revisao(cenario, 1, Nota.BOM)  # a primeira resposta de um card novo, hoje
 
     panorama = _revisoes(cenario).executar()

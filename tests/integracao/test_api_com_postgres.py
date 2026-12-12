@@ -57,7 +57,7 @@ def _aplicacao(
         ids=ids,
         agendador=AgendadorFsrs(retencao_desejada=0.9),
         parametros=ParametrosDeRevisao(
-            limite_de_novos_por_dia=2, fuso=SAO_PAULO, virada_do_dia=time(3, 0)
+            meta_de_novos_por_dia=2, fuso=SAO_PAULO, virada_do_dia=time(3, 0)
         ),
         publicador_da_sessao=publicador,
     )

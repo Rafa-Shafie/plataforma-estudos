@@ -149,7 +149,10 @@ class CardParaRevisarOut(BaseModel):
 
 
 class SessaoOut(BaseModel):
-    """Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.
+    """Os cards do dia: primeiro os vencidos, depois os novos que faltam para a meta.
+
+    `novos_hoje` conta os cards novos já respondidos no dia; `ha_mais_novos` diz se dá para
+    continuar além da meta (ADR 0048).
 
     `aguardando` conta os cards que ainda vencem hoje, mais tarde (os errados voltam em
     minutos); `proximo_vencimento` diz quando o primeiro deles vence (ADR 0024).
@@ -158,6 +161,9 @@ class SessaoOut(BaseModel):
     dia_de_estudo: date
     vencidos: list[CardParaRevisarOut]
     novos: list[CardParaRevisarOut]
+    novos_hoje: int
+    meta_de_novos: int
+    ha_mais_novos: bool
     aguardando: int
     proximo_vencimento: datetime | None
 
@@ -384,14 +390,20 @@ def criar_router(transacao: Transacao) -> APIRouter:
     router = APIRouter(tags=["Prática"])
 
     @router.get("/sessao")
-    def iniciar_sessao() -> SessaoOut:
-        """Os cards do dia. Cards vencidos nunca são cortados; o limite vale só para os novos."""
+    def iniciar_sessao(continuar: bool = False) -> SessaoOut:
+        """Os cards do dia. Vencidos nunca são cortados; a meta vale só para os novos.
+
+        Com `continuar`, cumprida a meta vem mais um card novo (ADR 0048).
+        """
         with transacao() as casos:
-            sessao = casos.iniciar_sessao().executar()
+            sessao = casos.iniciar_sessao().executar(continuar=continuar)
         return SessaoOut(
             dia_de_estudo=sessao.dia_de_estudo,
             vencidos=[_para_revisar(card) for card in sessao.vencidos],
             novos=[_para_revisar(card) for card in sessao.novos],
+            novos_hoje=sessao.novos_hoje,
+            meta_de_novos=sessao.meta_de_novos,
+            ha_mais_novos=sessao.ha_mais_novos,
             aguardando=sessao.aguardando,
             proximo_vencimento=sessao.proximo_vencimento,
         )

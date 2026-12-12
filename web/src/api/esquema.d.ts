@@ -515,7 +515,9 @@ export interface paths {
         };
         /**
          * Iniciar Sessao
-         * @description Os cards do dia. Cards vencidos nunca são cortados; o limite vale só para os novos.
+         * @description Os cards do dia. Vencidos nunca são cortados; a meta vale só para os novos.
+         *
+         *     Com `continuar`, cumprida a meta vem mais um card novo (ADR 0048).
          */
         get: operations["iniciar_sessao"];
         put?: never;
@@ -1038,7 +1040,10 @@ export interface components {
         };
         /**
          * SessaoOut
-         * @description Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.
+         * @description Os cards do dia: primeiro os vencidos, depois os novos que faltam para a meta.
+         *
+         *     `novos_hoje` conta os cards novos já respondidos no dia; `ha_mais_novos` diz se dá para
+         *     continuar além da meta (ADR 0048).
          *
          *     `aguardando` conta os cards que ainda vencem hoje, mais tarde (os errados voltam em
          *     minutos); `proximo_vencimento` diz quando o primeiro deles vence (ADR 0024).
@@ -1051,8 +1056,14 @@ export interface components {
              * Format: date
              */
             dia_de_estudo: string;
+            /** Ha Mais Novos */
+            ha_mais_novos: boolean;
+            /** Meta De Novos */
+            meta_de_novos: number;
             /** Novos */
             novos: components["schemas"]["CardParaRevisarOut"][];
+            /** Novos Hoje */
+            novos_hoje: number;
             /** Proximo Vencimento */
             proximo_vencimento: string | null;
             /** Vencidos */
@@ -2515,7 +2526,9 @@ export interface operations {
     };
     iniciar_sessao: {
         parameters: {
-            query?: never;
+            query?: {
+                continuar?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -40,7 +40,7 @@ def cliente_local(app: FastAPI, *, raise_server_exceptions: bool = True) -> Test
 class AplicacaoEmMemoria:
     """Faz o papel de `Aplicacao`: a "transação" entrega sempre os mesmos casos de uso."""
 
-    def __init__(self, *, limite_de_novos: int = 10) -> None:
+    def __init__(self, *, meta_de_novos: int = 10) -> None:
         self.relogio = RelogioFixo(MEIO_DIA)
         self.publicador = PublicadorEmMemoria()
         self.casos = CasosDeUso(
@@ -56,7 +56,7 @@ class AplicacaoEmMemoria:
                 relogio=self.relogio,
                 ids=GeradorDeIdsSequencial(),
                 parametros=ParametrosDeRevisao(
-                    limite_de_novos_por_dia=limite_de_novos,
+                    meta_de_novos_por_dia=meta_de_novos,
                     fuso=SAO_PAULO,
                     virada_do_dia=time(3, 0),
                 ),

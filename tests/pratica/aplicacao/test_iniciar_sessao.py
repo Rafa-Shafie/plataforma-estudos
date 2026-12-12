@@ -33,7 +33,7 @@ def test_card_ativo_nunca_respondido_aparece_como_novo() -> None:
 
 
 def test_novos_respeitam_o_limite_diario() -> None:
-    cenario = Cenario(limite_de_novos=3)
+    cenario = Cenario(meta_de_novos=3)
     conceito_id = cenario.conceito()
     criados = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(5)]
 
@@ -153,13 +153,13 @@ def test_vencidos_vem_antes_dos_novos_e_do_mais_antigo_ao_mais_novo() -> None:
 
 
 def test_limite_de_novos_nunca_corta_cards_vencidos() -> None:
-    cenario = Cenario(limite_de_novos=10)
+    cenario = Cenario(meta_de_novos=10)
     conceito_id = cenario.conceito()
     cards = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(4)]
     for card_id in cards:
         cenario.responder_card().executar(card_id=card_id, nota=Nota.DIFICIL)
     cenario.relogio.avancar(timedelta(days=2))
-    cenario.mudar_limite_de_novos(0)
+    cenario.mudar_meta_de_novos(0)
 
     sessao = cenario.iniciar_sessao().executar()
 
@@ -168,7 +168,7 @@ def test_limite_de_novos_nunca_corta_cards_vencidos() -> None:
 
 
 def test_responder_um_novo_consome_o_limite_do_dia() -> None:
-    cenario = Cenario(limite_de_novos=2)
+    cenario = Cenario(meta_de_novos=2)
     conceito_id = cenario.conceito()
     primeiro, _, terceiro = (cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(3))
 
@@ -180,7 +180,7 @@ def test_responder_um_novo_consome_o_limite_do_dia() -> None:
 
 
 def test_rever_um_card_ja_conhecido_nao_consome_o_limite() -> None:
-    cenario = Cenario(limite_de_novos=1)
+    cenario = Cenario(meta_de_novos=1)
     conceito_id = cenario.conceito()
     conhecido = cenario.card_ativo(conceito_id, frente="conhecido")
     cenario.responder_card().executar(card_id=conhecido, nota=Nota.ERREI)  # volta em 10 min
@@ -194,7 +194,7 @@ def test_rever_um_card_ja_conhecido_nao_consome_o_limite() -> None:
 
 
 def test_limite_zero_nao_libera_novos() -> None:
-    cenario = Cenario(limite_de_novos=0)
+    cenario = Cenario(meta_de_novos=0)
     cenario.card_ativo(cenario.conceito())
 
     assert cenario.iniciar_sessao().executar().novos == ()
@@ -202,7 +202,7 @@ def test_limite_zero_nao_libera_novos() -> None:
 
 def test_o_limite_renova_na_virada_das_03h() -> None:
     cenario = Cenario(
-        limite_de_novos=1,
+        meta_de_novos=1,
         inicio=datetime(2026, 12, 3, 2, 50, tzinfo=SAO_PAULO),
     )
     conceito_id = cenario.conceito()
@@ -238,7 +238,7 @@ def test_novos_oferecidos_nunca_passam_do_que_resta_do_limite(
     limite: int, total: int, respondidos: int
 ) -> None:
     respondidos = min(respondidos, total)
-    cenario = Cenario(limite_de_novos=limite)
+    cenario = Cenario(meta_de_novos=limite)
     conceito_id = cenario.conceito()
     cards: list[CardId] = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(total)]
     for card_id in cards[:respondidos]:
@@ -248,3 +248,51 @@ def test_novos_oferecidos_nunca_passam_do_que_resta_do_limite(
 
     esperado = min(total - respondidos, max(0, limite - respondidos))
     assert len(sessao.novos) == esperado
+
+
+def _com_a_meta_cumprida(*, meta: int = 1, cards: int = 4) -> tuple[Cenario, list[CardId]]:
+    cenario = Cenario(meta_de_novos=meta)
+    conceito_id = cenario.conceito()
+    criados = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(cards)]
+    for card_id in criados[:meta]:
+        cenario.responder_card().executar(card_id=card_id, nota=Nota.BOM)
+    return cenario, criados
+
+
+def test_cumprida_a_meta_a_sessao_avisa_que_ha_mais_novos() -> None:
+    cenario, _ = _com_a_meta_cumprida()
+
+    sessao = cenario.iniciar_sessao().executar()
+
+    assert sessao.novos == ()
+    assert (sessao.novos_hoje, sessao.meta_de_novos, sessao.ha_mais_novos) == (1, 1, True)
+
+
+def test_continuar_traz_um_card_novo_por_vez_sem_teto() -> None:
+    cenario, criados = _com_a_meta_cumprida()
+
+    for proximo in criados[1:]:
+        [card] = cenario.iniciar_sessao().executar(continuar=True).novos
+        assert card.card_id == proximo
+        cenario.responder_card().executar(card_id=card.card_id, nota=Nota.BOM)
+
+    sessao = cenario.iniciar_sessao().executar(continuar=True)
+    assert sessao.novos == ()
+    assert (sessao.novos_hoje, sessao.ha_mais_novos) == (4, False)
+
+
+def test_antes_da_meta_continuar_nao_muda_nada() -> None:
+    cenario = Cenario(meta_de_novos=3)
+    conceito_id = cenario.conceito()
+    criados = [cenario.card_ativo(conceito_id, frente=f"p{i}") for i in range(5)]
+
+    sessao = cenario.iniciar_sessao().executar(continuar=True)
+
+    assert [card.card_id for card in sessao.novos] == criados[:3]
+    assert (sessao.novos_hoje, sessao.ha_mais_novos) == (0, True)
+
+
+def test_sem_card_novo_sobrando_nao_ha_o_que_continuar() -> None:
+    cenario, _ = _com_a_meta_cumprida(cards=1)
+
+    assert not cenario.iniciar_sessao().executar().ha_mais_novos

@@ -3,6 +3,13 @@
 // da tela (ADR 0024).
 import type { CardParaRevisar, Confianca, Sessao } from "../api/cliente";
 
+/** Os cards novos do dia contra a meta, e se sobra algum para continuar (ADR 0048). */
+export interface Novos {
+  hoje: number;
+  meta: number;
+  haMais: boolean;
+}
+
 export type Estado =
   | { fase: "carregando"; feitos: number }
   | {
@@ -11,12 +18,13 @@ export type Estado =
       revelado: boolean;
       /** A confiança marcada antes de revelar; nada se ele pulou (ADR 0037). */
       confianca: Confianca | null;
+      novos: Novos;
       enviando: boolean;
       erro: string | null;
       feitos: number;
     }
-  | { fase: "aguardando"; quantos: number; proximo: Date; feitos: number }
-  | { fase: "fim"; feitos: number }
+  | { fase: "aguardando"; quantos: number; proximo: Date; novos: Novos; feitos: number }
+  | { fase: "fim"; novos: Novos; feitos: number }
   | { fase: "falha"; mensagem: string; feitos: number };
 
 export type Acao =
@@ -28,7 +36,9 @@ export type Acao =
   | { tipo: "respondido" }
   | { tipo: "suspenso" }
   | { tipo: "falhou-ao-responder"; mensagem: string }
-  | { tipo: "recarregar" };
+  | { tipo: "recarregar" }
+  /** Larga os cards novos da tela, sem responder, e busca a sessão de novo. */
+  | { tipo: "parar" };
 
 export const estadoInicial: Estado = { fase: "carregando", feitos: 0 };
 
@@ -36,14 +46,17 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
   const { feitos } = estado;
   switch (acao.tipo) {
     case "sessao-carregada": {
-      const { vencidos, novos, aguardando, proximo_vencimento } = acao.sessao;
-      const fila = [...vencidos, ...novos];
+      const { vencidos, novos: cardsNovos, aguardando, proximo_vencimento } = acao.sessao;
+      const fila = [...vencidos, ...cardsNovos];
+      const { novos_hoje, meta_de_novos, ha_mais_novos } = acao.sessao;
+      const novos = { hoje: novos_hoje, meta: meta_de_novos, haMais: ha_mais_novos };
       if (fila.length > 0) {
         return {
           fase: "revisando",
           fila,
           revelado: false,
           confianca: null,
+          novos,
           enviando: false,
           erro: null,
           feitos,
@@ -54,10 +67,11 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
           fase: "aguardando",
           quantos: aguardando,
           proximo: new Date(proximo_vencimento),
+          novos,
           feitos,
         };
       }
-      return { fase: "fim", feitos };
+      return { fase: "fim", novos, feitos };
     }
     case "falhou-ao-carregar":
       return { fase: "falha", mensagem: acao.mensagem, feitos };
@@ -98,6 +112,9 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       return { ...estado, enviando: false, erro: acao.mensagem };
     case "recarregar":
       if (estado.fase === "revisando" || estado.fase === "carregando") return estado;
+      return { fase: "carregando", feitos };
+    case "parar":
+      if (estado.fase !== "revisando" || estado.enviando) return estado;
       return { fase: "carregando", feitos };
   }
 }

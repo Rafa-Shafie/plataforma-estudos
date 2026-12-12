@@ -24,7 +24,10 @@ class CardParaRevisar:
 
 @dataclass(frozen=True)
 class SessaoDeRevisao:
-    """Os cards do dia: primeiro os vencidos, depois os novos que ainda cabem no limite.
+    """Os cards do dia: primeiro os vencidos, depois os novos que faltam para a meta.
+
+    `novos_hoje` conta os cards novos já respondidos no dia, e `ha_mais_novos` diz se sobra
+    algum fora desta sessão, para o Rafael continuar (ADR 0048).
 
     `aguardando` conta os cards que ainda vencem hoje, mais tarde (em geral os errados, que
     voltam em minutos); `proximo_vencimento` diz quando o primeiro deles vence.
@@ -33,6 +36,9 @@ class SessaoDeRevisao:
     dia_de_estudo: date
     vencidos: tuple[CardParaRevisar, ...]
     novos: tuple[CardParaRevisar, ...]
+    novos_hoje: int
+    meta_de_novos: int
+    ha_mais_novos: bool
     aguardando: int = 0
     proximo_vencimento: datetime | None = None
 
@@ -55,16 +61,20 @@ class IniciarSessao:
         self._relogio = relogio
         self._parametros = parametros
 
-    def executar(self) -> SessaoDeRevisao:
-        """Vencidos nunca são cortados; o limite diário vale só para cards novos (ADR 0018)."""
+    def executar(self, *, continuar: bool = False) -> SessaoDeRevisao:
+        """Vencidos nunca são cortados; a meta vale só para cards novos (ADRs 0018 e 0048)."""
         agora = self._relogio.agora()
         dia = self._parametros.dia_de_estudo(agora)
         fim_do_dia = self._parametros.fim_do_dia_de_estudo(agora)
 
         vencidos = self._cards.listar_vencidos(agora=agora, fim_do_dia_de_estudo=fim_do_dia)
         ja_iniciados_hoje = self._revisoes.contar_novas_no_dia(dia)
-        restante = max(0, self._parametros.limite_de_novos_por_dia - ja_iniciados_hoje)
-        novos = self._cards.listar_novos(limite=restante) if restante > 0 else ()
+        quantos = self._parametros.novos_da_sessao(
+            iniciados_hoje=ja_iniciados_hoje, continuar=continuar
+        )
+        # Um a mais, só para saber se sobra algum.
+        disponiveis = tuple(self._cards.listar_novos(limite=quantos + 1))
+        novos = disponiveis[:quantos]
         aguardando = self._cards.vencimentos_aguardando(
             agora=agora, fim_do_dia_de_estudo=fim_do_dia
         )
@@ -73,6 +83,9 @@ class IniciarSessao:
             dia_de_estudo=dia,
             vencidos=tuple(_para_revisar(card, e_novo=False) for card in vencidos),
             novos=tuple(_para_revisar(card, e_novo=True) for card in novos),
+            novos_hoje=ja_iniciados_hoje,
+            meta_de_novos=self._parametros.meta_de_novos_por_dia,
+            ha_mais_novos=len(disponiveis) > len(novos),
             aguardando=len(aguardando),
             proximo_vencimento=aguardando[0] if aguardando else None,
         )

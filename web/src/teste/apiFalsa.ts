@@ -24,6 +24,9 @@ export function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     novos: [],
     aguardando: 0,
     proximo_vencimento: null,
+    novos_hoje: 0,
+    meta_de_novos: 10,
+    ha_mais_novos: false,
     ...parcial,
   };
 }

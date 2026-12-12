@@ -42,7 +42,7 @@ MEIO_DIA = datetime(2026, 12, 2, 12, 0, tzinfo=SAO_PAULO)
 
 
 class Cenario:
-    def __init__(self, *, limite_de_novos: int = 10, inicio: datetime = MEIO_DIA) -> None:
+    def __init__(self, *, meta_de_novos: int = 10, inicio: datetime = MEIO_DIA) -> None:
         self.relogio = RelogioFixo(inicio)
         self.ids = GeradorDeIdsSequencial()
         self.cards = RepositorioDeCardsEmMemoria()
@@ -53,15 +53,15 @@ class Cenario:
         self.conceitos = ConsultaDeConceitosFalsa(self.ids)
         self.publicador = PublicadorEmMemoria()
         self.parametros = ParametrosDeRevisao(
-            limite_de_novos_por_dia=limite_de_novos,
+            meta_de_novos_por_dia=meta_de_novos,
             fuso=SAO_PAULO,
             virada_do_dia=time(3, 0),
         )
 
-    def mudar_limite_de_novos(self, limite: int) -> None:
-        """Os casos de uso são montados a cada chamada, então já enxergam o novo limite."""
+    def mudar_meta_de_novos(self, meta: int) -> None:
+        """Os casos de uso são montados a cada chamada, então já enxergam a nova meta."""
         self.parametros = ParametrosDeRevisao(
-            limite_de_novos_por_dia=limite,
+            meta_de_novos_por_dia=meta,
             fuso=self.parametros.fuso,
             virada_do_dia=self.parametros.virada_do_dia,
         )

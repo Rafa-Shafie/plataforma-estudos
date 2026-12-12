@@ -40,6 +40,18 @@ describe("criarApi", () => {
     expect(pedidos).toEqual([{ metodo: "GET", caminho: "/api/sessao", corpo: "" }]);
   });
 
+  it("pede para continuar com cards novos (ADR 0048)", async () => {
+    const enderecos: string[] = [];
+    const api = criarApi("http://servidor", (entrada, opcoes) => {
+      enderecos.push(new Request(entrada, opcoes).url);
+      return Promise.resolve(json(200, {}));
+    });
+
+    await api.buscarSessao(true);
+
+    expect(enderecos).toEqual(["http://servidor/api/sessao?continuar=true"]);
+  });
+
   it("edita um card com PUT e aceita a resposta 204 sem corpo", async () => {
     const { api, pedidos } = servidor(() => new Response(null, { status: 204 }));
 
