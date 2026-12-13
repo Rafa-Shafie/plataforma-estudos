@@ -214,6 +214,34 @@
         "title": "CardDaPropostaOut",
         "type": "object"
       },
+      "CardDoConceitoOut": {
+        "properties": {
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoCard"
+          },
+          "verso": {
+            "title": "Verso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "frente",
+          "verso",
+          "situacao"
+        ],
+        "title": "CardDoConceitoOut",
+        "type": "object"
+      },
       "CardEditadoIn": {
         "properties": {
           "frente": {
@@ -544,6 +572,33 @@
           "ids"
         ],
         "title": "CardsDevolvidosOut",
+        "type": "object"
+      },
+      "CardsDoConceitoOut": {
+        "description": "Os cards ativos e os propostos de um conceito; os outros são só contados (ADR 0030).",
+        "properties": {
+          "arquivados": {
+            "title": "Arquivados",
+            "type": "integer"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardDoConceitoOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "suspensos": {
+            "title": "Suspensos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cards",
+          "suspensos",
+          "arquivados"
+        ],
+        "title": "CardsDoConceitoOut",
         "type": "object"
       },
       "CardsMovidosOut": {
@@ -2495,6 +2550,68 @@
       }
     },
     "/api/conceitos/{conceito_id}/cards": {
+      "get": {
+        "description": "Os cards de um conceito, do mais antigo ao mais novo (ADR 0030).",
+        "operationId": "listar_cards_do_conceito",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsDoConceitoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Cards Do Conceito",
+        "tags": [
+          "Prática"
+        ]
+      },
       "post": {
         "description": "Propõe cards (origem `manual`) para um conceito. Eles nascem *propostos* (ADR 0019).",
         "operationId": "propor_cards",

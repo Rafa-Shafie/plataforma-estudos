@@ -3,26 +3,32 @@ import { useEffect, useState } from "react";
 import { criarApi, type Api } from "./api/cliente";
 import { Aprender } from "./aprender/Aprender";
 import { Aprovacao } from "./aprovacao/Aprovacao";
+import { Conceitos } from "./conceitos/Conceitos";
 import { contarPendentes } from "./aprovacao/formulario";
 import { Revisao } from "./revisao/Revisao";
 
 const apiDoServidor = criarApi();
 
-type Tela = "revisar" | "aprender" | "aprovar";
+type Tela = "revisar" | "aprender" | "conceitos" | "aprovar";
 
 // A tela fica no endereço (#/aprovar): voltar do navegador e atalho na tela inicial funcionam.
-function telaDoEndereco(): Tela {
-  if (window.location.hash === "#/aprender") return "aprender";
-  return window.location.hash === "#/aprovar" ? "aprovar" : "revisar";
+function telaDoEndereco(endereco: string): Tela {
+  const [, tela] = endereco.split("/");
+  if (tela === "aprender" || tela === "conceitos" || tela === "aprovar") return tela;
+  return "revisar";
 }
 
 export function App({ api = apiDoServidor }: { api?: Api }) {
-  const [tela, setTela] = useState<Tela>(telaDoEndereco);
+  const [endereco, setEndereco] = useState(() => window.location.hash);
+  const tela = telaDoEndereco(endereco);
+  const conceitoId = endereco.split("/")[2] ?? null;
+  // Muda quando nasce um card, para o contador da aba Aprovar não ficar para trás.
+  const [criados, setCriados] = useState(0);
   const [pendentes, setPendentes] = useState<number | null>(null);
 
   useEffect(() => {
     function aoMudarEndereco() {
-      setTela(telaDoEndereco());
+      setEndereco(window.location.hash);
     }
     window.addEventListener("hashchange", aoMudarEndereco);
     return () => {
@@ -45,7 +51,7 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
     return () => {
       ignorar = true;
     };
-  }, [api, tela]);
+  }, [api, tela, criados]);
 
   return (
     <>
@@ -55,6 +61,9 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         </a>
         <a href="#/aprender" aria-current={tela === "aprender" ? "page" : undefined}>
           Aprender
+        </a>
+        <a href="#/conceitos" aria-current={tela === "conceitos" ? "page" : undefined}>
+          Conceitos
         </a>
         <a href="#/aprovar" aria-current={tela === "aprovar" ? "page" : undefined}>
           Aprovar
@@ -67,6 +76,15 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
       </nav>
       {tela === "revisar" && <Revisao api={api} />}
       {tela === "aprender" && <Aprender api={api} />}
+      {tela === "conceitos" && (
+        <Conceitos
+          api={api}
+          conceitoId={conceitoId}
+          aoCriarCard={() => {
+            setCriados((antes) => antes + 1);
+          }}
+        />
+      )}
       {tela === "aprovar" && <Aprovacao api={api} aoMudarPendentes={setPendentes} />}
     </>
   );

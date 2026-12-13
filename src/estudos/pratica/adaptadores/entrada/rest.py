@@ -54,6 +54,7 @@ from estudos.pratica.aplicacao.erros import (
 )
 from estudos.pratica.aplicacao.iniciar_sessao import CardParaRevisar, IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
+from estudos.pratica.aplicacao.listar_cards_do_conceito import ListarCardsDoConceito
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas, PropostasDoConceito
 from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
@@ -99,6 +100,8 @@ class CasosDeUsoDePratica(Protocol):
     def propor_cards(self) -> ProporCards: ...
 
     def listar_cards(self) -> ListarCards: ...
+
+    def listar_cards_do_conceito(self) -> ListarCardsDoConceito: ...
 
     def editar_card(self) -> EditarCard: ...
 
@@ -186,6 +189,21 @@ class CardOut(BaseModel):
     origem: OrigemDoCard
     situacao: SituacaoDoCard
     criado_em: datetime
+
+
+class CardDoConceitoOut(BaseModel):
+    id: UUID
+    frente: str
+    verso: str
+    situacao: SituacaoDoCard
+
+
+class CardsDoConceitoOut(BaseModel):
+    """Os cards ativos e os propostos de um conceito; os outros são só contados (ADR 0030)."""
+
+    cards: list[CardDoConceitoOut]
+    suspensos: int
+    arquivados: int
 
 
 class CardNovoIn(BaseModel):
@@ -446,6 +464,22 @@ def criar_router(transacao: Transacao) -> APIRouter:
         """Só um card proposto pode ser descartado."""
         with transacao() as casos:
             casos.descartar_card().executar(card_id=CardId(card_id))
+
+    @router.get("/conceitos/{conceito_id}/cards")
+    def listar_cards_do_conceito(conceito_id: UUID) -> CardsDoConceitoOut:
+        """Os cards de um conceito, do mais antigo ao mais novo (ADR 0030)."""
+        with transacao() as casos:
+            lista = casos.listar_cards_do_conceito().executar(conceito_id=ConceitoId(conceito_id))
+        return CardsDoConceitoOut(
+            cards=[
+                CardDoConceitoOut(
+                    id=card.card_id, frente=card.frente, verso=card.verso, situacao=card.situacao
+                )
+                for card in lista.cards
+            ],
+            suspensos=lista.suspensos,
+            arquivados=lista.arquivados,
+        )
 
     @router.post("/conceitos/{conceito_id}/cards", status_code=201)
     def propor_cards(conceito_id: UUID, pedido: CardsNovosIn) -> CardsCriadosOut:

@@ -5,6 +5,9 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "./esquema";
 
 export type Sessao = components["schemas"]["SessaoOut"];
+export type Conceito = components["schemas"]["ConceitoOut"];
+export type CardsDoConceito = components["schemas"]["CardsDoConceitoOut"];
+export type CardDoConceito = components["schemas"]["CardDoConceitoOut"];
 export type CardParaRevisar = components["schemas"]["CardParaRevisarOut"];
 export type Nota = components["schemas"]["Nota"];
 export type Confianca = components["schemas"]["Confianca"];
@@ -86,7 +89,16 @@ export interface ApiDaFila {
   mudarItemDaFila(itemId: string, mudanca: MudancaNaFila): Promise<void>;
 }
 
-export type Api = ApiDeRevisao & ApiDeAprovacao & ApiDaFila;
+/** A aba Conceitos (ADR 0030). */
+export interface ApiDeConceitos {
+  /** Os conceitos aprovados. */
+  listarConceitos(): Promise<Conceito[]>;
+  buscarCardsDoConceito(conceitoId: string): Promise<CardsDoConceito>;
+  /** O card nasce proposto e espera na aba Aprovar. */
+  criarCard(conceitoId: string, frente: string, verso: string): Promise<void>;
+}
+
+export type Api = ApiDeRevisao & ApiDeAprovacao & ApiDaFila & ApiDeConceitos;
 
 export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const cliente = createClient<paths>({ baseUrl, ...(buscar && { fetch: buscar }) });
@@ -138,6 +150,19 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
     arquivarAreas: (areas) => semDados(() => cliente.POST("/api/arquivo", { body: { areas } })),
     trazerDeVolta: (areas) =>
       semDados(() => cliente.POST("/api/arquivo/restaurar", { body: { areas } })),
+    listarConceitos: () =>
+      comDados(() =>
+        cliente.GET("/api/conceitos", { params: { query: { situacao: "aprovado" } } }),
+      ),
+    buscarCardsDoConceito: (conceitoId) =>
+      comDados(() => cliente.GET("/api/conceitos/{conceito_id}/cards", noConceito(conceitoId))),
+    criarCard: (conceitoId, frente, verso) =>
+      semDados(() =>
+        cliente.POST("/api/conceitos/{conceito_id}/cards", {
+          ...noConceito(conceitoId),
+          body: { cards: [{ frente, verso }] },
+        }),
+      ),
     listarPropostas: () => comDados(() => cliente.GET("/api/propostas")),
     proporConceitoComCards: (proposta) =>
       semDados(() => cliente.POST("/api/propostas", { body: proposta })),

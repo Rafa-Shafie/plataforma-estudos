@@ -79,6 +79,7 @@ from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, Desc
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
+from estudos.pratica.aplicacao.listar_cards_do_conceito import ListarCardsDoConceito
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
 from estudos.pratica.aplicacao.portas import (
     Agendador,
@@ -235,6 +236,11 @@ class CasosDeUso:
 
     def listar_cards(self) -> ListarCards:
         return ListarCards(cards=self._portas.cards)
+
+    def listar_cards_do_conceito(self) -> ListarCardsDoConceito:
+        return ListarCardsDoConceito(
+            cards=self._portas.cards, conceitos=self._consulta_de_conceitos
+        )
 
     def editar_card(self) -> EditarCard:
         return EditarCard(cards=self._portas.cards)
