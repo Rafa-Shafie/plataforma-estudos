@@ -51,4 +51,21 @@ describe("App", () => {
 
     expect(await screen.findByRole("heading", { name: "Aprovação" })).toBeInTheDocument();
   });
+
+  it("a aba Conceitos abre a lista e a página de um conceito pelo endereço", async () => {
+    const api = new ApiFalsa([]);
+    api.conceitos = [
+      { id: "c1", nome: "Heap", area: "Árvores", situacao: "aprovado", nivel: null },
+    ];
+    const usuario = userEvent.setup();
+    render(<App api={api} />);
+    await screen.findByRole("heading", { name: "Revisão" });
+
+    await usuario.click(screen.getByRole("link", { name: "Conceitos" }));
+    await usuario.click(await screen.findByRole("link", { name: "Heap" }));
+
+    expect(await screen.findByRole("heading", { name: "Heap" })).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/conceitos/c1");
+    expect(screen.getByRole("link", { name: "Conceitos" })).toHaveAttribute("aria-current", "page");
+  });
 });

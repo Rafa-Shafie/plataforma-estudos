@@ -323,7 +323,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Listar Cards Do Conceito
+         * @description Os cards de um conceito, do mais antigo ao mais novo (ADR 0030).
+         */
+        get: operations["listar_cards_do_conceito"];
         put?: never;
         /**
          * Propor Cards
@@ -622,6 +626,19 @@ export interface components {
             /** Verso */
             verso: string;
         };
+        /** CardDoConceitoOut */
+        CardDoConceitoOut: {
+            /** Frente */
+            frente: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            situacao: components["schemas"]["SituacaoDoCard"];
+            /** Verso */
+            verso: string;
+        };
         /** CardEditadoIn */
         CardEditadoIn: {
             /** Frente */
@@ -750,6 +767,18 @@ export interface components {
         CardsDevolvidosOut: {
             /** Ids */
             ids: string[];
+        };
+        /**
+         * CardsDoConceitoOut
+         * @description Os cards ativos e os propostos de um conceito; os outros são só contados (ADR 0030).
+         */
+        CardsDoConceitoOut: {
+            /** Arquivados */
+            arquivados: number;
+            /** Cards */
+            cards: components["schemas"]["CardDoConceitoOut"][];
+            /** Suspensos */
+            suspensos: number;
         };
         /** CardsMovidosOut */
         CardsMovidosOut: {
@@ -1954,6 +1983,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardsAprovadosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    listar_cards_do_conceito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsDoConceitoOut"];
                 };
             };
             /** @description Not Found */

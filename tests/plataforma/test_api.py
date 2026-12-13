@@ -359,3 +359,26 @@ def test_cumprida_a_meta_a_sessao_so_traz_mais_novos_se_pedir() -> None:
     assert (normal["novos_hoje"], normal["meta_de_novos"], normal["ha_mais_novos"]) == (0, 0, True)
     assert [card["card_id"] for card in continuando["novos"]] == ids[:1]
     assert continuando["ha_mais_novos"] is True
+
+
+def test_lista_os_cards_de_um_conceito_com_o_novo_esperando_aprovacao(
+    cliente: TestClient,
+) -> None:
+    conceito_id = _conceito(cliente)
+    ativos = _cards_ativos(cliente, conceito_id)
+    [novo] = cliente.post(
+        f"/api/conceitos/{conceito_id}/cards",
+        json={"cards": [{"frente": "Card escrito por mim?", "verso": "Sim."}]},
+    ).json()["ids"]
+
+    lista = cliente.get(f"/api/conceitos/{conceito_id}/cards").json()
+
+    assert [card["id"] for card in lista["cards"]] == [*ativos, novo]
+    assert lista["cards"][-1]["situacao"] == "proposto"
+    assert (lista["suspensos"], lista["arquivados"]) == (0, 0)
+
+
+def test_cards_de_conceito_que_nao_existe_e_404(cliente: TestClient) -> None:
+    resposta = cliente.get("/api/conceitos/00000000-0000-0000-0000-000000000000/cards")
+
+    _erro(resposta, 404, "conceito_inexistente")

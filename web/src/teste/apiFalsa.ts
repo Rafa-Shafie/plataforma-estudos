@@ -5,7 +5,9 @@ import {
   type Arquivo,
   type Automacao,
   type CardDaProposta,
+  type CardsDoConceito,
   type CardSuspenso,
+  type Conceito,
   type ItemDaFila,
   type MudancaNaFila,
   type NivelDoConceito,
@@ -129,6 +131,23 @@ export class ApiFalsa implements Api {
 
   mudarItemDaFila(itemId: string, mudanca: MudancaNaFila): Promise<void> {
     return this.acao(`mudarItemDaFila:${itemId}:${JSON.stringify(mudanca)}`);
+  }
+
+  conceitos: Conceito[] = [];
+  falhaAoListarConceitos: ErroDaApi | null = null;
+  cardsDoConceito: CardsDoConceito = { cards: [], suspensos: 0, arquivados: 0 };
+
+  listarConceitos(): Promise<Conceito[]> {
+    if (this.falhaAoListarConceitos !== null) return Promise.reject(this.falhaAoListarConceitos);
+    return Promise.resolve(this.conceitos);
+  }
+
+  buscarCardsDoConceito(): Promise<CardsDoConceito> {
+    return Promise.resolve(this.cardsDoConceito);
+  }
+
+  criarCard(conceitoId: string, frente: string, verso: string): Promise<void> {
+    return this.acao(`criarCard:${conceitoId}:${JSON.stringify([frente, verso])}`);
   }
 
   suspensos: CardSuspenso[] = [];

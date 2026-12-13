@@ -1,0 +1,302 @@
+// A aba Conceitos (ADR 0030): os conceitos aprovados, os cards de cada um e o "Novo card".
+import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+
+import {
+  mensagemDe,
+  type ApiDeConceitos,
+  type CardDoConceito,
+  type CardsDoConceito,
+  type Conceito,
+} from "../api/cliente";
+import { contar } from "../texto";
+
+const SEM_AREA = "Sem área";
+
+interface Props {
+  api: ApiDeConceitos;
+  /** Vem do endereço (#/conceitos/<id>); sem ele, a lista. */
+  conceitoId: string | null;
+  aoCriarCard?: () => void;
+}
+
+type Carga<T> =
+  { fase: "carregando" } | { fase: "pronta"; dados: T } | { fase: "falha"; mensagem: string };
+
+/** Busca no servidor e permite repetir. `buscar` precisa ser estável (useCallback). */
+function useCarga<T>(buscar: () => Promise<T>): [Carga<T>, () => void] {
+  const [carga, setCarga] = useState<Carga<T>>({ fase: "carregando" });
+  const [versao, setVersao] = useState(0);
+  useEffect(() => {
+    let ignorar = false;
+    buscar().then(
+      (dados) => {
+        if (!ignorar) setCarga({ fase: "pronta", dados });
+      },
+      (falha: unknown) => {
+        if (!ignorar) setCarga({ fase: "falha", mensagem: mensagemDe(falha) });
+      },
+    );
+    return () => {
+      ignorar = true;
+    };
+  }, [buscar, versao]);
+  const repetir = useCallback(() => {
+    setVersao((anterior) => anterior + 1);
+  }, []);
+  return [carga, repetir];
+}
+
+export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
+  const [conceitos, recarregar] = useCarga(useCallback(() => api.listarConceitos(), [api]));
+
+  return (
+    <main className="aprovacao">
+      {conceitoId !== null && (
+        <p className="voltar">
+          <a href="#/conceitos">← Conceitos</a>
+        </p>
+      )}
+      {conceitoId === null && (
+        <header className="topo">
+          <h1>Conceitos</h1>
+        </header>
+      )}
+
+      {conceitos.fase === "carregando" && <p role="status">Carregando…</p>}
+      {conceitos.fase === "falha" && <Falha mensagem={conceitos.mensagem} aoTentar={recarregar} />}
+      {conceitos.fase === "pronta" && conceitoId === null && <Lista conceitos={conceitos.dados} />}
+      {conceitos.fase === "pronta" && conceitoId !== null && (
+        <Pagina
+          key={conceitoId}
+          api={api}
+          conceito={conceitos.dados.find((conceito) => conceito.id === conceitoId)}
+          aoCriarCard={aoCriarCard}
+        />
+      )}
+    </main>
+  );
+}
+
+function Falha({ mensagem, aoTentar }: { mensagem: string; aoTentar: () => void }) {
+  return (
+    <section className="aviso">
+      <p role="alert">{mensagem}</p>
+      <button type="button" onClick={aoTentar}>
+        Tentar de novo
+      </button>
+    </section>
+  );
+}
+
+/** Sem acento e sem maiúscula, para a busca. */
+function simplificar(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
+
+function Lista({ conceitos }: { conceitos: Conceito[] }) {
+  const [busca, setBusca] = useState("");
+
+  if (conceitos.length === 0) {
+    return (
+      <p className="dica">Nenhum conceito aprovado ainda. Os propostos ficam na aba Aprovar.</p>
+    );
+  }
+
+  const palavras = simplificar(busca).split(/\s+/).filter(Boolean);
+  const achados = conceitos.filter((conceito) => {
+    const onde = simplificar(`${conceito.nome} ${conceito.area ?? ""}`);
+    return palavras.every((palavra) => onde.includes(palavra));
+  });
+  const areas = [...new Set(achados.map((conceito) => conceito.area ?? SEM_AREA))].sort((a, b) =>
+    a.localeCompare(b, "pt-BR"),
+  );
+
+  return (
+    <>
+      <label className="busca">
+        Buscar por nome ou área
+        <input
+          type="search"
+          value={busca}
+          onChange={(e) => {
+            setBusca(e.target.value);
+          }}
+        />
+      </label>
+      {achados.length === 0 && <p className="dica">Nenhum conceito com essa busca.</p>}
+      {areas.map((area, indice) => (
+        <section key={area} className="grupo" aria-labelledby={`area-${String(indice)}`}>
+          <h2 id={`area-${String(indice)}`}>{area}</h2>
+          <ul className="conceitos-da-area">
+            {achados
+              .filter((conceito) => (conceito.area ?? SEM_AREA) === area)
+              .map((conceito) => (
+                <li key={conceito.id}>
+                  <a href={`#/conceitos/${conceito.id}`}>{conceito.nome}</a>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+interface PropsDaPagina {
+  api: ApiDeConceitos;
+  conceito: Conceito | undefined;
+  aoCriarCard: (() => void) | undefined;
+}
+
+function Pagina({ api, conceito, aoCriarCard }: PropsDaPagina) {
+  if (conceito === undefined) return <p className="dica">Não achei esse conceito.</p>;
+  return <CardsDaPagina api={api} conceito={conceito} aoCriarCard={aoCriarCard} />;
+}
+
+function CardsDaPagina({ api, conceito, aoCriarCard }: PropsDaPagina & { conceito: Conceito }) {
+  const buscar = useCallback(() => api.buscarCardsDoConceito(conceito.id), [api, conceito.id]);
+  const [cards, recarregar] = useCarga(buscar);
+
+  return (
+    <>
+      <header className="topo">
+        <h1>{conceito.nome}</h1>
+      </header>
+      <p className="area">{conceito.area ?? SEM_AREA}</p>
+
+      {cards.fase === "carregando" && <p role="status">Carregando…</p>}
+      {cards.fase === "falha" && <Falha mensagem={cards.mensagem} aoTentar={recarregar} />}
+      {cards.fase === "pronta" && <ListaDeCards lista={cards.dados} />}
+
+      <NovoCard
+        criar={async (frente, verso) => {
+          await api.criarCard(conceito.id, frente, verso);
+          recarregar();
+          aoCriarCard?.();
+        }}
+      />
+    </>
+  );
+}
+
+function ListaDeCards({ lista }: { lista: CardsDoConceito }) {
+  const fora = [
+    lista.suspensos > 0 ? contar(lista.suspensos, "suspenso", "suspensos") : null,
+    lista.arquivados > 0 ? `${String(lista.arquivados)} no Arquivo` : null,
+  ].filter((parte) => parte !== null);
+
+  return (
+    <>
+      {lista.cards.length === 0 && <p className="dica">Nenhum card na revisão deste conceito.</p>}
+      <ul className="cards-propostos">
+        {lista.cards.map((card) => (
+          <li key={card.id}>
+            <Card card={card} />
+          </li>
+        ))}
+      </ul>
+      {fora.length > 0 && <p className="dica">Fora desta lista: {fora.join(" e ")}.</p>}
+    </>
+  );
+}
+
+/** A resposta começa escondida: ver a página não pode entregar o card antes da revisão. */
+function Card({ card }: { card: CardDoConceito }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <article className="card-proposto" aria-label={card.frente}>
+      {card.situacao === "proposto" && <span className="selo">esperando aprovação</span>}
+      <p className="frente">{card.frente}</p>
+      {aberto && <p className="verso">{card.verso}</p>}
+      <button
+        type="button"
+        className="ver-resposta"
+        aria-expanded={aberto}
+        onClick={() => {
+          setAberto((antes) => !antes);
+        }}
+      >
+        {aberto ? "Esconder resposta" : "Ver resposta"}
+      </button>
+    </article>
+  );
+}
+
+function NovoCard({ criar }: { criar: (frente: string, verso: string) => Promise<void> }) {
+  const [frente, setFrente] = useState("");
+  const [verso, setVerso] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [criado, setCriado] = useState(false);
+
+  async function enviar(evento: SyntheticEvent) {
+    evento.preventDefault();
+    if (enviando) return;
+    setCriado(false);
+    if (!frente.trim() || !verso.trim()) {
+      setErro("Preencha a pergunta e a resposta.");
+      return;
+    }
+    setErro(null);
+    setEnviando(true);
+    try {
+      await criar(frente.trim(), verso.trim());
+      setFrente("");
+      setVerso("");
+      setCriado(true);
+    } catch (falha) {
+      setErro(mensagemDe(falha));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <form
+      className="formulario grupo novo-card"
+      aria-label="Novo card"
+      onSubmit={(evento) => {
+        void enviar(evento);
+      }}
+    >
+      <h2>Novo card</h2>
+      <p className="dica">Ele nasce proposto e entra na revisão depois que você aprovar.</p>
+      <label>
+        Pergunta
+        <textarea
+          value={frente}
+          rows={3}
+          onChange={(e) => {
+            setFrente(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        Resposta
+        <textarea
+          value={verso}
+          rows={3}
+          onChange={(e) => {
+            setVerso(e.target.value);
+          }}
+        />
+      </label>
+      {erro !== null && (
+        <p role="alert" className="erro">
+          {erro}
+        </p>
+      )}
+      {criado && (
+        <p role="status">
+          Card criado. Ele está esperando na <a href="#/aprovar">aba Aprovar</a>.
+        </p>
+      )}
+      <button type="submit" disabled={enviando}>
+        Criar card
+      </button>
+    </form>
+  );
+}

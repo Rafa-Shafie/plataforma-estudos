@@ -572,3 +572,76 @@ kbd {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* Aba Conceitos */
+
+.busca {
+  display: block;
+  margin-bottom: 1rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.busca input {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: 0.5rem;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.conceitos-da-area {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conceitos-da-area a {
+  display: block;
+  padding: 0.6rem 0;
+  color: var(--texto);
+}
+
+.voltar a {
+  display: inline-block;
+  padding: 0.5rem 0;
+  color: var(--destaque);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card-proposto .selo {
+  position: static;
+  display: inline-block;
+  margin-bottom: 0.4rem;
+}
+
+.ver-resposta {
+  margin-top: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  background: transparent;
+  color: var(--destaque);
+  border-color: var(--destaque);
+}
+
+.novo-card {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 30rem) {
+  .abas {
+    flex-wrap: wrap;
+    gap: 0.15rem;
+  }
+
+  .abas a {
+    padding: 0.5rem 0.45rem;
+    font-size: 0.9rem;
+  }
+}
