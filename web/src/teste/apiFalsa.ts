@@ -16,6 +16,7 @@ import {
   type Progresso,
   type PropostaNova,
   type Recorte,
+  type Retrospectiva,
   type PropostasDoConceito,
   type Resposta,
   type Sessao,
@@ -119,6 +120,28 @@ export function umProgresso(parcial: Partial<Progresso> = {}): Progresso {
     sem_confianca: 0,
     achava_que_sabia: { total: 0, itens: [] },
     achava_que_nao: { total: 0, itens: [] },
+    retrospectiva_do_ano: null,
+    ...parcial,
+  };
+}
+
+export function umaRetrospectiva(parcial: Partial<Retrospectiva> = {}): Retrospectiva {
+  return {
+    ano: 2026,
+    em_epoca: true,
+    volume: SEM_VOLUME,
+    dias_com_revisao: 0,
+    primeiro_dia: null,
+    ultimo_dia: null,
+    meses: Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, respostas: 0, cards: 0 })),
+    notas: { errei: 0, dificil: 0, bom: 0, facil: 0 },
+    geral: { acertos: 0, respostas: 0, percentual: null, faixa: "dados_insuficientes" },
+    onde_foi_melhor: [],
+    pede_atencao: [],
+    conceitos_revisados: 0,
+    confianca: [],
+    achava_que_sabia: 0,
+    achava_que_nao: 0,
     ...parcial,
   };
 }
@@ -143,6 +166,13 @@ export class ApiFalsa implements Api {
   responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta> {
     this.respostas.push({ cardId, nota, confianca });
     return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+  }
+
+  retrospectiva: Retrospectiva | ErroDaApi = umaRetrospectiva();
+
+  buscarRetrospectiva(): Promise<Retrospectiva> {
+    if (this.retrospectiva instanceof ErroDaApi) return Promise.reject(this.retrospectiva);
+    return Promise.resolve(this.retrospectiva);
   }
 
   progresso: Progresso | ErroDaApi = umProgresso();

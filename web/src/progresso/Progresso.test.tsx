@@ -101,6 +101,20 @@ describe("Progresso", () => {
     expect(screen.getByRole("region", { name: "Achava que não (0)" })).toHaveTextContent("Nenhum");
   });
 
+  it("chama para a retrospectiva só enquanto ela está aberta", async () => {
+    const { unmount } = render(<Progresso api={comProgresso()} />);
+    await screen.findByRole("group", { name: "Hoje" });
+    expect(screen.queryByRole("link", { name: /retrospectiva/i })).not.toBeInTheDocument();
+    unmount();
+
+    render(<Progresso api={comProgresso({ ...COM_DADOS, retrospectiva_do_ano: 2026 })} />);
+
+    expect(await screen.findByRole("link", { name: /retrospectiva de 2026/i })).toHaveAttribute(
+      "href",
+      "#/progresso/retrospectiva",
+    );
+  });
+
   it("começa no mês e busca de novo quando o período muda", async () => {
     const api = comProgresso();
     const usuario = userEvent.setup();

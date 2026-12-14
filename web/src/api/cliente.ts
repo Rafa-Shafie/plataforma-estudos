@@ -31,6 +31,8 @@ export type Recorte = components["schemas"]["Recorte"];
 export type Aproveitamento = components["schemas"]["AproveitamentoOut"];
 export type Faixa = components["schemas"]["Faixa"];
 export type Enganos = components["schemas"]["EnganosOut"];
+export type Retrospectiva = components["schemas"]["RetrospectivaOut"];
+export type AreaMedida = components["schemas"]["AreaOut"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -109,6 +111,8 @@ export interface ApiDeConceitos {
 /** A aba Progresso (ADR 0049). As contas vêm prontas do servidor. */
 export interface ApiDeProgresso {
   buscarProgresso(recorte: Recorte): Promise<Progresso>;
+  /** Sem ano, o servidor escolhe: o da época da retrospectiva ou o corrente. */
+  buscarRetrospectiva(): Promise<Retrospectiva>;
 }
 
 export type Api = ApiDeRevisao & ApiDeAprovacao & ApiDaFila & ApiDeConceitos & ApiDeProgresso;
@@ -123,6 +127,7 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         cliente.GET("/api/sessao", { params: { query: continuar ? { continuar } : {} } }),
       ),
     buscarFila: () => comDados(() => cliente.GET("/api/fila-de-aprendizado")),
+    buscarRetrospectiva: () => comDados(() => cliente.GET("/api/retrospectiva")),
     buscarProgresso: (recorte) =>
       comDados(() => cliente.GET("/api/progresso", { params: { query: { recorte } } })),
     mudarItemDaFila: (itemId, mudanca) =>

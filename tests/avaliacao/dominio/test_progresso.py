@@ -13,6 +13,7 @@ from estudos.avaliacao.dominio.progresso import (
     Recorte,
     Resposta,
     Volume,
+    ano_da_retrospectiva,
     inicio_do_recorte,
     primeiras_do_dia,
     volume,
@@ -109,3 +110,21 @@ def test_o_volume_conta_todas_as_respostas_e_os_cards_uma_vez() -> None:
 )
 def test_onde_cada_recorte_comeca(recorte: Recorte, inicio: date | None) -> None:
     assert inicio_do_recorte(recorte, DIA) == inicio
+
+
+@pytest.mark.parametrize(
+    ("hoje", "ano"),
+    [
+        (date(2026, 12, 14), None),
+        (date(2026, 12, 15), 2026),
+        (date(2026, 12, 31), 2026),
+        (date(2027, 1, 1), 2026),
+        (date(2027, 1, 15), 2026),
+        (date(2027, 1, 16), None),
+        (date(2026, 7, 1), None),
+    ],
+)
+def test_a_retrospectiva_abre_de_15_de_dezembro_a_15_de_janeiro(
+    hoje: date, ano: int | None
+) -> None:
+    assert ano_da_retrospectiva(hoje) == ano

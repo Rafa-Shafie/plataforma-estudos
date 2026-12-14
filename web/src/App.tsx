@@ -6,6 +6,7 @@ import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
 import { contarPendentes } from "./aprovacao/formulario";
 import { Progresso } from "./progresso/Progresso";
+import { Retrospectiva } from "./progresso/Retrospectiva";
 import { Revisao } from "./revisao/Revisao";
 
 const apiDoServidor = criarApi();
@@ -91,7 +92,8 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         />
       )}
       {tela === "aprovar" && <Aprovacao api={api} aoMudarPendentes={setPendentes} />}
-      {tela === "progresso" && <Progresso api={api} />}
+      {tela === "progresso" &&
+        (conceitoId === "retrospectiva" ? <Retrospectiva api={api} /> : <Progresso api={api} />)}
     </>
   );
 }

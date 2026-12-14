@@ -2,85 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
-from uuid import UUID
+from datetime import UTC, date, datetime
 
-from estudos.avaliacao.aplicacao.consultar_progresso import ConsultarProgresso, Progresso
-from estudos.avaliacao.aplicacao.portas import RevisaoPublicada
 from estudos.avaliacao.dominio.progresso import Faixa, Recorte, Volume
-from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
-from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.confianca import Confianca
-from estudos.pratica.contratos.eventos import RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
-from estudos.pratica.dominio.parametros import ParametrosDeRevisao
-from tests.avaliacao.aplicacao.fakes import (
-    ConsultaDeCardsFalsa,
-    RepositorioDeRespostasEmMemoria,
-    RevisoesEmMemoria,
-)
-from tests.fakes.comum import GeradorDeIdsSequencial, RelogioFixo
-from tests.pratica.aplicacao.cenario import SAO_PAULO
-from tests.pratica.aplicacao.fakes import ConsultaDeConceitosFalsa
-
-HOJE = date(2026, 12, 16)  # uma quarta-feira
-HEAP, TCP = ConceitoId(UUID(int=100)), ConceitoId(UUID(int=200))
-
-
-class Cenario:
-    def __init__(self) -> None:
-        self.revisoes = RevisoesEmMemoria()
-        self.respostas = RepositorioDeRespostasEmMemoria()
-        self.cards = ConsultaDeCardsFalsa()
-        self.conceitos = ConsultaDeConceitosFalsa(GeradorDeIdsSequencial())
-        for conceito_id, nome, area in ((HEAP, "Heap", "Árvores"), (TCP, "TCP", "Redes")):
-            self.conceitos.definir(conceito_id, SituacaoDeAprovacao.APROVADO, nome=nome, area=area)
-        self.relogio = RelogioFixo(datetime.combine(HOJE, time(12), tzinfo=SAO_PAULO))
-        self.posicao = 0
-
-    def responder(
-        self,
-        card: int,
-        nota: Nota = Nota.BOM,
-        *,
-        dia: date = HOJE,
-        conceito: ConceitoId = HEAP,
-        confianca: Confianca | None = None,
-        era_nova: bool = False,
-        posicao: int | None = None,
-    ) -> None:
-        self.posicao = posicao or self.posicao + 1
-        card_id = CardId(UUID(int=card))
-        self.cards.textos[card_id] = f"Pergunta {card}"
-        self.revisoes.publicadas.append(
-            RevisaoPublicada(
-                posicao=self.posicao,
-                evento=RevisaoRegistrada(
-                    ocorreu_em=datetime.combine(dia, time(10), tzinfo=SAO_PAULO)
-                    + timedelta(seconds=self.posicao),
-                    card_id=card_id,
-                    conceito_id=conceito,
-                    nota=nota,
-                    dia_de_estudo=dia,
-                    era_nova=era_nova,
-                    confianca=confianca,
-                ),
-            )
-        )
-
-    def progresso(self, recorte: Recorte = Recorte.MES) -> Progresso:
-        consultar = ConsultarProgresso(
-            publicadas=self.revisoes,
-            respostas=self.respostas,
-            conceitos=self.conceitos,
-            cards=self.cards,
-            relogio=self.relogio,
-            calendario=ParametrosDeRevisao(
-                meta_de_novos_por_dia=10, fuso=SAO_PAULO, virada_do_dia=time(3, 0)
-            ),
-            meta_de_novos=10,
-        )
-        return consultar.executar(recorte=recorte)
+from tests.avaliacao.aplicacao.cenario import HEAP, HOJE, TCP, Cenario
 
 
 def test_sem_nada_respondido() -> None:
@@ -202,3 +129,13 @@ def test_os_enganos_mostram_os_20_mais_recentes_e_contam_todos() -> None:
 
     assert (enganos.total, len(enganos.itens)) == (25, 20)
     assert [e.frente for e in enganos.itens[:2]] == ["Pergunta 25", "Pergunta 24"]
+
+
+def test_avisa_o_ano_da_retrospectiva_so_na_epoca() -> None:
+    cenario = Cenario()  # 16/12/2026
+
+    assert cenario.progresso().retrospectiva_do_ano == 2026
+
+    cenario.relogio.definir(datetime(2026, 7, 1, 12, tzinfo=UTC))
+
+    assert cenario.progresso().retrospectiva_do_ano is None

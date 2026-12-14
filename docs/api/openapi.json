@@ -1248,6 +1248,30 @@
         "title": "LoteAprovadoOut",
         "type": "object"
       },
+      "MesDeRevisaoOut": {
+        "properties": {
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "mes": {
+            "description": "De 1 (janeiro) a 12.",
+            "title": "Mes",
+            "type": "integer"
+          },
+          "respostas": {
+            "title": "Respostas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mes",
+          "respostas",
+          "cards"
+        ],
+        "title": "MesDeRevisaoOut",
+        "type": "object"
+      },
       "MudancaNaFilaIn": {
         "description": "O que não vier fica como está.",
         "properties": {
@@ -1452,6 +1476,18 @@
           "recorte": {
             "$ref": "#/components/schemas/Recorte"
           },
+          "retrospectiva_do_ano": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O ano da retrospectiva, enquanto ela está aberta (de 15/12 a 15/01).",
+            "title": "Retrospectiva Do Ano"
+          },
           "sem_confianca": {
             "title": "Sem Confianca",
             "type": "integer"
@@ -1480,7 +1516,8 @@
           "confianca",
           "sem_confianca",
           "achava_que_sabia",
-          "achava_que_nao"
+          "achava_que_nao",
+          "retrospectiva_do_ano"
         ],
         "title": "ProgressoOut",
         "type": "object"
@@ -1662,6 +1699,114 @@
         ],
         "title": "ResultadoDoParecer",
         "type": "string"
+      },
+      "RetrospectivaOut": {
+        "properties": {
+          "achava_que_nao": {
+            "title": "Achava Que Nao",
+            "type": "integer"
+          },
+          "achava_que_sabia": {
+            "title": "Achava Que Sabia",
+            "type": "integer"
+          },
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "conceitos_revisados": {
+            "title": "Conceitos Revisados",
+            "type": "integer"
+          },
+          "confianca": {
+            "items": {
+              "$ref": "#/components/schemas/ConfiancaOut"
+            },
+            "title": "Confianca",
+            "type": "array"
+          },
+          "dias_com_revisao": {
+            "title": "Dias Com Revisao",
+            "type": "integer"
+          },
+          "em_epoca": {
+            "title": "Em Epoca",
+            "type": "boolean"
+          },
+          "geral": {
+            "$ref": "#/components/schemas/AproveitamentoOut"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesDeRevisaoOut"
+            },
+            "title": "Meses",
+            "type": "array"
+          },
+          "notas": {
+            "$ref": "#/components/schemas/NotasOut"
+          },
+          "onde_foi_melhor": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "title": "Onde Foi Melhor",
+            "type": "array"
+          },
+          "pede_atencao": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "title": "Pede Atencao",
+            "type": "array"
+          },
+          "primeiro_dia": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeiro Dia"
+          },
+          "ultimo_dia": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Dia"
+          },
+          "volume": {
+            "$ref": "#/components/schemas/VolumeOut"
+          }
+        },
+        "required": [
+          "ano",
+          "em_epoca",
+          "volume",
+          "dias_com_revisao",
+          "primeiro_dia",
+          "ultimo_dia",
+          "meses",
+          "notas",
+          "geral",
+          "onde_foi_melhor",
+          "pede_atencao",
+          "conceitos_revisados",
+          "confianca",
+          "achava_que_sabia",
+          "achava_que_nao"
+        ],
+        "title": "RetrospectivaOut",
+        "type": "object"
       },
       "SaudeOut": {
         "properties": {
@@ -3768,6 +3913,76 @@
         "summary": "Desfazer Lote",
         "tags": [
           "Prática"
+        ]
+      }
+    },
+    "/api/retrospectiva": {
+      "get": {
+        "description": "O ano em revisão. Sem `ano`, o da época da retrospectiva ou, fora dela, o corrente.",
+        "operationId": "consultar_retrospectiva",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ano",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ano"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrospectivaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Retrospectiva",
+        "tags": [
+          "Avaliação"
         ]
       }
     },

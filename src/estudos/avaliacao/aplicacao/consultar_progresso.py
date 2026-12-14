@@ -10,18 +10,26 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from estudos.avaliacao.aplicacao.atualizar_respostas import AtualizarRespostas
+from estudos.avaliacao.aplicacao.medidas import (
+    AcertoPorConfianca,
+    AproveitamentoDeArea,
+    AproveitamentoDeConceito,
+    por_area,
+    por_conceito,
+    por_confianca,
+)
 from estudos.avaliacao.aplicacao.portas import (
     Calendario,
     RepositorioDeRespostas,
-    RevisaoPublicada,
     RevisoesPublicadas,
 )
 from estudos.avaliacao.dominio.progresso import (
     Aproveitamento,
-    Faixa,
     Recorte,
     Resposta,
     Volume,
+    ano_da_retrospectiva,
     aproveitamento,
     inicio_do_recorte,
     primeiras_do_dia,
@@ -37,17 +45,9 @@ from estudos.pratica.contratos.card import CardId, ConsultaDeCards
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 
-FOLGA_DE_LEITURA = 100
-"""Quantas posições reler: uma transação lenta pode confirmar depois de uma posição maior."""
 DIAS_NO_GRAFICO = 14
 MAXIMO_DE_ENGANOS = 20
 
-_ORDEM_DA_FAIXA = {
-    Faixa.MAL: 0,
-    Faixa.MAIS_OU_MENOS: 1,
-    Faixa.BEM: 2,
-    Faixa.DADOS_INSUFICIENTES: 3,
-}
 _SEGUROS = (Confianca.SEGURO, Confianca.CERTEZA)
 
 
@@ -64,26 +64,6 @@ class DiaDeRevisao:
     dia: date
     respostas: int
     cards: int
-
-
-@dataclass(frozen=True)
-class AproveitamentoDeArea:
-    area: str | None
-    aproveitamento: Aproveitamento
-
-
-@dataclass(frozen=True)
-class AproveitamentoDeConceito:
-    conceito_id: ConceitoId
-    nome: str
-    area: str | None
-    aproveitamento: Aproveitamento
-
-
-@dataclass(frozen=True)
-class AcertoPorConfianca:
-    confianca: Confianca
-    aproveitamento: Aproveitamento
 
 
 @dataclass(frozen=True)
@@ -121,6 +101,8 @@ class Progresso:
     sem_confianca: int
     achava_que_sabia: Enganos
     achava_que_nao: Enganos
+    retrospectiva_do_ano: int | None
+    """O ano da retrospectiva, enquanto ela está aberta (de 15/12 a 15/01)."""
 
 
 class ConsultarProgresso:
@@ -135,7 +117,7 @@ class ConsultarProgresso:
         calendario: Calendario,
         meta_de_novos: int,
     ) -> None:
-        self._publicadas = publicadas
+        self._atualizar = AtualizarRespostas(publicadas=publicadas, respostas=respostas)
         self._respostas = respostas
         self._conceitos = conceitos
         self._cards = cards
@@ -144,7 +126,7 @@ class ConsultarProgresso:
         self._meta_de_novos = meta_de_novos
 
     def executar(self, *, recorte: Recorte) -> Progresso:
-        self._atualizar_modelo_de_leitura()
+        self._atualizar.executar()
         todas = self._respostas.listar()
         hoje = self._calendario.dia_de_estudo(self._relogio.agora())
         no_recorte = _desde(todas, inicio_do_recorte(recorte, hoje))
@@ -158,27 +140,19 @@ class ConsultarProgresso:
             recorte=recorte,
             notas={nota: sum(r.nota is nota for r in no_recorte) for nota in Nota},
             geral=aproveitamento(primeiras),
-            areas=_por_area(primeiras, conceitos),
-            conceitos=_por_conceito(primeiras, conceitos),
-            confianca=tuple(
-                AcertoPorConfianca(
-                    grau, aproveitamento([r for r in primeiras if r.confianca is grau])
-                )
-                for grau in Confianca
-            ),
+            areas=por_area(primeiras, conceitos),
+            conceitos=por_conceito(primeiras, conceitos),
+            confianca=por_confianca(primeiras),
             sem_confianca=sum(r.confianca is None for r in primeiras),
             achava_que_sabia=self._enganos(
                 [r for r in primeiras if r.confianca in _SEGUROS and not r.acertou], conceitos
             ),
+            retrospectiva_do_ano=ano_da_retrospectiva(hoje),
             achava_que_nao=self._enganos(
                 [r for r in primeiras if r.confianca is Confianca.CHUTANDO and r.acertou],
                 conceitos,
             ),
         )
-
-    def _atualizar_modelo_de_leitura(self) -> None:
-        desde = max(0, self._respostas.ultima_posicao() - FOLGA_DE_LEITURA)
-        self._respostas.registrar([_resposta(p) for p in self._publicadas.a_partir_de(desde)])
 
     def _enganos(
         self,
@@ -204,20 +178,6 @@ class ConsultarProgresso:
         )
 
 
-def _resposta(publicada: RevisaoPublicada) -> Resposta:
-    evento = publicada.evento
-    return Resposta(
-        posicao=publicada.posicao,
-        card_id=evento.card_id,
-        conceito_id=evento.conceito_id,
-        nota=evento.nota,
-        confianca=evento.confianca,
-        dia_de_estudo=evento.dia_de_estudo,
-        era_nova=evento.era_nova,
-        respondida_em=evento.ocorreu_em,
-    )
-
-
 def _desde(respostas: Sequence[Resposta], inicio: date | None) -> list[Resposta]:
     return [r for r in respostas if inicio is None or r.dia_de_estudo >= inicio]
 
@@ -241,35 +201,3 @@ def _ultimos_dias(respostas: Sequence[Resposta], hoje: date) -> tuple[DiaDeRevis
         no_dia = volume(r for r in respostas if r.dia_de_estudo == dia)
         dias.append(DiaDeRevisao(dia=dia, respostas=no_dia.respostas, cards=no_dia.cards))
     return tuple(dias)
-
-
-def _do_pior_ao_melhor(medido: Aproveitamento, nome: str) -> tuple[int, int, str]:
-    return (_ORDEM_DA_FAIXA[medido.faixa], medido.percentual or 0, nome.casefold())
-
-
-def _por_area(
-    respostas: Sequence[Resposta], conceitos: Mapping[ConceitoId, ResumoDeConceito]
-) -> tuple[AproveitamentoDeArea, ...]:
-    grupos: dict[str | None, list[Resposta]] = {}
-    for resposta in respostas:
-        grupos.setdefault(conceitos[resposta.conceito_id].area, []).append(resposta)
-    areas = [AproveitamentoDeArea(area, aproveitamento(grupo)) for area, grupo in grupos.items()]
-    return tuple(sorted(areas, key=lambda a: _do_pior_ao_melhor(a.aproveitamento, a.area or "")))
-
-
-def _por_conceito(
-    respostas: Sequence[Resposta], conceitos: Mapping[ConceitoId, ResumoDeConceito]
-) -> tuple[AproveitamentoDeConceito, ...]:
-    grupos: dict[ConceitoId, list[Resposta]] = {}
-    for resposta in respostas:
-        grupos.setdefault(resposta.conceito_id, []).append(resposta)
-    achados = [
-        AproveitamentoDeConceito(
-            conceito_id=conceito_id,
-            nome=conceitos[conceito_id].nome,
-            area=conceitos[conceito_id].area,
-            aproveitamento=aproveitamento(grupo),
-        )
-        for conceito_id, grupo in grupos.items()
-    ]
-    return tuple(sorted(achados, key=lambda c: _do_pior_ao_melhor(c.aproveitamento, c.nome)))

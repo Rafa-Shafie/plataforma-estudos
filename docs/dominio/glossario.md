@@ -95,6 +95,8 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Achava que sabia** | Marcou seguro ou certeza e errou. | AVA |
 | **Achava que não** | Marcou chutando e acertou. | AVA |
 | **Recorte** | O período que o Progresso mostra: hoje, semana (de segunda a domingo), mês, ano ou tudo. | AVA |
+| **Retrospectiva** | O ano visto de uma vez, na aba Progresso, de 15/12 a 15/01 (ADR 0049 e 0051). | AVA |
+| **Dia com revisão** | Dia de estudo em que houve ao menos uma resposta. Conta dias, não tempo. | AVA |
 | **Domínio do conceito** | Estimativa de quanto o Rafael sabe um conceito (BKT + Elo atrás de `EstimadorDeDominio`). | AVA |
 | **Evidência** | Resultado observado ligado a um conceito, com fonte, peso, dificuldade do item e confiança declarada. Peso e dificuldade são calculados por código. | AVA |
 | **Fonte de evidência** | De onde veio a evidência. Na faculdade, da mais fraca à mais forte: fixação ("Verificando o aprendizado"), lista, simulado, gabarito da AV. Repetir a mesma lista vale menos. | AVA |

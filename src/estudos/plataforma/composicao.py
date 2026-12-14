@@ -16,6 +16,7 @@ from estudos.avaliacao.adaptadores.saida.repositorio_de_respostas import (
     RepositorioDeRespostasPostgres,
 )
 from estudos.avaliacao.aplicacao.consultar_progresso import ConsultarProgresso
+from estudos.avaliacao.aplicacao.consultar_retrospectiva import ConsultarRetrospectiva
 from estudos.avaliacao.aplicacao.portas import RepositorioDeRespostas, RevisoesPublicadas
 from estudos.compartilhado.evento import PublicadorDeEventos
 from estudos.compartilhado.identificador import GeradorDeIds
@@ -377,6 +378,15 @@ class CasosDeUso:
             relogio=self._portas.relogio,
             calendario=self._portas.parametros,
             meta_de_novos=self._portas.parametros.meta_de_novos_por_dia,
+        )
+
+    def consultar_retrospectiva(self) -> ConsultarRetrospectiva:
+        return ConsultarRetrospectiva(
+            publicadas=self._portas.revisoes_publicadas,
+            respostas=self._portas.respostas,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            calendario=self._portas.parametros,
         )
 
     # Ingestão

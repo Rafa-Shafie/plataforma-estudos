@@ -550,6 +550,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/retrospectiva": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Retrospectiva
+         * @description O ano em revisão. Sem `ano`, o da época da retrospectiva ou, fora dela, o corrente.
+         */
+        get: operations["consultar_retrospectiva"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saude": {
         parameters: {
             query?: never;
@@ -1084,6 +1104,18 @@ export interface components {
             /** Nao Vistos */
             nao_vistos: number;
         };
+        /** MesDeRevisaoOut */
+        MesDeRevisaoOut: {
+            /** Cards */
+            cards: number;
+            /**
+             * Mes
+             * @description De 1 (janeiro) a 12.
+             */
+            mes: number;
+            /** Respostas */
+            respostas: number;
+        };
         /**
          * MudancaNaFilaIn
          * @description O que não vier fica como está.
@@ -1172,6 +1204,11 @@ export interface components {
             meta_de_novos: number;
             notas: components["schemas"]["NotasOut"];
             recorte: components["schemas"]["Recorte"];
+            /**
+             * Retrospectiva Do Ano
+             * @description O ano da retrospectiva, enquanto ela está aberta (de 15/12 a 15/01).
+             */
+            retrospectiva_do_ano: number | null;
             /** Sem Confianca */
             sem_confianca: number;
             /** Ultimos Dias */
@@ -1244,6 +1281,36 @@ export interface components {
          * @enum {string}
          */
         ResultadoDoParecer: "aprovado" | "corrigido" | "retido" | "ignorado";
+        /** RetrospectivaOut */
+        RetrospectivaOut: {
+            /** Achava Que Nao */
+            achava_que_nao: number;
+            /** Achava Que Sabia */
+            achava_que_sabia: number;
+            /** Ano */
+            ano: number;
+            /** Conceitos Revisados */
+            conceitos_revisados: number;
+            /** Confianca */
+            confianca: components["schemas"]["ConfiancaOut"][];
+            /** Dias Com Revisao */
+            dias_com_revisao: number;
+            /** Em Epoca */
+            em_epoca: boolean;
+            geral: components["schemas"]["AproveitamentoOut"];
+            /** Meses */
+            meses: components["schemas"]["MesDeRevisaoOut"][];
+            notas: components["schemas"]["NotasOut"];
+            /** Onde Foi Melhor */
+            onde_foi_melhor: components["schemas"]["AreaOut"][];
+            /** Pede Atencao */
+            pede_atencao: components["schemas"]["AreaOut"][];
+            /** Primeiro Dia */
+            primeiro_dia: string | null;
+            /** Ultimo Dia */
+            ultimo_dia: string | null;
+            volume: components["schemas"]["VolumeOut"];
+        };
         /** SaudeOut */
         SaudeOut: {
             /**
@@ -2868,6 +2935,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardsDevolvidosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_retrospectiva: {
+        parameters: {
+            query?: {
+                ano?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrospectivaOut"];
                 };
             };
             /** @description Not Found */
