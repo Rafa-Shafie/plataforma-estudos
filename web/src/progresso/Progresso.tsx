@@ -1,18 +1,16 @@
 // A aba Progresso (ADR 0049): quanto foi revisado e como foi. Todas as contas vêm do servidor;
 // a tela só escolhe o período e mostra.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import {
   mensagemDe,
   type ApiDeProgresso,
-  type Aproveitamento,
-  type Confianca,
   type Enganos,
-  type Faixa,
-  type Nota,
   type Progresso as Dados,
   type Recorte,
 } from "../api/cliente";
+import { Barras } from "./Barras";
+import { GRAUS, Medida, NotasDadas, Secao, contar, diaEMes } from "./pecas";
 
 const RECORTES: [Recorte, string][] = [
   ["hoje", "Hoje"],
@@ -22,39 +20,8 @@ const RECORTES: [Recorte, string][] = [
   ["tudo", "Tudo"],
 ];
 
-const FAIXAS: Record<Faixa, string> = {
-  bem: "Bem",
-  mais_ou_menos: "Mais ou menos",
-  mal: "Mal",
-  dados_insuficientes: "Dados insuficientes",
-};
-
-const GRAUS: Record<Confianca, string> = {
-  chutando: "Chutando",
-  talvez: "Talvez",
-  seguro: "Seguro",
-  certeza: "Certeza",
-};
-
-const NOTAS: [Nota, string][] = [
-  ["errei", "Errei"],
-  ["dificil", "Difícil"],
-  ["bom", "Bom"],
-  ["facil", "Fácil"],
-];
-
 type Carga =
   { fase: "carregando" } | { fase: "pronta"; dados: Dados } | { fase: "falha"; mensagem: string };
-
-/** "2026-12-14" vira "14/12", sem passar por fuso. */
-function diaEMes(data: string): string {
-  const [, mes = "", dia = ""] = data.split("-");
-  return `${dia}/${mes}`;
-}
-
-function contar(quantos: number, um: string, varios: string): string {
-  return `${String(quantos)} ${quantos === 1 ? um : varios}`;
-}
 
 export function Progresso({ api }: { api: ApiDeProgresso }) {
   const [recorte, setRecorte] = useState<Recorte>("mes");
@@ -89,6 +56,11 @@ export function Progresso({ api }: { api: ApiDeProgresso }) {
       )}
       {carga.fase === "pronta" && (
         <>
+          {carga.dados.retrospectiva_do_ano !== null && (
+            <a className="chamada" href="#/progresso/retrospectiva">
+              Sua retrospectiva de {carga.dados.retrospectiva_do_ano} está aberta →
+            </a>
+          )}
           <Volumes dados={carga.dados} />
           <UltimosDias dias={carga.dados.ultimos_dias} />
           <div className="recortes" role="group" aria-label="Período">
@@ -139,36 +111,15 @@ function Volumes({ dados }: { dados: Dados }) {
 }
 
 function UltimosDias({ dias }: { dias: Dados["ultimos_dias"] }) {
-  const [escolhido, setEscolhido] = useState<string | null>(null);
-  const primeiro = dias[0];
-  const ultimo = dias[dias.length - 1];
-  const atual = dias.find((d) => d.dia === escolhido) ?? ultimo;
-  const maior = Math.max(1, ...dias.map((d) => d.respostas));
-  const legenda = (d: (typeof dias)[number]) =>
-    `${diaEMes(d.dia)}: ${contar(d.respostas, "resposta", "respostas")}, ${contar(d.cards, "card", "cards")}`;
+  const barras = dias.map((d) => ({
+    chave: d.dia,
+    legenda: `${diaEMes(d.dia)}: ${contar(d.respostas, "resposta", "respostas")}, ${contar(d.cards, "card", "cards")}`,
+    valor: d.respostas,
+    rotulo: diaEMes(d.dia),
+  }));
   return (
     <Secao id="ultimos-dias" titulo="Respostas por dia">
-      <div className="barras">
-        {dias.map((d) => (
-          <button
-            key={d.dia}
-            type="button"
-            aria-label={legenda(d)}
-            aria-pressed={atual?.dia === d.dia}
-            title={legenda(d)}
-            onClick={() => {
-              setEscolhido(d.dia);
-            }}
-          >
-            <span style={{ height: `${String((d.respostas / maior) * 100)}%` }} />
-          </button>
-        ))}
-      </div>
-      <div className="eixo" aria-hidden="true">
-        <span>{primeiro && diaEMes(primeiro.dia)}</span>
-        <span>{ultimo && ultimo !== primeiro && diaEMes(ultimo.dia)}</span>
-      </div>
-      {atual && <p className="dica">{legenda(atual)}</p>}
+      <Barras barras={barras} />
     </Secao>
   );
 }
@@ -183,14 +134,7 @@ function ComoFoi({ dados }: { dados: Dados }) {
         <ul className="medidas">
           <Medida nome="Acerto na primeira resposta do dia" medido={dados.geral} />
         </ul>
-        <dl className="notas-dadas">
-          {NOTAS.map(([nota, nome]) => (
-            <div key={nota}>
-              <dt>{nome}</dt>
-              <dd>{dados.notas[nota]}</dd>
-            </div>
-          ))}
-        </dl>
+        <NotasDadas notas={dados.notas} />
         <p className="dica">As notas contam todas as respostas, repetições incluídas.</p>
       </Secao>
       <Secao id="areas" titulo="Por área">
@@ -234,40 +178,6 @@ function ComoFoi({ dados }: { dados: Dados }) {
         enganos={dados.achava_que_nao}
       />
     </>
-  );
-}
-
-function Secao({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
-  return (
-    <section className="grupo" aria-labelledby={id}>
-      <h2 id={id} className="titulo-da-secao">
-        {titulo}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-/** Com `semJulgar`, só avisa quando há pouco dado: nos graus de confiança não há bem nem mal. */
-function Medida({
-  nome,
-  medido,
-  semJulgar = false,
-}: {
-  nome: string;
-  medido: Aproveitamento;
-  semJulgar?: boolean;
-}) {
-  const comFaixa = !semJulgar || medido.faixa === "dados_insuficientes";
-  const contagem = `${String(medido.acertos)} de ${String(medido.respostas)}`;
-  return (
-    <li>
-      <span>{nome}</span>
-      <span className={`faixa faixa-${medido.faixa}`}>{comFaixa && FAIXAS[medido.faixa]}</span>
-      <span className="numeros">
-        {medido.percentual === null ? contagem : `${String(medido.percentual)}% · ${contagem}`}
-      </span>
-    </li>
   );
 }
 

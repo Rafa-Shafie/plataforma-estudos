@@ -49,6 +49,9 @@ def test_abrir_duas_vezes_nao_conta_em_dobro(fabrica: sessionmaker[Session]) -> 
     assert progresso["volumes"]["ano"] == {"respostas": 1, "cards": 1, "novos": 1}
     assert [a["area"] for a in progresso["areas"]] == ["Árvores"]
     assert progresso["achava_que_nao"]["total"] == 1
+    retrospectiva = cliente.get("/api/retrospectiva", params={"ano": 2026}).json()
+    assert retrospectiva["volume"] == {"respostas": 1, "cards": 1, "novos": 1}
+    assert retrospectiva["dias_com_revisao"] == 1
     with fabrica() as sessao:
         guardadas = sessao.execute(text("select count(*) from avaliacao.resposta")).scalar_one()
     assert guardadas == 1

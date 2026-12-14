@@ -120,3 +120,12 @@ def inicio_do_recorte(recorte: Recorte, hoje: date) -> date | None:
             return hoje.replace(month=1, day=1)
         case Recorte.TUDO:
             return None
+
+
+def ano_da_retrospectiva(hoje: date) -> int | None:
+    """O ano que a retrospectiva mostra, de 15 de dezembro a 15 de janeiro; fora disso, nenhum."""
+    if hoje.month == 12 and hoje.day >= 15:
+        return hoje.year
+    if hoje.month == 1 and hoje.day <= 15:
+        return hoje.year - 1
+    return None

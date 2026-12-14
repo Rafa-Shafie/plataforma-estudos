@@ -73,6 +73,7 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "listar_cards_do_conceito",
         # Progresso (ADR 0049)
         "consultar_progresso",
+        "consultar_retrospectiva",
     }
 
 

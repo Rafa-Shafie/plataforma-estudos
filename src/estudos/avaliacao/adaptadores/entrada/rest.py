@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from datetime import date
 from typing import Protocol
 from uuid import UUID
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from estudos.avaliacao.aplicacao.consultar_progresso import (
     ConsultarProgresso,
     Enganos,
     Progresso,
 )
+from estudos.avaliacao.aplicacao.consultar_retrospectiva import (
+    ConsultarRetrospectiva,
+    Retrospectiva,
+)
+from estudos.avaliacao.aplicacao.medidas import AproveitamentoDeArea
 from estudos.avaliacao.dominio.progresso import Aproveitamento, Faixa, Recorte, Volume
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
@@ -23,6 +28,8 @@ from estudos.pratica.contratos.nota import Nota
 
 class CasosDeUsoDeAvaliacao(Protocol):
     def consultar_progresso(self) -> ConsultarProgresso: ...
+
+    def consultar_retrospectiva(self) -> ConsultarRetrospectiva: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeAvaliacao]]
@@ -106,6 +113,33 @@ class ProgressoOut(BaseModel):
     sem_confianca: int
     achava_que_sabia: EnganosOut
     achava_que_nao: EnganosOut
+    retrospectiva_do_ano: int | None = Field(
+        description="O ano da retrospectiva, enquanto ela está aberta (de 15/12 a 15/01)."
+    )
+
+
+class MesDeRevisaoOut(BaseModel):
+    mes: int = Field(description="De 1 (janeiro) a 12.")
+    respostas: int
+    cards: int
+
+
+class RetrospectivaOut(BaseModel):
+    ano: int
+    em_epoca: bool
+    volume: VolumeOut
+    dias_com_revisao: int
+    primeiro_dia: date | None
+    ultimo_dia: date | None
+    meses: list[MesDeRevisaoOut]
+    notas: NotasOut
+    geral: AproveitamentoOut
+    onde_foi_melhor: list[AreaOut]
+    pede_atencao: list[AreaOut]
+    conceitos_revisados: int
+    confianca: list[ConfiancaOut]
+    achava_que_sabia: int
+    achava_que_nao: int
 
 
 def criar_router(transacao: Transacao) -> APIRouter:
@@ -118,7 +152,52 @@ def criar_router(transacao: Transacao) -> APIRouter:
             progresso = casos.consultar_progresso().executar(recorte=recorte)
         return _progresso_out(progresso)
 
+    @router.get("/retrospectiva")
+    def consultar_retrospectiva(ano: int | None = None) -> RetrospectivaOut:
+        """O ano em revisão. Sem `ano`, o da época da retrospectiva ou, fora dela, o corrente."""
+        with transacao() as casos:
+            retrospectiva = casos.consultar_retrospectiva().executar(ano=ano)
+        return _retrospectiva_out(retrospectiva)
+
     return router
+
+
+def _retrospectiva_out(retro: Retrospectiva) -> RetrospectivaOut:
+    return RetrospectivaOut(
+        ano=retro.ano,
+        em_epoca=retro.em_epoca,
+        volume=_volume(retro.volume),
+        dias_com_revisao=retro.dias_com_revisao,
+        primeiro_dia=retro.primeiro_dia,
+        ultimo_dia=retro.ultimo_dia,
+        meses=[
+            MesDeRevisaoOut(mes=m.mes, respostas=m.respostas, cards=m.cards) for m in retro.meses
+        ],
+        notas=_notas(retro.notas),
+        geral=_aproveitamento(retro.geral),
+        onde_foi_melhor=[_area(a) for a in retro.onde_foi_melhor],
+        pede_atencao=[_area(a) for a in retro.pede_atencao],
+        conceitos_revisados=retro.conceitos_revisados,
+        confianca=[
+            ConfiancaOut(confianca=c.confianca, aproveitamento=_aproveitamento(c.aproveitamento))
+            for c in retro.confianca
+        ],
+        achava_que_sabia=retro.achava_que_sabia,
+        achava_que_nao=retro.achava_que_nao,
+    )
+
+
+def _notas(notas: Mapping[Nota, int]) -> NotasOut:
+    return NotasOut(
+        errei=notas[Nota.ERREI],
+        dificil=notas[Nota.DIFICIL],
+        bom=notas[Nota.BOM],
+        facil=notas[Nota.FACIL],
+    )
+
+
+def _area(area: AproveitamentoDeArea) -> AreaOut:
+    return AreaOut(area=area.area, aproveitamento=_aproveitamento(area.aproveitamento))
 
 
 def _progresso_out(progresso: Progresso) -> ProgressoOut:
@@ -137,17 +216,9 @@ def _progresso_out(progresso: Progresso) -> ProgressoOut:
             for d in progresso.ultimos_dias
         ],
         recorte=progresso.recorte,
-        notas=NotasOut(
-            errei=progresso.notas[Nota.ERREI],
-            dificil=progresso.notas[Nota.DIFICIL],
-            bom=progresso.notas[Nota.BOM],
-            facil=progresso.notas[Nota.FACIL],
-        ),
+        notas=_notas(progresso.notas),
         geral=_aproveitamento(progresso.geral),
-        areas=[
-            AreaOut(area=a.area, aproveitamento=_aproveitamento(a.aproveitamento))
-            for a in progresso.areas
-        ],
+        areas=[_area(a) for a in progresso.areas],
         conceitos=[
             ConceitoMedidoOut(
                 conceito_id=c.conceito_id,
@@ -164,6 +235,7 @@ def _progresso_out(progresso: Progresso) -> ProgressoOut:
         sem_confianca=progresso.sem_confianca,
         achava_que_sabia=_enganos(progresso.achava_que_sabia),
         achava_que_nao=_enganos(progresso.achava_que_nao),
+        retrospectiva_do_ano=progresso.retrospectiva_do_ano,
     )
 
 

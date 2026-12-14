@@ -63,6 +63,14 @@ describe("App", () => {
     expect(window.location.hash).toBe("#/progresso");
   });
 
+  it("a retrospectiva abre dentro da aba Progresso", async () => {
+    window.location.hash = "#/progresso/retrospectiva";
+    render(<App api={new ApiFalsa([])} />);
+
+    expect(await screen.findByRole("heading", { name: "Retrospectiva 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Progresso" })).toHaveAttribute("aria-current", "page");
+  });
+
   it("a aba Conceitos abre a lista e a página de um conceito pelo endereço", async () => {
     const api = new ApiFalsa([]);
     api.conceitos = [
