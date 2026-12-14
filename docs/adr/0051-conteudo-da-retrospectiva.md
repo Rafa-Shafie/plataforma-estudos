@@ -1,6 +1,6 @@
 # 0051 — O que a retrospectiva do ano mostra
 
-- **Status:** Proposta · **Data:** 2026-12-14 · **Origem:** pedido do Rafael em 2026-12-12; detalha o ponto 6 da ADR 0049
+- **Status:** Aceita · **Data:** 2026-12-14 · **Origem:** pedido do Rafael em 2026-12-12; detalha o ponto 6 da ADR 0049
 
 ## Contexto
 A ADR 0049 diz que a retrospectiva aparece de 15 de dezembro a 15 de janeiro, sobre o ano que termina, e não diz o que ela mostra. As contas do Progresso já existem; falta decidir o que o ano ganha de próprio.
