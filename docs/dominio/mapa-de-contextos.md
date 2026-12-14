@@ -1,6 +1,6 @@
 # Mapa de contextos
 
-Fonte: briefing seção 5.2, adendo v1.2 e ADRs 0003, 0005 e 0039. Há código em Conhecimento e Prática; a Ingestão começa na fatia 6b, a Avaliação na F2 e o Currículo na F3a.
+Fonte: briefing seção 5.2, adendo v1.2 e ADRs 0003, 0005 e 0039. Há código em Conhecimento, Prática, Ingestão e Avaliação (só o Progresso, ADR 0049); o Currículo começa na F3a.
 
 ## Os cinco contextos
 

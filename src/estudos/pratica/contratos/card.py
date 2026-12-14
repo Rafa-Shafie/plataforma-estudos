@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import NewType, Protocol
@@ -55,6 +55,14 @@ class CardsPropostos:
     retidos: tuple[CardRetido, ...] = ()
     aguardando: tuple[CardId, ...] = ()
     """Os que esperam um segundo modelo conferir antes de entrar (ADR 0046)."""
+
+
+class ConsultaDeCards(Protocol):
+    """Consulta que Prática oferece aos outros contextos (ADR 0049)."""
+
+    def frentes(self, card_ids: Collection[CardId]) -> Mapping[CardId, str]:
+        """Só a pergunta de cada card, nunca a resposta. Um id que não existe fica de fora."""
+        ...
 
 
 class ComandosDeCards(Protocol):

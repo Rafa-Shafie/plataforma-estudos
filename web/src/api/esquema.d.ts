@@ -466,6 +466,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/progresso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Progresso
+         * @description Quanto foi revisado e como foi (ADR 0049). Nunca traz a resposta de um card.
+         */
+        get: operations["consultar_progresso"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/propostas": {
         parameters: {
             query?: never;
@@ -607,6 +627,22 @@ export interface components {
             card_ids: string[];
             /** Conceito Ids */
             conceito_ids: string[];
+        };
+        /** AproveitamentoOut */
+        AproveitamentoOut: {
+            /** Acertos */
+            acertos: number;
+            faixa: components["schemas"]["Faixa"];
+            /** Percentual */
+            percentual: number | null;
+            /** Respostas */
+            respostas: number;
+        };
+        /** AreaOut */
+        AreaOut: {
+            aproveitamento: components["schemas"]["AproveitamentoOut"];
+            /** Area */
+            area: string | null;
         };
         /** AreasIn */
         AreasIn: {
@@ -846,6 +882,19 @@ export interface components {
             /** Nome */
             nome: string;
         };
+        /** ConceitoMedidoOut */
+        ConceitoMedidoOut: {
+            aproveitamento: components["schemas"]["AproveitamentoOut"];
+            /** Area */
+            area: string | null;
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Nome */
+            nome: string;
+        };
         /** ConceitoNovoIn */
         ConceitoNovoIn: {
             /** Area */
@@ -886,6 +935,11 @@ export interface components {
          * @enum {string}
          */
         Confianca: "chutando" | "talvez" | "seguro" | "certeza";
+        /** ConfiancaOut */
+        ConfiancaOut: {
+            aproveitamento: components["schemas"]["AproveitamentoOut"];
+            confianca: components["schemas"]["Confianca"];
+        };
         /** CorrecaoIn */
         CorrecaoIn: {
             /** Frente */
@@ -897,6 +951,44 @@ export interface components {
             tratar_como_novo: boolean;
             /** Verso */
             verso: string;
+        };
+        /** DiaDeRevisaoOut */
+        DiaDeRevisaoOut: {
+            /** Cards */
+            cards: number;
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /** Respostas */
+            respostas: number;
+        };
+        /** EnganoOut */
+        EnganoOut: {
+            /**
+             * Card Id
+             * Format: uuid
+             */
+            card_id: string;
+            /** Conceito */
+            conceito: string;
+            confianca: components["schemas"]["Confianca"];
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /** Frente */
+            frente: string;
+            nota: components["schemas"]["Nota"];
+        };
+        /** EnganosOut */
+        EnganosOut: {
+            /** Itens */
+            itens: components["schemas"]["EnganoOut"][];
+            /** Total */
+            total: number;
         };
         /** EntradaAutomaticaOut */
         EntradaAutomaticaOut: {
@@ -935,6 +1027,11 @@ export interface components {
             /** Mensagem */
             mensagem: string;
         };
+        /**
+         * Faixa
+         * @enum {string}
+         */
+        Faixa: "mal" | "mais_ou_menos" | "bem" | "dados_insuficientes";
         /** ItemDaFilaOut */
         ItemDaFilaOut: {
             andamento: components["schemas"]["Andamento"];
@@ -1009,6 +1106,17 @@ export interface components {
          * @enum {string}
          */
         Nota: "errei" | "dificil" | "bom" | "facil";
+        /** NotasOut */
+        NotasOut: {
+            /** Bom */
+            bom: number;
+            /** Dificil */
+            dificil: number;
+            /** Errei */
+            errei: number;
+            /** Facil */
+            facil: number;
+        };
         /**
          * OrigemDoCard
          * @description De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).
@@ -1044,6 +1152,32 @@ export interface components {
          * @enum {string}
          */
         Prioridade: "alta" | "media" | "baixa";
+        /** ProgressoOut */
+        ProgressoOut: {
+            achava_que_nao: components["schemas"]["EnganosOut"];
+            achava_que_sabia: components["schemas"]["EnganosOut"];
+            /** Areas */
+            areas: components["schemas"]["AreaOut"][];
+            /** Conceitos */
+            conceitos: components["schemas"]["ConceitoMedidoOut"][];
+            /** Confianca */
+            confianca: components["schemas"]["ConfiancaOut"][];
+            geral: components["schemas"]["AproveitamentoOut"];
+            /**
+             * Hoje
+             * Format: date
+             */
+            hoje: string;
+            /** Meta De Novos */
+            meta_de_novos: number;
+            notas: components["schemas"]["NotasOut"];
+            recorte: components["schemas"]["Recorte"];
+            /** Sem Confianca */
+            sem_confianca: number;
+            /** Ultimos Dias */
+            ultimos_dias: components["schemas"]["DiaDeRevisaoOut"][];
+            volumes: components["schemas"]["VolumesOut"];
+        };
         /** PropostaCriadaOut */
         PropostaCriadaOut: {
             /** Card Ids */
@@ -1086,6 +1220,12 @@ export interface components {
             nome: string;
             situacao: components["schemas"]["SituacaoDeAprovacao"];
         };
+        /**
+         * Recorte
+         * @description O período mostrado. A semana vai de segunda a domingo.
+         * @enum {string}
+         */
+        Recorte: "hoje" | "semana" | "mes" | "ano" | "tudo";
         /** RespostaIn */
         RespostaIn: {
             confianca?: components["schemas"]["Confianca"] | null;
@@ -1166,6 +1306,22 @@ export interface components {
          * @enum {string}
          */
         Veredito: "aprovar" | "corrigir" | "reter";
+        /** VolumeOut */
+        VolumeOut: {
+            /** Cards */
+            cards: number;
+            /** Novos */
+            novos: number;
+            /** Respostas */
+            respostas: number;
+        };
+        /** VolumesOut */
+        VolumesOut: {
+            ano: components["schemas"]["VolumeOut"];
+            hoje: components["schemas"]["VolumeOut"];
+            mes: components["schemas"]["VolumeOut"];
+            semana: components["schemas"]["VolumeOut"];
+        };
     };
     responses: never;
     parameters: never;
@@ -2468,6 +2624,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_progresso: {
+        parameters: {
+            query?: {
+                recorte?: components["schemas"]["Recorte"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressoOut"];
+                };
             };
             /** @description Not Found */
             404: {

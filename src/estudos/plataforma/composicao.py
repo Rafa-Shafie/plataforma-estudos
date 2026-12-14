@@ -12,6 +12,11 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from estudos.avaliacao.adaptadores.saida.repositorio_de_respostas import (
+    RepositorioDeRespostasPostgres,
+)
+from estudos.avaliacao.aplicacao.consultar_progresso import ConsultarProgresso
+from estudos.avaliacao.aplicacao.portas import RepositorioDeRespostas, RevisoesPublicadas
 from estudos.compartilhado.evento import PublicadorDeEventos
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
@@ -44,6 +49,7 @@ from estudos.ingestao.aplicacao.registrar_despejo import RegistrarDespejo
 from estudos.ingestao.aplicacao.textos_dos_cards import TextosDosCards
 from estudos.plataforma.configuracao import Configuracao
 from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
+from estudos.plataforma.persistencia.revisoes_publicadas import RevisoesPublicadasNoOutbox
 from estudos.plataforma.persistencia.sessao import criar_engine, criar_fabrica_de_sessoes
 from estudos.plataforma.relogio_e_ids import GeradorDeIdsAleatorios, RelogioDoSistema
 from estudos.pratica.adaptadores.saida.agendador_fsrs import AgendadorFsrs
@@ -64,6 +70,7 @@ from estudos.pratica.aplicacao.aprovacao_automatica import (
 from estudos.pratica.aplicacao.arquivo import ArquivarAreas, ConsultarArquivo, TrazerDeVolta
 from estudos.pratica.aplicacao.comandos_de_cards import ComandosDeCardsPelosCasosDeUso
 from estudos.pratica.aplicacao.conferencia import DarParecer, ListarParaConferir
+from estudos.pratica.aplicacao.consulta_de_cards import ConsultaDeCardsPeloRepositorio
 from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
 from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
 from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
@@ -108,6 +115,8 @@ class Portas:
     politica: RepositorioDaPolitica
     despejos: RepositorioDeDespejos
     publicador: PublicadorDeEventos
+    revisoes_publicadas: RevisoesPublicadas
+    respostas: RepositorioDeRespostas
     agendador: Agendador
     relogio: Relogio
     ids: GeradorDeIds
@@ -358,6 +367,18 @@ class CasosDeUso:
             parametros=self._portas.parametros,
         )
 
+    # Avaliação: só lê o que os outros publicam (ADR 0005 e ADR 0049).
+    def consultar_progresso(self) -> ConsultarProgresso:
+        return ConsultarProgresso(
+            publicadas=self._portas.revisoes_publicadas,
+            respostas=self._portas.respostas,
+            conceitos=self._consulta_de_conceitos,
+            cards=ConsultaDeCardsPeloRepositorio(cards=self._portas.cards),
+            relogio=self._portas.relogio,
+            calendario=self._portas.parametros,
+            meta_de_novos=self._portas.parametros.meta_de_novos_por_dia,
+        )
+
     # Ingestão
     def listar_despejos(self) -> ListarDespejos:
         return ListarDespejos(
@@ -414,6 +435,8 @@ class Aplicacao:
                     politica=RepositorioDaPoliticaPostgres(sessao),
                     despejos=RepositorioDeDespejosPostgres(sessao),
                     publicador=self._publicador_da_sessao(sessao),
+                    revisoes_publicadas=RevisoesPublicadasNoOutbox(sessao),
+                    respostas=RepositorioDeRespostasPostgres(sessao),
                     agendador=self._agendador,
                     relogio=self._relogio,
                     ids=self._ids,

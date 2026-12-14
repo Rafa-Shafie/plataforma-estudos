@@ -21,6 +21,8 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from estudos.avaliacao.adaptadores.entrada import rest as rest_de_avaliacao
+from estudos.avaliacao.adaptadores.entrada.rest import CasosDeUsoDeAvaliacao
 from estudos.conhecimento.adaptadores.entrada import rest as rest_de_conhecimento
 from estudos.conhecimento.adaptadores.entrada.rest import CasosDeUsoDeConhecimento
 from estudos.plataforma.acesso import Porteiro, SoEntraComLogin
@@ -33,7 +35,13 @@ from estudos.pratica.adaptadores.entrada.rest import CasosDeUsoDePratica
 PREFIXO = "/api"
 
 
-class CasosDeUsoDaApi(CasosDeUsoDeConhecimento, CasosDeUsoDePratica, CasosDeUsoDoMcp, Protocol):
+class CasosDeUsoDaApi(
+    CasosDeUsoDeConhecimento,
+    CasosDeUsoDePratica,
+    CasosDeUsoDeAvaliacao,
+    CasosDeUsoDoMcp,
+    Protocol,
+):
     """Tudo o que as rotas REST e as ferramentas MCP chamam."""
 
 
@@ -89,6 +97,7 @@ def criar_app(
     api = APIRouter(prefix=PREFIXO)
     api.include_router(rest_de_conhecimento.criar_router(transacao))
     api.include_router(rest_de_pratica.criar_router(transacao))
+    api.include_router(rest_de_avaliacao.criar_router(transacao))
 
     @api.get("/saude", tags=["Plataforma"])
     def verificar_saude() -> SaudeOut:

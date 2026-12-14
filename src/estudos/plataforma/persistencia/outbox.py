@@ -30,6 +30,10 @@ NOMES_DOS_EVENTOS: Mapping[type[EventoDeDominio], str] = {
 }
 
 
+# Todos os nomes sob os quais uma revisão pode estar guardada, para quem lê o outbox.
+NOMES_DAS_REVISOES = ("pratica.revisao_registrada.v1", "pratica.revisao_registrada.v2")
+
+
 class EventoSemNome(RuntimeError):
     """Um evento novo precisa de um nome em NOMES_DOS_EVENTOS antes de ser gravado."""
 

@@ -634,15 +634,29 @@ kbd {
   margin-top: 1.5rem;
 }
 
+/* Cinco abas numa linha só no iPhone: o contador fica por cima, sem ocupar largura. */
 @media (max-width: 30rem) {
   .abas {
     flex-wrap: wrap;
-    gap: 0.15rem;
+    justify-content: space-between;
+    gap: 0;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
 
   .abas a {
-    padding: 0.5rem 0.45rem;
-    font-size: 0.9rem;
+    position: relative;
+    padding: 0.5rem 0.35rem;
+    font-size: 0.85rem;
+  }
+
+  .abas .contador {
+    position: absolute;
+    top: -0.35rem;
+    right: -0.25rem;
+    min-width: 1.1rem;
+    padding: 0 0.25rem;
+    font-size: 0.7rem;
   }
 }
 
@@ -688,4 +702,188 @@ kbd {
   border-color: var(--destaque);
   min-height: 2.5rem;
   padding: 0.4rem 0.9rem;
+}
+
+/* Aba Progresso (ADR 0049) */
+
+.volumes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.volume {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 0.75rem 1rem;
+}
+
+.volume h2 {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.volume .grande {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.volume p {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 7rem;
+  margin-top: 0.75rem;
+  border-bottom: 1px solid var(--borda);
+}
+
+/* O botão ocupa a coluna inteira, para o dedo acertar mesmo um dia baixo. */
+.barras button {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.barras span {
+  width: 100%;
+  max-width: 1.5rem;
+  border-radius: 4px 4px 0 0;
+  background: var(--destaque);
+  opacity: 0.55;
+}
+
+.barras button[aria-pressed="true"] span {
+  opacity: 1;
+}
+
+.eixo {
+  display: flex;
+  justify-content: space-between;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+}
+
+.recortes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+}
+
+.recortes button {
+  flex: 1;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--superficie);
+  color: var(--texto);
+  border-color: var(--borda);
+}
+
+.recortes button[aria-pressed="true"] {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: var(--destaque);
+  font-weight: 600;
+}
+
+.medidas,
+.enganos {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medidas li,
+.enganos li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--borda);
+}
+
+.medidas li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.75rem;
+  align-items: baseline;
+}
+
+.medidas .numeros,
+.enganos .dica {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.enganos p {
+  margin: 0;
+}
+
+/* A faixa vem sempre por escrito; a cor só acompanha. */
+.faixa {
+  justify-self: end;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.faixa:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.faixa-bem {
+  color: var(--bom);
+}
+
+.faixa-mais_ou_menos {
+  color: var(--dificil);
+}
+
+.faixa-mal {
+  color: var(--errei);
+}
+
+.faixa-dados_insuficientes {
+  color: var(--texto-suave);
+}
+
+.notas-dadas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  text-align: center;
+}
+
+.notas-dadas dt {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.notas-dadas dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
 }

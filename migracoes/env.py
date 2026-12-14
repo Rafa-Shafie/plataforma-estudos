@@ -7,6 +7,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import Connection, create_engine, pool
 
+from estudos.avaliacao.adaptadores.saida.modelos import Base as BaseDeAvaliacao
 from estudos.conhecimento.adaptadores.saida.modelos import Base as BaseDeConhecimento
 from estudos.ingestao.adaptadores.saida.modelos import Base as BaseDeIngestao
 from estudos.plataforma.persistencia.outbox import Base as BaseDaPlataforma
@@ -22,6 +23,7 @@ METADADOS = [
     BaseDeConhecimento.metadata,
     BaseDePratica.metadata,
     BaseDeIngestao.metadata,
+    BaseDeAvaliacao.metadata,
     BaseDaPlataforma.metadata,
 ]
 ESQUEMAS = {metadados.schema for metadados in METADADOS}

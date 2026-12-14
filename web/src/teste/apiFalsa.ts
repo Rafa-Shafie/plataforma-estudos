@@ -13,7 +13,9 @@ import {
   type NivelDoConceito,
   type Confianca,
   type Nota,
+  type Progresso,
   type PropostaNova,
+  type Recorte,
   type PropostasDoConceito,
   type Resposta,
   type Sessao,
@@ -100,6 +102,27 @@ export function umaAutomacao(parcial: Partial<Automacao> = {}): Automacao {
   };
 }
 
+const SEM_VOLUME = { respostas: 0, cards: 0, novos: 0 };
+
+export function umProgresso(parcial: Partial<Progresso> = {}): Progresso {
+  return {
+    hoje: "2026-12-14",
+    meta_de_novos: 10,
+    volumes: { hoje: SEM_VOLUME, semana: SEM_VOLUME, mes: SEM_VOLUME, ano: SEM_VOLUME },
+    ultimos_dias: [{ dia: "2026-12-14", respostas: 0, cards: 0 }],
+    recorte: "mes",
+    notas: { errei: 0, dificil: 0, bom: 0, facil: 0 },
+    geral: { acertos: 0, respostas: 0, percentual: null, faixa: "dados_insuficientes" },
+    areas: [],
+    conceitos: [],
+    confianca: [],
+    sem_confianca: 0,
+    achava_que_sabia: { total: 0, itens: [] },
+    achava_que_nao: { total: 0, itens: [] },
+    ...parcial,
+  };
+}
+
 /** Devolve as listas preparadas em ordem (a última se repete) e anota as chamadas. */
 export class ApiFalsa implements Api {
   readonly chamadas: string[] = [];
@@ -120,6 +143,15 @@ export class ApiFalsa implements Api {
   responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta> {
     this.respostas.push({ cardId, nota, confianca });
     return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+  }
+
+  progresso: Progresso | ErroDaApi = umProgresso();
+  readonly recortes: Recorte[] = [];
+
+  buscarProgresso(recorte: Recorte): Promise<Progresso> {
+    this.recortes.push(recorte);
+    if (this.progresso instanceof ErroDaApi) return Promise.reject(this.progresso);
+    return Promise.resolve({ ...this.progresso, recorte });
   }
 
   /** Uma lista, ou a falha que a próxima busca devolve. */
