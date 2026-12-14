@@ -63,3 +63,4 @@ class ItemDaFilaRegistro(Base):
     contexto: Mapped[str] = mapped_column(String(500))
     aprofundamento: Mapped[str | None] = mapped_column(String(500))
     registrado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    descartado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -1,4 +1,4 @@
-"""Casos de uso da fila de aprendizado (ADR 0047): registrar, consultar e mudar."""
+"""Casos de uso da fila: registrar, consultar, mudar e descartar (ADRs 0047 e 0050)."""
 
 from __future__ import annotations
 
@@ -38,6 +38,8 @@ class Desfecho(StrEnum):
     APROFUNDADO = "aprofundado"
     PARECIDO = "parecido"
     """Não foi criado: há um item de nome parecido, e quem pediu precisa dizer se é outro."""
+    DESCARTADO = "descartado"
+    """Não foi criado: o Rafael descartou esse assunto."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,7 @@ class ItemListado:
     registrado_em: datetime
     conceito_id: ConceitoId | None
     """O conceito de mesmo nome que já existe no Sabiá, se houver."""
+    descartado_em: datetime | None
 
 
 @dataclass(frozen=True)
@@ -74,13 +77,15 @@ class Registro:
     """O nome como veio no pedido."""
     desfecho: Desfecho
     item: ItemListado
-    """O item criado ou achado; no desfecho `parecido`, aquele com que o pedido se parece."""
+    """O item criado ou achado; em `parecido` e `descartado`, o que já existia."""
 
 
 @dataclass(frozen=True)
 class FilaConsultada:
     itens: tuple[ItemListado, ...]
     ficaram_de_fora: int
+    descartados: tuple[ItemListado, ...]
+    """Todos, do descarte mais recente ao mais antigo, seja qual for o filtro."""
 
 
 class RegistrarNaFila:
@@ -145,21 +150,29 @@ class ConsultarFila:
         termo: str | None = None,
         limite: int | None = None,
     ) -> FilaConsultada:
+        todos = self._fila.listar()
         itens = sorted(
             (
                 item
-                for item in self._fila.listar()
-                if (andamentos is None or item.andamento in andamentos)
+                for item in todos
+                if not item.descartado
+                and (andamentos is None or item.andamento in andamentos)
                 and (prioridade is None or item.prioridade is prioridade)
                 and (termo is None or tem_as_palavras(f"{item.nome} {item.area}", termo))
             ),
             key=ordem_na_fila,
         )
         mostrados = itens if limite is None else itens[:limite]
+        descartados = sorted(
+            (item for item in todos if item.descartado_em is not None),
+            key=lambda item: (item.descartado_em, item.id),
+            reverse=True,
+        )
         conceitos = _conceitos(self._conceitos)
         return FilaConsultada(
             itens=tuple(_listado(item, conceitos) for item in mostrados),
             ficaram_de_fora=len(itens) - len(mostrados),
+            descartados=tuple(_listado(item, conceitos) for item in descartados),
         )
 
 
@@ -186,15 +199,57 @@ class MudarItemDaFila:
         self._fila.salvar(item)
 
 
+class DescartarItemDaFila:
+    """Só o Rafael chama, pela PWA: não há ferramenta MCP para isto (ADR 0050)."""
+
+    def __init__(self, *, fila: RepositorioDaFila, relogio: Relogio) -> None:
+        self._fila = fila
+        self._relogio = relogio
+
+    def executar(self, *, item_id: ItemId) -> None:
+        item = _travar_e_obter(self._fila, item_id)
+        item.descartar(self._relogio.agora())
+        self._fila.salvar(item)
+
+
+class RestaurarItemDaFila:
+    """Desfaz o descarte. Só o Rafael chama, pela PWA."""
+
+    def __init__(self, *, fila: RepositorioDaFila) -> None:
+        self._fila = fila
+
+    def executar(self, *, item_id: ItemId) -> None:
+        item = _travar_e_obter(self._fila, item_id)
+        item.restaurar()
+        self._fila.salvar(item)
+
+
+def _travar_e_obter(fila: RepositorioDaFila, item_id: ItemId) -> ItemDaFila:
+    # A mesma trava do registro: um não sobrescreve o que o outro acabou de gravar.
+    fila.travar()
+    item = fila.obter(item_id)
+    if item is None:
+        raise ItemDaFilaNaoEncontrado("Esse item não está na fila.")
+    return item
+
+
 def _decidir(
     novo: ItemDaFila, pedido: PedidoDeAprendizado, fila: Sequence[ItemDaFila]
 ) -> tuple[Desfecho, ItemDaFila]:
-    mesmo = next((item for item in fila if item.e_o_mesmo_assunto(novo)), None)
+    mesmo = next(
+        (item for item in fila if not item.descartado and item.e_o_mesmo_assunto(novo)), None
+    )
     if mesmo is not None:
         if not pedido.aprofundar:
             return Desfecho.JA_NA_FILA, mesmo
         reabriu = mesmo.aprofundar(pedido.contexto)
         return (Desfecho.REABERTO if reabriu else Desfecho.APROFUNDADO), mesmo
+    # O nome descartado não volta, nem com outra área nem insistindo que é outro (ADR 0050).
+    recusado = next(
+        (item for item in fila if item.descartado and mesmo_nome(item.nome, novo.nome)), None
+    )
+    if recusado is not None:
+        return Desfecho.DESCARTADO, recusado
     if not pedido.confirmo_que_e_diferente:
         parecido = parecido_na_fila(novo, fila)
         if parecido is not None:
@@ -231,4 +286,5 @@ def _listado(item: ItemDaFila, conceitos: Sequence[Conceito]) -> ItemListado:
         aprofundamento=item.aprofundamento,
         registrado_em=item.registrado_em,
         conceito_id=_conceito_de(item, conceitos),
+        descartado_em=item.descartado_em,
     )

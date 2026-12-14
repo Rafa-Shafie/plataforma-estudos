@@ -11,12 +11,14 @@ from estudos.conhecimento.aplicacao.erros import ItemDaFilaNaoEncontrado, ItensD
 from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
     MAXIMO_DE_ITENS_POR_PEDIDO,
     ConsultarFila,
+    DescartarItemDaFila,
     Desfecho,
     FilaConsultada,
     MudarItemDaFila,
     PedidoDeAprendizado,
     RegistrarNaFila,
     Registro,
+    RestaurarItemDaFila,
 )
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.conhecimento.dominio.conceito import Conceito
@@ -53,6 +55,15 @@ class Cenario:
 
     def mudar(self) -> MudarItemDaFila:
         return MudarItemDaFila(fila=self.fila)
+
+    def descartar(self, item_id: ItemId) -> None:
+        DescartarItemDaFila(fila=self.fila, relogio=self.relogio).executar(item_id=item_id)
+
+    def restaurar(self, item_id: ItemId) -> None:
+        RestaurarItemDaFila(fila=self.fila).executar(item_id=item_id)
+
+    def descartados(self) -> list[str]:
+        return [item.nome for item in self.consultar().executar().descartados]
 
     def nomes(self) -> list[str]:
         return _nomes(self.consultar().executar())
@@ -303,3 +314,75 @@ def test_mudar_so_o_que_foi_pedido() -> None:
 def test_mudar_item_que_nao_existe() -> None:
     with pytest.raises(ItemDaFilaNaoEncontrado):
         Cenario().mudar().executar(item_id=ItemId(UUID(int=404)), prioridade=Prioridade.ALTA)
+
+
+def test_o_descartado_sai_da_fila_e_fica_no_historico() -> None:
+    cenario = Cenario()
+    [webhooks, _] = cenario.registrar(_pedido("Webhooks"), _pedido("Métodos HTTP", "Web"))
+
+    cenario.descartar(webhooks.item.item_id)
+
+    assert cenario.nomes() == ["Métodos HTTP"]
+    [descartado] = cenario.consultar().executar(termo="http", limite=1).descartados
+    assert (descartado.nome, descartado.descartado_em) == ("Webhooks", MEIO_DIA)
+
+
+def test_restaurar_devolve_o_item_com_o_andamento_que_tinha() -> None:
+    cenario = Cenario()
+    [registro] = cenario.registrar(_pedido(prioridade=Prioridade.ALTA))
+    cenario.mudar().executar(item_id=registro.item.item_id, andamento=Andamento.EM_ESTUDO)
+    cenario.descartar(registro.item.item_id)
+
+    cenario.restaurar(registro.item.item_id)
+
+    [item] = cenario.consultar().executar().itens
+    assert (item.andamento, item.prioridade) == (Andamento.EM_ESTUDO, Prioridade.ALTA)
+    assert (item.descartado_em, cenario.descartados()) == (None, [])
+
+
+@pytest.mark.parametrize(
+    "de_novo",
+    [
+        _pedido(),
+        _pedido("idempotencia"),
+        _pedido(aprofundar=True),
+        _pedido(area="Arquitetura"),
+        _pedido(area="Arquitetura", confirmo_que_e_diferente=True),
+    ],
+    ids=["igual", "sem_acento", "aprofundando", "outra_area", "insistindo"],
+)
+def test_registrar_o_que_foi_descartado_nao_cria_nem_reabre(
+    de_novo: PedidoDeAprendizado,
+) -> None:
+    cenario = Cenario()
+    [primeiro] = cenario.registrar(_pedido())
+    cenario.descartar(primeiro.item.item_id)
+
+    [registro] = cenario.registrar(de_novo)
+
+    assert registro.desfecho is Desfecho.DESCARTADO
+    assert registro.item.item_id == primeiro.item.item_id
+    assert registro.item.aprofundamento is None
+    assert (cenario.nomes(), cenario.descartados()) == ([], ["Idempotência"])
+
+
+def test_nome_so_parecido_com_o_descartado_continua_pedindo_confirmacao() -> None:
+    cenario = Cenario()
+    [primeiro] = cenario.registrar(_pedido())
+    cenario.descartar(primeiro.item.item_id)
+
+    [sem_confirmar] = cenario.registrar(_pedido("Idempotência em APIs"))
+    [confirmando] = cenario.registrar(
+        _pedido("Idempotência em APIs", confirmo_que_e_diferente=True)
+    )
+
+    assert sem_confirmar.desfecho is Desfecho.PARECIDO
+    assert sem_confirmar.item.descartado_em == MEIO_DIA
+    assert confirmando.desfecho is Desfecho.CRIADO
+    assert cenario.nomes() == ["Idempotência em APIs"]
+
+
+@pytest.mark.parametrize("acao", ["descartar", "restaurar"])
+def test_descartar_ou_restaurar_o_que_nao_existe(acao: str) -> None:
+    with pytest.raises(ItemDaFilaNaoEncontrado):
+        getattr(Cenario(), acao)(ItemId(UUID(int=404)))

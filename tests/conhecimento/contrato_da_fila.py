@@ -73,6 +73,21 @@ class ContratoDoRepositorioDaFila:
             "Falta o retry.",
         )
 
+    def test_guarda_o_descarte_e_a_volta(self, fila: RepositorioDaFila) -> None:
+        item = _item()
+        item.descartar(AGORA + timedelta(days=1))
+        fila.salvar(item)
+
+        descartado = fila.obter(ID)
+        assert descartado is not None
+        assert descartado.descartado_em == AGORA + timedelta(days=1)
+
+        descartado.restaurar()
+        fila.salvar(descartado)
+
+        [restaurado] = fila.listar()
+        assert restaurado.descartado_em is None
+
     def test_mudar_sem_salvar_nao_muda_o_guardado(self, fila: RepositorioDaFila) -> None:
         fila.salvar(_item())
         item = fila.obter(ID)

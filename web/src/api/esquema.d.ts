@@ -395,7 +395,7 @@ export interface paths {
         };
         /**
          * Consultar Fila De Aprendizado
-         * @description O que falta estudar, na ordem (ADR 0047).
+         * @description O que falta estudar, na ordem, e depois os descartados (ADRs 0047 e 0050).
          */
         get: operations["consultar_fila_de_aprendizado"];
         put?: never;
@@ -424,6 +424,46 @@ export interface paths {
          * @description Muda a prioridade ou o andamento. Não cria conceito nem card.
          */
         patch: operations["mudar_item_da_fila"];
+        trace?: never;
+    };
+    "/api/fila-de-aprendizado/{item_id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Descartar Item Da Fila
+         * @description Tira da fila e guarda no histórico; o assistente não recria (ADR 0050).
+         */
+        post: operations["descartar_item_da_fila"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fila-de-aprendizado/{item_id}/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restaurar Item Da Fila
+         * @description Devolve à fila um item descartado.
+         */
+        post: operations["restaurar_item_da_fila"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/propostas": {
@@ -915,6 +955,11 @@ export interface components {
              * @description Por que aprender.
              */
             contexto: string;
+            /**
+             * Descartado Em
+             * @description Preenchido quando o Rafael descartou o assunto.
+             */
+            descartado_em: string | null;
             /**
              * Item Id
              * Format: uuid
@@ -2322,6 +2367,100 @@ export interface operations {
                 "application/json": components["schemas"]["MudancaNaFilaIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    descartar_item_da_fila: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    restaurar_item_da_fila: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

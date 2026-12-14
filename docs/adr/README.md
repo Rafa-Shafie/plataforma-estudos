@@ -57,3 +57,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0047](0047-fila-de-aprendizado.md) | Fila de aprendizado: o que falta estudar, separado do que se revisa | Aceita |
 | [0048](0048-meta-de-cards-novos.md) | Os 10 cards novos viram meta, não teto | Aceita |
 | [0049](0049-progresso-e-retrospectiva.md) | Aba Progresso e retrospectiva do ano | Proposta |
+| [0050](0050-descartar-item-da-fila.md) | Descartar um item da fila de aprendizado, com volta | Aceita |

@@ -27,8 +27,10 @@ from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarC
 from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
 from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
     ConsultarFila,
+    DescartarItemDaFila,
     MudarItemDaFila,
     RegistrarNaFila,
+    RestaurarItemDaFila,
 )
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.portas import RepositorioDaFila, RepositorioDeConceitos
@@ -151,6 +153,12 @@ class CasosDeUso:
 
     def mudar_item_da_fila(self) -> MudarItemDaFila:
         return MudarItemDaFila(fila=self._portas.fila)
+
+    def descartar_item_da_fila(self) -> DescartarItemDaFila:
+        return DescartarItemDaFila(fila=self._portas.fila, relogio=self._portas.relogio)
+
+    def restaurar_item_da_fila(self) -> RestaurarItemDaFila:
+        return RestaurarItemDaFila(fila=self._portas.fila)
 
     # Prática
     def iniciar_sessao(self) -> IniciarSessao:

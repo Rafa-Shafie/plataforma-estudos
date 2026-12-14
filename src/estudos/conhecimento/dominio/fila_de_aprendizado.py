@@ -85,6 +85,7 @@ class ItemDaFila:
         registrado_em: datetime,
         andamento: Andamento = Andamento.PENDENTE,
         aprofundamento: str | None = None,
+        descartado_em: datetime | None = None,
     ) -> None:
         self._id = id
         self._nome = _obrigatorio("O nome", nome, TAMANHO_MAXIMO_DO_NOME)
@@ -95,6 +96,7 @@ class ItemDaFila:
         self._registrado_em = exigir_fuso(registrado_em)
         self._andamento = andamento
         self._aprofundamento = aprofundamento
+        self._descartado_em = None if descartado_em is None else exigir_fuso(descartado_em)
 
     @classmethod
     def registrar(
@@ -153,6 +155,23 @@ class ItemDaFila:
     @property
     def registrado_em(self) -> datetime:
         return self._registrado_em
+
+    @property
+    def descartado_em(self) -> datetime | None:
+        return self._descartado_em
+
+    @property
+    def descartado(self) -> bool:
+        return self._descartado_em is not None
+
+    def descartar(self, agora: datetime) -> None:
+        """Sai da fila e fica no histórico. Descartar de novo não muda a data (ADR 0050)."""
+        if self._descartado_em is None:
+            self._descartado_em = exigir_fuso(agora)
+
+    def restaurar(self) -> None:
+        """Volta à fila com a prioridade e o andamento que tinha."""
+        self._descartado_em = None
 
     def priorizar(self, prioridade: Prioridade) -> None:
         self._prioridade = prioridade

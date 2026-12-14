@@ -66,6 +66,20 @@ def test_registrar_pelo_mcp_e_mudar_pela_pwa(fabrica: sessionmaker[Session]) -> 
     [relido] = pwa.get("/api/fila-de-aprendizado").json()
     assert (relido["andamento"], relido["prioridade"]) == ("estudado", "alta")
 
+    assert pwa.post(f"/api/fila-de-aprendizado/{item['item_id']}/descartar").status_code == 204
+
+    async def registrar_o_descartado() -> str:
+        async with Client(criar_servidor_mcp(aplicacao.transacao)) as cliente:
+            resultado = await cliente.call_tool(
+                "registrar_na_fila_de_aprendizado", {"itens": [ITEM]}
+            )
+            assert not resultado.is_error, resultado.content
+            assert resultado.structured_content is not None
+            [registro] = resultado.structured_content["registros"]
+            return str(registro["desfecho"])
+
+    assert anyio.run(registrar_o_descartado) == "descartado"
+
     def contar(tabela: str) -> Any:
         with fabrica() as sessao:
             return sessao.execute(text(f"select count(*) from {tabela}")).scalar_one()

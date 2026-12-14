@@ -41,7 +41,9 @@ DESCRICAO_DE_REGISTRAR = (
     "nome que está. "
     "Cada registro volta com um desfecho: criado; ja_na_fila (nada mudou); reaberto ou "
     "aprofundado (com aprofundar); parecido (não foi criado: se o item devolvido é o mesmo "
-    "assunto, deixe assim; se é outro, repita com confirmo_que_e_diferente). "
+    "assunto, deixe assim; se é outro, repita com confirmo_que_e_diferente); descartado "
+    "(o Rafael recusou este assunto: nada foi criado, não insista nem registre de novo com "
+    "outras palavras). "
     "A prioridade que vale é a dele: depois de criado o item, só ele muda, na PWA. "
     "Nunca escreva nome de empresa ou cliente, dado interno do trabalho, dado pessoal nem "
     "enunciado de prova. "
@@ -49,7 +51,8 @@ DESCRICAO_DE_REGISTRAR = (
 )
 DESCRICAO_DE_CONSULTAR_A_FILA = (
     "A fila de aprendizado do Rafael: o que ele quer estudar, na ordem (em estudo, pendentes "
-    "por prioridade, adiados e estudados). Use antes de registrar, para não repetir. Só lê."
+    "por prioridade, adiados e estudados) e, à parte, os assuntos que ele descartou. Use "
+    "antes de registrar, para não repetir nem voltar ao que foi descartado. Só lê."
 )
 
 
@@ -96,7 +99,7 @@ class RegistroOut(BaseModel):
     nome: str = Field(description="O nome como você mandou.")
     desfecho: Desfecho
     item: ItemDaFilaOut = Field(
-        description="O item criado ou achado; em `parecido`, aquele com que o seu se parece."
+        description="O item criado ou achado; em `parecido` e `descartado`, o que já existia."
     )
 
 
@@ -104,9 +107,17 @@ class RegistrosOut(BaseModel):
     registros: list[RegistroOut]
 
 
+class AssuntoDescartadoOut(BaseModel):
+    nome: str
+    area: str
+
+
 class FilaOut(BaseModel):
     itens: list[ItemDaFilaOut]
     ficaram_de_fora: int = Field(description="Se não for zero, filtre.")
+    descartados: list[AssuntoDescartadoOut] = Field(
+        description="Assuntos que o Rafael recusou: não registre nenhum deles de novo."
+    )
 
 
 def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> None:
@@ -128,6 +139,9 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
         return FilaOut(
             itens=[item_da_fila_out(item) for item in fila.itens],
             ficaram_de_fora=fila.ficaram_de_fora,
+            descartados=[
+                AssuntoDescartadoOut(nome=item.nome, area=item.area) for item in fila.descartados
+            ],
         )
 
     @servidor.tool(description=DESCRICAO_DE_REGISTRAR, annotations=SO_ANOTA)

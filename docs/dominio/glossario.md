@@ -33,6 +33,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Prioridade** | Alta, média ou baixa. Ordena a fila; a baixa continua à vista. | CON |
 | **Origem do item** | De onde veio a necessidade: projeto, curso, livro, artigo, conversa ou outro, com o nome se ajudar. | CON |
 | **Aprofundar** | Pedir mais de um assunto que já está na fila: guarda o novo motivo e reabre o estudado ou adiado, sem criar outro item. | CON |
+| **Item descartado** | Assunto que o Rafael tirou da fila. Fica guardado, pode ser restaurado e o assistente não o registra de novo. Não é um andamento (ADR 0050). | CON |
 | **Outbox** | Tabela de eventos a publicar, escrita na mesma transação do dado; alimenta a projeção sem divergir e guarda o histórico. | TRA |
 
 ## Prática

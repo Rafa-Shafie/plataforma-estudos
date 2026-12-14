@@ -83,6 +83,7 @@ export function umItemDaFila(id: string, parcial: Partial<ItemDaFila> = {}): Ite
     aprofundamento: null,
     registrado_em: "2026-12-02T12:00:00-03:00",
     conceito_id: null,
+    descartado_em: null,
     ...parcial,
   };
 }
@@ -131,6 +132,25 @@ export class ApiFalsa implements Api {
 
   mudarItemDaFila(itemId: string, mudanca: MudancaNaFila): Promise<void> {
     return this.acao(`mudarItemDaFila:${itemId}:${JSON.stringify(mudanca)}`);
+  }
+
+  descartarItemDaFila(itemId: string): Promise<void> {
+    return this.acao(`descartarItemDaFila:${itemId}`).then(() => {
+      this.marcarDescarte(itemId, "2026-12-14T12:00:00Z");
+    });
+  }
+
+  restaurarItemDaFila(itemId: string): Promise<void> {
+    return this.acao(`restaurarItemDaFila:${itemId}`).then(() => {
+      this.marcarDescarte(itemId, null);
+    });
+  }
+
+  private marcarDescarte(itemId: string, descartado_em: string | null): void {
+    if (this.fila instanceof ErroDaApi) return;
+    this.fila = this.fila.map((item) =>
+      item.item_id === itemId ? { ...item, descartado_em } : item,
+    );
   }
 
   conceitos: Conceito[] = [];
