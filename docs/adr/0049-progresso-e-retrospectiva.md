@@ -1,6 +1,6 @@
 # 0049 — Aba Progresso e retrospectiva do ano
 
-- **Status:** Proposta · **Data:** 2026-12-12 · **Origem:** pedido do Rafael em 2026-12-12; antecipa parte do que o briefing prevê para a F3 e a F5
+- **Status:** Aceita (2026-12-14) · **Data:** 2026-12-12 · **Origem:** pedido do Rafael em 2026-12-12; antecipa parte do que o briefing prevê para a F3 e a F5
 
 ## Contexto
 O Rafael quer ver quanto estuda, onde vai bem ou mal e quando a confiança enganou. Não há tela planejada para isso. O dado já existe: cada resposta grava o evento `RevisaoRegistrada` no outbox.
