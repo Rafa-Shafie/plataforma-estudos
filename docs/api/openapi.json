@@ -37,6 +37,64 @@
         "title": "AprovarTudoIn",
         "type": "object"
       },
+      "AproveitamentoOut": {
+        "properties": {
+          "acertos": {
+            "title": "Acertos",
+            "type": "integer"
+          },
+          "faixa": {
+            "$ref": "#/components/schemas/Faixa"
+          },
+          "percentual": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentual"
+          },
+          "respostas": {
+            "title": "Respostas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "acertos",
+          "respostas",
+          "percentual",
+          "faixa"
+        ],
+        "title": "AproveitamentoOut",
+        "type": "object"
+      },
+      "AreaOut": {
+        "properties": {
+          "aproveitamento": {
+            "$ref": "#/components/schemas/AproveitamentoOut"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          }
+        },
+        "required": [
+          "area",
+          "aproveitamento"
+        ],
+        "title": "AreaOut",
+        "type": "object"
+      },
       "AreasIn": {
         "properties": {
           "areas": {
@@ -683,6 +741,41 @@
         "title": "ConceitoEditadoIn",
         "type": "object"
       },
+      "ConceitoMedidoOut": {
+        "properties": {
+          "aproveitamento": {
+            "$ref": "#/components/schemas/AproveitamentoOut"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "nome",
+          "area",
+          "aproveitamento"
+        ],
+        "title": "ConceitoMedidoOut",
+        "type": "object"
+      },
       "ConceitoNovoIn": {
         "properties": {
           "area": {
@@ -820,6 +913,22 @@
         "title": "Confianca",
         "type": "string"
       },
+      "ConfiancaOut": {
+        "properties": {
+          "aproveitamento": {
+            "$ref": "#/components/schemas/AproveitamentoOut"
+          },
+          "confianca": {
+            "$ref": "#/components/schemas/Confianca"
+          }
+        },
+        "required": [
+          "confianca",
+          "aproveitamento"
+        ],
+        "title": "ConfiancaOut",
+        "type": "object"
+      },
       "CorrecaoIn": {
         "properties": {
           "frente": {
@@ -841,6 +950,89 @@
           "verso"
         ],
         "title": "CorrecaoIn",
+        "type": "object"
+      },
+      "DiaDeRevisaoOut": {
+        "properties": {
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "dia": {
+            "format": "date",
+            "title": "Dia",
+            "type": "string"
+          },
+          "respostas": {
+            "title": "Respostas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dia",
+          "respostas",
+          "cards"
+        ],
+        "title": "DiaDeRevisaoOut",
+        "type": "object"
+      },
+      "EnganoOut": {
+        "properties": {
+          "card_id": {
+            "format": "uuid",
+            "title": "Card Id",
+            "type": "string"
+          },
+          "conceito": {
+            "title": "Conceito",
+            "type": "string"
+          },
+          "confianca": {
+            "$ref": "#/components/schemas/Confianca"
+          },
+          "dia": {
+            "format": "date",
+            "title": "Dia",
+            "type": "string"
+          },
+          "frente": {
+            "title": "Frente",
+            "type": "string"
+          },
+          "nota": {
+            "$ref": "#/components/schemas/Nota"
+          }
+        },
+        "required": [
+          "card_id",
+          "frente",
+          "conceito",
+          "dia",
+          "confianca",
+          "nota"
+        ],
+        "title": "EnganoOut",
+        "type": "object"
+      },
+      "EnganosOut": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/EnganoOut"
+            },
+            "title": "Itens",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "itens"
+        ],
+        "title": "EnganosOut",
         "type": "object"
       },
       "EntradaAutomaticaOut": {
@@ -925,6 +1117,16 @@
         ],
         "title": "ErroOut",
         "type": "object"
+      },
+      "Faixa": {
+        "enum": [
+          "mal",
+          "mais_ou_menos",
+          "bem",
+          "dados_insuficientes"
+        ],
+        "title": "Faixa",
+        "type": "string"
       },
       "ItemDaFilaOut": {
         "properties": {
@@ -1094,6 +1296,34 @@
         "title": "Nota",
         "type": "string"
       },
+      "NotasOut": {
+        "properties": {
+          "bom": {
+            "title": "Bom",
+            "type": "integer"
+          },
+          "dificil": {
+            "title": "Dificil",
+            "type": "integer"
+          },
+          "errei": {
+            "title": "Errei",
+            "type": "integer"
+          },
+          "facil": {
+            "title": "Facil",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "errei",
+          "dificil",
+          "bom",
+          "facil"
+        ],
+        "title": "NotasOut",
+        "type": "object"
+      },
       "OrigemDoCard": {
         "description": "De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).",
         "enum": [
@@ -1174,6 +1404,86 @@
         ],
         "title": "Prioridade",
         "type": "string"
+      },
+      "ProgressoOut": {
+        "properties": {
+          "achava_que_nao": {
+            "$ref": "#/components/schemas/EnganosOut"
+          },
+          "achava_que_sabia": {
+            "$ref": "#/components/schemas/EnganosOut"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaOut"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "conceitos": {
+            "items": {
+              "$ref": "#/components/schemas/ConceitoMedidoOut"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "confianca": {
+            "items": {
+              "$ref": "#/components/schemas/ConfiancaOut"
+            },
+            "title": "Confianca",
+            "type": "array"
+          },
+          "geral": {
+            "$ref": "#/components/schemas/AproveitamentoOut"
+          },
+          "hoje": {
+            "format": "date",
+            "title": "Hoje",
+            "type": "string"
+          },
+          "meta_de_novos": {
+            "title": "Meta De Novos",
+            "type": "integer"
+          },
+          "notas": {
+            "$ref": "#/components/schemas/NotasOut"
+          },
+          "recorte": {
+            "$ref": "#/components/schemas/Recorte"
+          },
+          "sem_confianca": {
+            "title": "Sem Confianca",
+            "type": "integer"
+          },
+          "ultimos_dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDeRevisaoOut"
+            },
+            "title": "Ultimos Dias",
+            "type": "array"
+          },
+          "volumes": {
+            "$ref": "#/components/schemas/VolumesOut"
+          }
+        },
+        "required": [
+          "hoje",
+          "meta_de_novos",
+          "volumes",
+          "ultimos_dias",
+          "recorte",
+          "notas",
+          "geral",
+          "areas",
+          "conceitos",
+          "confianca",
+          "sem_confianca",
+          "achava_que_sabia",
+          "achava_que_nao"
+        ],
+        "title": "ProgressoOut",
+        "type": "object"
       },
       "PropostaCriadaOut": {
         "properties": {
@@ -1294,6 +1604,18 @@
         ],
         "title": "PropostasDoConceitoOut",
         "type": "object"
+      },
+      "Recorte": {
+        "description": "O período mostrado. A semana vai de segunda a domingo.",
+        "enum": [
+          "hoje",
+          "semana",
+          "mes",
+          "ano",
+          "tudo"
+        ],
+        "title": "Recorte",
+        "type": "string"
       },
       "RespostaIn": {
         "properties": {
@@ -1459,6 +1781,53 @@
         ],
         "title": "Veredito",
         "type": "string"
+      },
+      "VolumeOut": {
+        "properties": {
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "novos": {
+            "title": "Novos",
+            "type": "integer"
+          },
+          "respostas": {
+            "title": "Respostas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "respostas",
+          "cards",
+          "novos"
+        ],
+        "title": "VolumeOut",
+        "type": "object"
+      },
+      "VolumesOut": {
+        "properties": {
+          "ano": {
+            "$ref": "#/components/schemas/VolumeOut"
+          },
+          "hoje": {
+            "$ref": "#/components/schemas/VolumeOut"
+          },
+          "mes": {
+            "$ref": "#/components/schemas/VolumeOut"
+          },
+          "semana": {
+            "$ref": "#/components/schemas/VolumeOut"
+          }
+        },
+        "required": [
+          "hoje",
+          "semana",
+          "mes",
+          "ano"
+        ],
+        "title": "VolumesOut",
+        "type": "object"
       }
     }
   },
@@ -3106,6 +3475,69 @@
         "summary": "Restaurar Item Da Fila",
         "tags": [
           "Conhecimento"
+        ]
+      }
+    },
+    "/api/progresso": {
+      "get": {
+        "description": "Quanto foi revisado e como foi (ADR 0049). Nunca traz a resposta de um card.",
+        "operationId": "consultar_progresso",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "recorte",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Recorte",
+              "default": "mes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Progresso",
+        "tags": [
+          "Avaliação"
         ]
       }
     },

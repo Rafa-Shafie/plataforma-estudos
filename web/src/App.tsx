@@ -5,16 +5,18 @@ import { Aprender } from "./aprender/Aprender";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
 import { contarPendentes } from "./aprovacao/formulario";
+import { Progresso } from "./progresso/Progresso";
 import { Revisao } from "./revisao/Revisao";
 
 const apiDoServidor = criarApi();
 
-type Tela = "revisar" | "aprender" | "conceitos" | "aprovar";
+type Tela = "revisar" | "aprender" | "conceitos" | "aprovar" | "progresso";
 
 // A tela fica no endereço (#/aprovar): voltar do navegador e atalho na tela inicial funcionam.
 function telaDoEndereco(endereco: string): Tela {
   const [, tela] = endereco.split("/");
   if (tela === "aprender" || tela === "conceitos" || tela === "aprovar") return tela;
+  if (tela === "progresso") return tela;
   return "revisar";
 }
 
@@ -73,6 +75,9 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
             </span>
           )}
         </a>
+        <a href="#/progresso" aria-current={tela === "progresso" ? "page" : undefined}>
+          Progresso
+        </a>
       </nav>
       {tela === "revisar" && <Revisao api={api} />}
       {tela === "aprender" && <Aprender api={api} />}
@@ -86,6 +91,7 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         />
       )}
       {tela === "aprovar" && <Aprovacao api={api} aoMudarPendentes={setPendentes} />}
+      {tela === "progresso" && <Progresso api={api} />}
     </>
   );
 }

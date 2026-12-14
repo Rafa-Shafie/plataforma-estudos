@@ -52,6 +52,17 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Aprovação" })).toBeInTheDocument();
   });
 
+  it("a aba Progresso abre pelo endereço", async () => {
+    const usuario = userEvent.setup();
+    render(<App api={new ApiFalsa([])} />);
+    await screen.findByRole("heading", { name: "Revisão" });
+
+    await usuario.click(screen.getByRole("link", { name: "Progresso" }));
+
+    expect(await screen.findByRole("heading", { name: "Progresso" })).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/progresso");
+  });
+
   it("a aba Conceitos abre a lista e a página de um conceito pelo endereço", async () => {
     const api = new ApiFalsa([]);
     api.conceitos = [

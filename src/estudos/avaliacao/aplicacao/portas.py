@@ -1,0 +1,49 @@
+"""O que Avaliação precisa de fora."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Protocol
+
+from estudos.avaliacao.dominio.progresso import Resposta
+from estudos.pratica.contratos.eventos import RevisaoRegistrada
+
+
+@dataclass(frozen=True)
+class RevisaoPublicada:
+    """Um evento de revisão e a posição dele na fila de publicação."""
+
+    posicao: int
+    evento: RevisaoRegistrada
+
+
+class RevisoesPublicadas(Protocol):
+    """Os eventos de revisão que Prática publicou (ADR 0005 e ADR 0006)."""
+
+    def a_partir_de(self, posicao: int) -> Sequence[RevisaoPublicada]:
+        """Os publicados depois da posição dada, na ordem."""
+        ...
+
+
+class RepositorioDeRespostas(Protocol):
+    """O modelo de leitura de Avaliação (ADR 0049)."""
+
+    def ultima_posicao(self) -> int:
+        """A maior posição já guardada, ou zero."""
+        ...
+
+    def registrar(self, respostas: Sequence[Resposta]) -> None:
+        """Guarda as novas. Uma posição já guardada fica como está."""
+        ...
+
+    def listar(self) -> Sequence[Resposta]:
+        """Todas, na ordem em que foram respondidas e depois pela posição."""
+        ...
+
+
+class Calendario(Protocol):
+    def dia_de_estudo(self, instante: datetime) -> date:
+        """Em que dia de estudo cai o instante (ADR 0020)."""
+        ...

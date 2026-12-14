@@ -87,6 +87,14 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 
 | Termo | Definição | Ctx |
 |---|---|---|
+| **Progresso** | A tela do quanto o Rafael revisou e de como se saiu (ADR 0049). Não mede tempo nem domínio. | AVA |
+| **Acerto** | Resposta com nota difícil, bom ou fácil. Errei é o contrário. | AVA |
+| **Primeira resposta do dia** | A primeira de um card no dia de estudo. Só ela conta no aproveitamento e na confiança; as repetições entram no volume. | AVA |
+| **Aproveitamento** | Parte de acertos nas primeiras respostas, de uma área, de um conceito ou de tudo. Não é o domínio do conceito. | AVA |
+| **Faixa do aproveitamento** | Bem (85% ou mais), mais ou menos (60% a 84%), mal (menos de 60%) ou dados insuficientes (menos de 5 respostas). | AVA |
+| **Achava que sabia** | Marcou seguro ou certeza e errou. | AVA |
+| **Achava que não** | Marcou chutando e acertou. | AVA |
+| **Recorte** | O período que o Progresso mostra: hoje, semana (de segunda a domingo), mês, ano ou tudo. | AVA |
 | **Domínio do conceito** | Estimativa de quanto o Rafael sabe um conceito (BKT + Elo atrás de `EstimadorDeDominio`). | AVA |
 | **Evidência** | Resultado observado ligado a um conceito, com fonte, peso, dificuldade do item e confiança declarada. Peso e dificuldade são calculados por código. | AVA |
 | **Fonte de evidência** | De onde veio a evidência. Na faculdade, da mais fraca à mais forte: fixação ("Verificando o aprendizado"), lista, simulado, gabarito da AV. Repetir a mesma lista vale menos. | AVA |

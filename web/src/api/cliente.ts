@@ -26,6 +26,11 @@ export type MudancaNaFila = components["schemas"]["MudancaNaFilaIn"];
 export type Andamento = components["schemas"]["Andamento"];
 export type Prioridade = components["schemas"]["Prioridade"];
 export type TipoDeOrigem = components["schemas"]["TipoDeOrigem"];
+export type Progresso = components["schemas"]["ProgressoOut"];
+export type Recorte = components["schemas"]["Recorte"];
+export type Aproveitamento = components["schemas"]["AproveitamentoOut"];
+export type Faixa = components["schemas"]["Faixa"];
+export type Enganos = components["schemas"]["EnganosOut"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -101,7 +106,12 @@ export interface ApiDeConceitos {
   criarCard(conceitoId: string, frente: string, verso: string): Promise<void>;
 }
 
-export type Api = ApiDeRevisao & ApiDeAprovacao & ApiDaFila & ApiDeConceitos;
+/** A aba Progresso (ADR 0049). As contas vêm prontas do servidor. */
+export interface ApiDeProgresso {
+  buscarProgresso(recorte: Recorte): Promise<Progresso>;
+}
+
+export type Api = ApiDeRevisao & ApiDeAprovacao & ApiDaFila & ApiDeConceitos & ApiDeProgresso;
 
 export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const cliente = createClient<paths>({ baseUrl, ...(buscar && { fetch: buscar }) });
@@ -113,6 +123,8 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         cliente.GET("/api/sessao", { params: { query: continuar ? { continuar } : {} } }),
       ),
     buscarFila: () => comDados(() => cliente.GET("/api/fila-de-aprendizado")),
+    buscarProgresso: (recorte) =>
+      comDados(() => cliente.GET("/api/progresso", { params: { query: { recorte } } })),
     mudarItemDaFila: (itemId, mudanca) =>
       semDados(() =>
         cliente.PATCH("/api/fila-de-aprendizado/{item_id}", {
