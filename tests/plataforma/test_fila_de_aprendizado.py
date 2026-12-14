@@ -150,3 +150,32 @@ def test_a_pwa_recebe_erro_claro() -> None:
 
     assert (sumido.status_code, sumido.json()["erro"]) == (404, "item_da_fila_nao_encontrado")
     assert (invalido.status_code, invalido.json()["erro"]) == (422, "pedido_invalido")
+
+
+def test_a_pwa_descarta_o_assistente_nao_recria_e_da_para_restaurar() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    _chamar(aplicacao, REGISTRAR, itens=[_item("Webhooks"), _item("Métodos HTTP")])
+    cliente = aplicacao.cliente()
+    webhooks = next(i for i in cliente.get(ROTA).json() if i["nome"] == "Webhooks")
+
+    assert cliente.post(f"{ROTA}/{webhooks['item_id']}/descartar").status_code == 204
+
+    consulta = _chamar(aplicacao, CONSULTAR)
+    assert [i["nome"] for i in consulta["itens"]] == ["Métodos HTTP"]
+    assert consulta["descartados"] == [{"nome": "Webhooks", "area": "Sistemas Distribuídos"}]
+    [registro] = _chamar(aplicacao, REGISTRAR, itens=[_item("Webhooks")])["registros"]
+    assert registro["desfecho"] == "descartado"
+    assert registro["item"]["descartado_em"] is not None
+    na_pwa = [(i["nome"], i["descartado_em"] is None) for i in cliente.get(ROTA).json()]
+    assert na_pwa == [("Métodos HTTP", True), ("Webhooks", False)]
+
+    assert cliente.post(f"{ROTA}/{webhooks['item_id']}/restaurar").status_code == 204
+
+    assert len(_chamar(aplicacao, CONSULTAR)["itens"]) == 2
+    assert _chamar(aplicacao, CONSULTAR)["descartados"] == []
+
+
+def test_descartar_o_que_nao_existe_e_404() -> None:
+    resposta = AplicacaoEmMemoria().cliente().post(f"{ROTA}/{UUID(int=404)}/descartar")
+
+    assert (resposta.status_code, resposta.json()["erro"]) == (404, "item_da_fila_nao_encontrado")

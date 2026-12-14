@@ -87,6 +87,9 @@ export interface ApiDeAprovacao {
 export interface ApiDaFila {
   buscarFila(): Promise<ItemDaFila[]>;
   mudarItemDaFila(itemId: string, mudanca: MudancaNaFila): Promise<void>;
+  /** Sai da fila e fica no histórico (ADR 0050). */
+  descartarItemDaFila(itemId: string): Promise<void>;
+  restaurarItemDaFila(itemId: string): Promise<void>;
 }
 
 /** A aba Conceitos (ADR 0030). */
@@ -115,6 +118,18 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         cliente.PATCH("/api/fila-de-aprendizado/{item_id}", {
           params: { path: { item_id: itemId } },
           body: mudanca,
+        }),
+      ),
+    descartarItemDaFila: (itemId) =>
+      semDados(() =>
+        cliente.POST("/api/fila-de-aprendizado/{item_id}/descartar", {
+          params: { path: { item_id: itemId } },
+        }),
+      ),
+    restaurarItemDaFila: (itemId) =>
+      semDados(() =>
+        cliente.POST("/api/fila-de-aprendizado/{item_id}/restaurar", {
+          params: { path: { item_id: itemId } },
         }),
       ),
     responder: (cardId, nota, confianca) =>

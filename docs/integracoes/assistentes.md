@@ -117,7 +117,7 @@ Card é só para o que o Rafael **já estudou**. O que apareceu num projeto, cur
 
 O método dele: problema real → fundamentos teóricos → implementação → testes e reflexão → revisão no Sabiá → documentação no Segundo Cérebro → utilização e melhoria. A fila é o começo; o card vem na revisão, depois de estudar.
 
-1. `consultar_fila_de_aprendizado` primeiro. Se o assunto já está lá com outro nome ("N+1" e "Consultas N mais 1"), use o nome que está: o servidor não reconhece sinônimo.
+1. `consultar_fila_de_aprendizado` primeiro. Ela traz à parte, em `descartados`, o que ele recusou: não registre esses assuntos, nem com outras palavras. Se o assunto já está lá com outro nome ("N+1" e "Consultas N mais 1"), use o nome que está: o servidor não reconhece sinônimo.
 2. `registrar_na_fila_de_aprendizado`:
 
 ```json
@@ -141,6 +141,7 @@ O método dele: problema real → fundamentos teóricos → implementação → 
 | `ja_na_fila` | nada mudou | não insistir |
 | `reaberto` / `aprofundado` | com `aprofundar: true`, guardou o novo motivo; o estudado ou adiado voltou a pendente | avisar |
 | `parecido` | **não** entrou: há um item de nome parecido, devolvido em `item` | se é o mesmo assunto, deixar; se é outro, repetir com `confirmo_que_e_diferente: true` |
+| `descartado` | **não** entrou: ele descartou esse assunto | não insistir; só ele restaura, na PWA (ADR 0050) |
 
 `item.conceito_id` preenchido quer dizer que o Sabiá já tem um conceito com esse nome: veja os cards em `consultar_conceitos` e não proponha de novo.
 

@@ -22,7 +22,12 @@ from estudos.conhecimento.aplicacao.erros import (
     ItemDaFilaNaoEncontrado,
     ItensDemaisNaFila,
 )
-from estudos.conhecimento.aplicacao.fila_de_aprendizado import ConsultarFila, MudarItemDaFila
+from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
+    ConsultarFila,
+    DescartarItemDaFila,
+    MudarItemDaFila,
+    RestaurarItemDaFila,
+)
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.conhecimento.contratos.conceito import (
@@ -64,6 +69,10 @@ class CasosDeUsoDeConhecimento(Protocol):
     def consultar_fila(self) -> ConsultarFila: ...
 
     def mudar_item_da_fila(self) -> MudarItemDaFila: ...
+
+    def descartar_item_da_fila(self) -> DescartarItemDaFila: ...
+
+    def restaurar_item_da_fila(self) -> RestaurarItemDaFila: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeConhecimento]]
@@ -143,10 +152,10 @@ def criar_router(transacao: Transacao) -> APIRouter:
 
     @router.get("/fila-de-aprendizado")
     def consultar_fila_de_aprendizado() -> list[ItemDaFilaOut]:
-        """O que falta estudar, na ordem (ADR 0047)."""
+        """O que falta estudar, na ordem, e depois os descartados (ADRs 0047 e 0050)."""
         with transacao() as casos:
             fila = casos.consultar_fila().executar()
-        return [item_da_fila_out(item) for item in fila.itens]
+        return [item_da_fila_out(item) for item in (*fila.itens, *fila.descartados)]
 
     @router.patch("/fila-de-aprendizado/{item_id}", status_code=204)
     def mudar_item_da_fila(item_id: UUID, pedido: MudancaNaFilaIn) -> None:
@@ -157,6 +166,18 @@ def criar_router(transacao: Transacao) -> APIRouter:
                 prioridade=pedido.prioridade,
                 andamento=pedido.andamento,
             )
+
+    @router.post("/fila-de-aprendizado/{item_id}/descartar", status_code=204)
+    def descartar_item_da_fila(item_id: UUID) -> None:
+        """Tira da fila e guarda no histórico; o assistente não recria (ADR 0050)."""
+        with transacao() as casos:
+            casos.descartar_item_da_fila().executar(item_id=ItemId(item_id))
+
+    @router.post("/fila-de-aprendizado/{item_id}/restaurar", status_code=204)
+    def restaurar_item_da_fila(item_id: UUID) -> None:
+        """Devolve à fila um item descartado."""
+        with transacao() as casos:
+            casos.restaurar_item_da_fila().executar(item_id=ItemId(item_id))
 
     # Descartar o conceito leva junto os cards propostos dele: a rota mora em Prática (ADR 0025).
 

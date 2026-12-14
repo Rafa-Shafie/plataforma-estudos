@@ -47,6 +47,7 @@ class RepositorioDaFilaPostgres:
                 contexto=item.contexto,
                 aprofundamento=item.aprofundamento,
                 registrado_em=item.registrado_em,
+                descartado_em=item.descartado_em,
             )
         )
         self._sessao.flush()
@@ -69,4 +70,5 @@ def _para_dominio(registro: ItemDaFilaRegistro) -> ItemDaFila:
         registrado_em=registro.registrado_em,
         andamento=Andamento(registro.andamento),
         aprofundamento=registro.aprofundamento,
+        descartado_em=registro.descartado_em,
     )

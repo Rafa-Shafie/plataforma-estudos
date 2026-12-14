@@ -25,6 +25,9 @@ class ItemDaFilaOut(BaseModel):
     conceito_id: UUID | None = Field(
         description="O conceito de mesmo nome que já existe no Sabiá, se houver."
     )
+    descartado_em: datetime | None = Field(
+        description="Preenchido quando o Rafael descartou o assunto."
+    )
 
 
 def item_da_fila_out(item: ItemListado) -> ItemDaFilaOut:
@@ -40,4 +43,5 @@ def item_da_fila_out(item: ItemListado) -> ItemDaFilaOut:
         aprofundamento=item.aprofundamento,
         registrado_em=item.registrado_em,
         conceito_id=item.conceito_id,
+        descartado_em=item.descartado_em,
     )

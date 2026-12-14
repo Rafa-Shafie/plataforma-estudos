@@ -210,3 +210,22 @@ def test_a_ordem_e_andamento_depois_prioridade_depois_o_mais_antigo() -> None:
     ]
 
     assert [i.nome for i in sorted(itens, key=ordem_na_fila)] == ["a", "b1", "b2", "c", "d", "e"]
+
+
+def test_descartar_guarda_a_primeira_data_e_restaurar_devolve_como_estava() -> None:
+    item = _item(andamento=Andamento.EM_ESTUDO, prioridade=Prioridade.ALTA)
+
+    item.descartar(AGORA)
+    item.descartar(AGORA + timedelta(days=1))
+
+    assert (item.descartado, item.descartado_em) == (True, AGORA)
+
+    item.restaurar()
+
+    assert (item.descartado, item.descartado_em) == (False, None)
+    assert (item.andamento, item.prioridade) == (Andamento.EM_ESTUDO, Prioridade.ALTA)
+
+
+def test_o_descarte_exige_data_com_fuso() -> None:
+    with pytest.raises(InstanteSemFuso):
+        _item().descartar(datetime(2026, 12, 2, 12, 0))

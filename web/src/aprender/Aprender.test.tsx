@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -75,6 +75,44 @@ describe("Aprender", () => {
       'mudarItemDaFila:i1:{"prioridade":"baixa"}',
       'mudarItemDaFila:i1:{"andamento":"em_estudo"}',
     ]);
+  });
+
+  it("descarta só depois de confirmar, e dá para desfazer na hora", async () => {
+    const api = comFila(WEBHOOKS);
+    const usuario = userEvent.setup();
+    render(<Aprender api={api} />);
+    const item = await screen.findByRole("article", { name: "Webhooks" });
+
+    await usuario.click(within(item).getByRole("button", { name: "Descartar" }));
+    await usuario.click(within(item).getByRole("button", { name: "Cancelar" }));
+    expect(api.acoes).toEqual([]);
+
+    await usuario.click(within(item).getByRole("button", { name: "Descartar" }));
+    await usuario.click(within(item).getByRole("button", { name: "Confirmar descarte" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("“Webhooks” foi descartado.");
+    await waitFor(() => {
+      expect(screen.queryByRole("article", { name: "Webhooks" })).not.toBeInTheDocument();
+    });
+
+    await usuario.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(await screen.findByRole("article", { name: "Webhooks" })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(api.acoes).toEqual(["descartarItemDaFila:i1", "restaurarItemDaFila:i1"]);
+  });
+
+  it("guarda os descartados à parte, para restaurar depois", async () => {
+    const api = comFila(umItemDaFila("d", { nome: "CORS", descartado_em: "2026-12-14T10:00:00Z" }));
+    const usuario = userEvent.setup();
+    render(<Aprender api={api} />);
+
+    expect(await screen.findByText("A fila está vazia")).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "CORS" })).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByText("Descartados (1)"));
+    await usuario.click(screen.getByRole("button", { name: "Restaurar CORS" }));
+
+    expect(await screen.findByRole("article", { name: "CORS" })).toBeInTheDocument();
+    expect(api.acoes).toEqual(["restaurarItemDaFila:d"]);
   });
 
   it("vazia, explica como a fila se enche e não cria card", async () => {

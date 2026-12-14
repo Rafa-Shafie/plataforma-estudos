@@ -6,7 +6,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "A fila de aprendizado do Rafael: o que ele quer estudar, na ordem (em estudo, pendentes por prioridade, adiados e estudados). Use antes de registrar, para não repetir. Só lê.",
+      "description": "A fila de aprendizado do Rafael: o que ele quer estudar, na ordem (em estudo, pendentes por prioridade, adiados e estudados) e, à parte, os assuntos que ele descartou. Use antes de registrar, para não repetir nem voltar ao que foi descartado. Só lê.",
       "inputSchema": {
         "$defs": {
           "Andamento": {
@@ -82,6 +82,24 @@
             "title": "Andamento",
             "type": "string"
           },
+          "AssuntoDescartadoOut": {
+            "properties": {
+              "area": {
+                "title": "Area",
+                "type": "string"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              }
+            },
+            "required": [
+              "nome",
+              "area"
+            ],
+            "title": "AssuntoDescartadoOut",
+            "type": "object"
+          },
           "ItemDaFilaOut": {
             "properties": {
               "andamento": {
@@ -120,6 +138,19 @@
                 "description": "Por que aprender.",
                 "title": "Contexto",
                 "type": "string"
+              },
+              "descartado_em": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Preenchido quando o Rafael descartou o assunto.",
+                "title": "Descartado Em"
               },
               "item_id": {
                 "format": "uuid",
@@ -164,7 +195,8 @@
               "contexto",
               "aprofundamento",
               "registrado_em",
-              "conceito_id"
+              "conceito_id",
+              "descartado_em"
             ],
             "title": "ItemDaFilaOut",
             "type": "object"
@@ -192,6 +224,14 @@
           }
         },
         "properties": {
+          "descartados": {
+            "description": "Assuntos que o Rafael recusou: não registre nenhum deles de novo.",
+            "items": {
+              "$ref": "#/$defs/AssuntoDescartadoOut"
+            },
+            "title": "Descartados",
+            "type": "array"
+          },
           "ficaram_de_fora": {
             "description": "Se não for zero, filtre.",
             "title": "Ficaram De Fora",
@@ -207,7 +247,8 @@
         },
         "required": [
           "itens",
-          "ficaram_de_fora"
+          "ficaram_de_fora",
+          "descartados"
         ],
         "title": "FilaOut",
         "type": "object"
@@ -220,7 +261,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Anota na fila de aprendizado do Rafael o que ele precisa estudar e ainda não estudou, visto num projeto, curso, livro ou conversa. Não cria card nem conceito: card só depois que ele estudar. Antes, use consultar_fila_de_aprendizado: se o assunto já está lá com outro nome, use o nome que está. Cada registro volta com um desfecho: criado; ja_na_fila (nada mudou); reaberto ou aprofundado (com aprofundar); parecido (não foi criado: se o item devolvido é o mesmo assunto, deixe assim; se é outro, repita com confirmo_que_e_diferente). A prioridade que vale é a dele: depois de criado o item, só ele muda, na PWA. Nunca escreva nome de empresa ou cliente, dado interno do trabalho, dado pessoal nem enunciado de prova. No máximo 20 itens por vez.",
+      "description": "Anota na fila de aprendizado do Rafael o que ele precisa estudar e ainda não estudou, visto num projeto, curso, livro ou conversa. Não cria card nem conceito: card só depois que ele estudar. Antes, use consultar_fila_de_aprendizado: se o assunto já está lá com outro nome, use o nome que está. Cada registro volta com um desfecho: criado; ja_na_fila (nada mudou); reaberto ou aprofundado (com aprofundar); parecido (não foi criado: se o item devolvido é o mesmo assunto, deixe assim; se é outro, repita com confirmo_que_e_diferente); descartado (o Rafael recusou este assunto: nada foi criado, não insista nem registre de novo com outras palavras). A prioridade que vale é a dele: depois de criado o item, só ele muda, na PWA. Nunca escreva nome de empresa ou cliente, dado interno do trabalho, dado pessoal nem enunciado de prova. No máximo 20 itens por vez.",
       "inputSchema": {
         "$defs": {
           "ItemParaAFilaIn": {
@@ -341,7 +382,8 @@
               "ja_na_fila",
               "reaberto",
               "aprofundado",
-              "parecido"
+              "parecido",
+              "descartado"
             ],
             "title": "Desfecho",
             "type": "string"
@@ -384,6 +426,19 @@
                 "description": "Por que aprender.",
                 "title": "Contexto",
                 "type": "string"
+              },
+              "descartado_em": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Preenchido quando o Rafael descartou o assunto.",
+                "title": "Descartado Em"
               },
               "item_id": {
                 "format": "uuid",
@@ -428,7 +483,8 @@
               "contexto",
               "aprofundamento",
               "registrado_em",
-              "conceito_id"
+              "conceito_id",
+              "descartado_em"
             ],
             "title": "ItemDaFilaOut",
             "type": "object"
@@ -449,7 +505,7 @@
               },
               "item": {
                 "$ref": "#/$defs/ItemDaFilaOut",
-                "description": "O item criado ou achado; em `parecido`, aquele com que o seu se parece."
+                "description": "O item criado ou achado; em `parecido` e `descartado`, o que já existia."
               },
               "nome": {
                 "description": "O nome como você mandou.",

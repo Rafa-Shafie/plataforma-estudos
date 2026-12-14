@@ -965,6 +965,19 @@
             "title": "Contexto",
             "type": "string"
           },
+          "descartado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Preenchido quando o Rafael descartou o assunto.",
+            "title": "Descartado Em"
+          },
           "item_id": {
             "format": "uuid",
             "title": "Item Id",
@@ -1008,7 +1021,8 @@
           "contexto",
           "aprofundamento",
           "registrado_em",
-          "conceito_id"
+          "conceito_id",
+          "descartado_em"
         ],
         "title": "ItemDaFilaOut",
         "type": "object"
@@ -2860,7 +2874,7 @@
     },
     "/api/fila-de-aprendizado": {
       "get": {
-        "description": "O que falta estudar, na ordem (ADR 0047).",
+        "description": "O que falta estudar, na ordem, e depois os descartados (ADRs 0047 e 0050).",
         "operationId": "consultar_fila_de_aprendizado",
         "responses": {
           "200": {
@@ -2976,6 +2990,120 @@
           }
         },
         "summary": "Mudar Item Da Fila",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/fila-de-aprendizado/{item_id}/descartar": {
+      "post": {
+        "description": "Tira da fila e guarda no histórico; o assistente não recria (ADR 0050).",
+        "operationId": "descartar_item_da_fila",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Descartar Item Da Fila",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/fila-de-aprendizado/{item_id}/restaurar": {
+      "post": {
+        "description": "Devolve à fila um item descartado.",
+        "operationId": "restaurar_item_da_fila",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Restaurar Item Da Fila",
         "tags": [
           "Conhecimento"
         ]
