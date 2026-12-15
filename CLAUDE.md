@@ -50,6 +50,9 @@ PWA (REST) e MCP são duas portas de entrada para os **mesmos** casos de uso.
 - **Fluxo de git:** trabalho numa branch, commit, push da branch e PR são livres. Merge (`gh pr merge --squash --delete-branch`) só de trabalho com plano aprovado e **CI do GitHub verde** (`gh pr checks` antes). Nunca push na `main`, push forçado nem merge com `--admin` (o hook `scripts/hooks/proteger_travas.py` nega).
 - Quando o CI barrar algo, corrija a causa. Não contorne a trava.
 
+## Ecossistema
+- Ao concluir uma mudança importante (fatia, ADR aceita, mudança de status ou da próxima ação), atualize `projetos/sabia.md` no repositório privado `Rafa-Shafie/ecossistema`, com commit terminando em "Agente: <nome>". Se não tiver acesso, diga ao Rafael o que atualizar.
+
 ## Referências rápidas
 - Briefing: `docs/briefing.md` · ADRs: `docs/adr/` · Glossário e mapa: `docs/dominio/`
 - Fases: F0 fundação → F1 revisão (MVP) → F2 caderno de erros → F3 domínio e gargalos → F4 tutor e provas → F5 relatórios e passado → F6 personalização.
