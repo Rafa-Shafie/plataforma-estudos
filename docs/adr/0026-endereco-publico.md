@@ -1,16 +1,16 @@
-# 0026 — Endereço público: subdomínios do rafashafie.site
+# 0026 — Endereço público: dois subdomínios de um domínio próprio
 
 - **Status:** Aceita (2026-12-05) · **Data:** 2026-12-05 · **Origem:** ADR 0016 (hospedagem opção A), ADR 0023 (API sem login até a fatia 7) e ADR 0024 (PWA no iPhone); decisão do Rafael com o Claude do projeto em 2026-12-05
 
 ## Contexto
 A opção A (ADR 0016) põe a API e o MCP no notebook, atrás do Cloudflare Tunnel e do Access. Falta um endereço público: o Tunnel com endereço fixo e o Access precisam de um domínio com o DNS no Cloudflare. Sem ele, o iPhone não alcança a PWA (que também precisa de HTTPS para instalar), e o ChatGPT e o Claude não alcançam o MCP, porque chamam o servidor a partir da nuvem deles. O briefing pede custo recorrente zero e nada exposto sem login.
 
-O Rafael já tem o domínio do portfólio, `rafashafie.site`: registrado na Vercel, com o DNS no Cloudflare.
+O Rafael já tem um domínio próprio (o do portfólio), com o DNS no Cloudflare. Neste repositório público ele aparece como `exemplo.com`: o endereço real é configuração de quem hospeda, não está no código nem na documentação.
 
 ## Decisão
-- **Dois subdomínios do `rafashafie.site`**, de um nível só, para caberem no certificado grátis do Cloudflare:
-  - `estudos.rafashafie.site`: a PWA e a API REST, com o login do Access no navegador.
-  - `estudos-mcp.rafashafie.site`: o servidor MCP, com o OAuth gerenciado do Access (Managed OAuth, em beta, com registro dinâmico de cliente).
+- **Dois subdomínios do domínio próprio (aqui, `exemplo.com`)**, de um nível só, para caberem no certificado grátis do Cloudflare:
+  - `estudos.exemplo.com`: a PWA e a API REST, com o login do Access no navegador.
+  - `estudos-mcp.exemplo.com`: o servidor MCP, com o OAuth gerenciado do Access (Managed OAuth, em beta, com registro dinâmico de cliente).
 - **O servidor valida o JWT que o Access assina** em cada requisição, nos dois endereços; não confia só no túnel (como a ADR 0023 previa).
 - **Custo:** nenhum a mais. A renovação do domínio já é custo do portfólio, então o "custo recorrente zero" continua valendo.
 - **A hospedagem da ADR 0016 não muda:** Tunnel nomeado e Access, como previsto.

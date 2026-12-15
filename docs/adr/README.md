@@ -33,7 +33,7 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0023](0023-api-rest.md) | API REST (FastAPI) | Aceita |
 | [0024](0024-pwa-revisao-e-aprovacao.md) | PWA da F1: revisão e aprovação | Aceita |
 | [0025](0025-conceito-e-cards-de-uma-vez.md) | Decidir sobre o conceito e os cards dele de uma vez | Aceita |
-| [0026](0026-endereco-publico.md) | Endereço público: subdomínios do rafashafie.site | Aceita |
+| [0026](0026-endereco-publico.md) | Endereço público: dois subdomínios de um domínio próprio | Aceita |
 | [0027](0027-ferramentas-do-mcp-na-f1.md) | MCP da F1: quatro ferramentas, e o MCP nunca aprova | Aceita |
 | [0028](0028-login-do-mcp-so-vale-para-o-mcp.md) | O login do MCP só vale para o MCP | Aceita |
 | [0029](0029-despejo-na-ingestao.md) | Despejo: o primeiro caso de uso da Ingestão | Aceita |

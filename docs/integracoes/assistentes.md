@@ -8,7 +8,7 @@ O Sabiá é a plataforma de estudos do Rafael, baseada em recuperação de memó
 
 | | |
 |---|---|
-| Endereço | `https://estudos-mcp.rafashafie.site/mcp` (MCP, Streamable HTTP) |
+| Endereço | `https://estudos-mcp.exemplo.com/mcp` (MCP, Streamable HTTP; endereço de exemplo, o real é configuração de quem hospeda) |
 | Login | OAuth do Cloudflare Access, com a conta do Rafael. Vale só para `/mcp`. |
 | No ChatGPT | adicionar como servidor MCP próprio ([ajuda da OpenAI](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt)) |
 | Contrato completo | [`docs/api/mcp.json`](../api/mcp.json) |
