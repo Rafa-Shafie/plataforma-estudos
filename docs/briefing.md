@@ -4,7 +4,6 @@
 > **v1.1 em 01/12/2026:** previsão da nota sempre como faixa; previsão × nota real registradas; recalibração depois de algumas provas; simulado ganha peso se prever melhor; se a previsão continuar ruim, a plataforma mostra só o que reforçar (seção 5.6).
 > **Sem datas de gate:** o Rafael define o ritmo e as metas enquanto faz; este documento fixa só ordem, tamanho e decisões.
 > Status: ideia madura, pronta para abrir o projeto dedicado. Nome a definir. Como abrir: `handoff-plataforma-estudos.md`.
-> Whiteboard: https://claude.ai/artifact/8dEuriHAszsAJ6iktfq915
 
 ## 0. Decisões, premissas e pendências (ler primeiro)
 

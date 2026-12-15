@@ -1,12 +1,69 @@
-# Plataforma de Estudos
+# Sabiá — plataforma de estudos
 
-Sistema pessoal que mede o conhecimento ao longo da vida, como um grafo de conceitos, e leva ao estudo com técnicas bem fundamentadas (recuperação e espaçamento). Usuário único. Nome a definir.
+Plataforma pessoal de estudo por recuperação de memória: cards com repetição espaçada (FSRS), de uso individual, que mostram o que você sabe de verdade e o que falta estudar.
 
-- **O que foi decidido:** [docs/briefing.md](docs/briefing.md) (seção 0 primeiro) e [docs/adr/](docs/adr/).
-- **Regras para o agente que constrói:** [CLAUDE.md](CLAUDE.md).
-- **Linguagem do domínio:** [docs/dominio/glossario.md](docs/dominio/glossario.md) e [docs/dominio/mapa-de-contextos.md](docs/dominio/mapa-de-contextos.md).
+## Problema e motivação
 
-Fase atual: **F0 (Fundação)**. Esqueleto, regras e CI; sem regra de negócio.
+Estudar relendo dá a sensação de saber sem prova de que se sabe. O que a ciência da aprendizagem sustenta é outra coisa: **tentar lembrar antes de ver a resposta** (recuperação) e **voltar no momento certo** (espaçamento). A ideia do projeto é fazer isso sobre tudo o que se estuda ao longo da vida, medindo o conhecimento por **conceito**, não por tempo gasto.
+
+Por isso o Sabiá:
+- agenda a revisão de cada card, **só mostra a resposta depois de você tentar lembrar** e deixa marcar antes o quanto você achava que sabia;
+- mede acerto por área, conceito e grau de confiança (a aba Progresso e a retrospectiva do ano), nunca o tempo estudado;
+- aceita que assistentes de IA (ChatGPT, Claude) **anotem o que falta aprender e proponham conteúdo**, sem poder de aprovar nada por conta própria.
+
+É um projeto de uso pessoal (usuário único, ADR 0001), mantido em público porque as decisões e o jeito de construir são parte do valor: cada decisão relevante tem uma ADR em [`docs/adr/`](docs/adr/).
+
+## As decisões que defendo
+
+1. **Monólito modular com núcleo hexagonal, verificado por ferramenta.** Quatro contextos (Conhecimento, Prática, Avaliação, Ingestão), cada um em `dominio/`, `aplicacao/`, `adaptadores/` e `contratos/`. O domínio e a aplicação não importam framework, banco nem SDK; um contexto só enxerga outro pelos `contratos`. Quem garante isso é o `import-linter` (`.importlinter`), e um import proibido reprova o build. ([ADR 0003](docs/adr/0003-monolito-modular-hexagonal.md), [0004](docs/adr/0004-arquitetura-garantida-por-ferramenta.md), [0005](docs/adr/0005-integracao-entre-contextos.md))
+2. **Postgres é a fonte da verdade; Neo4j é só uma projeção reconstruível, alimentada por outbox.** Os eventos são gravados na mesma transação do dado; nada escreve no grafo fora do consumidor do outbox. Hoje o outbox já alimenta o modelo de leitura de Avaliação (Progresso); o consumidor do Neo4j ainda **não existe**, está previsto para a F3. ([ADR 0006](docs/adr/0006-postgres-verdade-neo4j-projecao.md))
+3. **Métrica, plano e previsão de nota são calculados por código, nunca por LLM.** O determinístico é código testado; o LLM conversa, corrige e propõe. Quando houver previsão de nota, ela será sempre uma faixa, nunca um número único. ([ADR 0008](docs/adr/0008-llm-nunca-calcula.md), [0015](docs/adr/0015-previsao-de-nota-em-faixa.md))
+4. **O MCP só consulta e propõe; nunca aprova.** Nenhuma ferramenta aprova, edita, suspende, muda intervalo nem liga a automação, e as de leitura nunca devolvem o verso de um card. A aprovação é de quem estuda, na PWA. Se a pessoa ligar a "Aprovação automática" (desligada de fábrica), o que passa nas conferências entra direto na revisão; o assistente não consegue ligá-la. A PWA e o MCP são duas portas para os **mesmos** casos de uso. ([ADR 0010](docs/adr/0010-rest-e-mcp-mesmos-casos-de-uso.md), [0027](docs/adr/0027-ferramentas-do-mcp-na-f1.md), [0042](docs/adr/0042-aprovacao-automatica-por-politica.md), [0043](docs/adr/0043-leitura-da-atividade-no-mcp.md))
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    pwa["PWA<br/>(React + Vite)"]
+    ia["Assistentes de IA<br/>(ChatGPT, Claude)"]
+
+    subgraph app["Aplicação (FastAPI, raiz de composição em plataforma/)"]
+        rest["REST<br/>/api"]
+        mcp["MCP<br/>/mcp"]
+        subgraph ctx["Contextos (dominio → aplicacao → adaptadores)"]
+            conhecimento["Conhecimento"]
+            pratica["Prática"]
+            avaliacao["Avaliação"]
+            ingestao["Ingestão"]
+        end
+        rest --> ctx
+        mcp --> ctx
+    end
+
+    pg[("Postgres<br/>fonte da verdade")]
+    neo[("Neo4j<br/>projeção (prevista, F3)")]
+
+    pwa --> rest
+    ia --> mcp
+    ctx --> pg
+    pg -. "outbox" .-> avaliacao
+    pg -. "outbox" .-> neo
+```
+
+Entre os contextos só trafegam `contratos` e eventos em processo. Os mapas completos estão em [`docs/dominio/mapa-de-contextos.md`](docs/dominio/mapa-de-contextos.md) e no [glossário](docs/dominio/glossario.md). O que chega pela internet passa antes pelo Cloudflare Tunnel e pelo Access, e o próprio servidor confere o login (ADR 0026, 0028 e 0041).
+
+## O que existe hoje
+
+Fase atual: **F1 (Revisão)**, fechando as fatias 6 (MCP) e 7 (pôr no ar). Já funcionam:
+
+- revisão de cards com agendamento FSRS, confiança antes de revelar, nota de quatro níveis e meta diária de cards novos;
+- aprovação do que foi proposto (conceitos e cards), com aprovação automática opcional;
+- fila de aprendizado (o que falta estudar);
+- aba Progresso e retrospectiva do ano;
+- servidor MCP com ferramentas de leitura e de proposta;
+- rodar no notebook com serviços do Windows, cópia diária e aviso de queda ([`docs/operacao.md`](docs/operacao.md)).
+
+Ainda **não** existem: grafo no Neo4j, caderno de erros, domínio e gargalos por conceito, previsão de nota, simulados (F2 a F6, em [`docs/briefing.md`](docs/briefing.md)).
 
 ## Como rodar
 
@@ -74,6 +131,8 @@ O que chega pela internet (pelo túnel) só entra com o login do Access, que o p
 
 Um pedido recusado aparece no terminal do servidor com o motivo.
 
+**O endereço real é configuração de quem hospeda**, não está no repositório. Nos documentos, `estudos.exemplo.com` (PWA e API) e `estudos-mcp.exemplo.com` (MCP) são só exemplos, como na [ADR 0026](docs/adr/0026-endereco-publico.md).
+
 Mudou uma rota, uma ferramenta do MCP ou um formato de resposta? Regere os esquemas e os tipos do front (um teste falha se esquecer): `uv run python scripts/exportar_openapi.py` e, em `web/`, `npm run gerar:tipos`.
 
 ### MCP (ChatGPT e Claude)
@@ -110,78 +169,20 @@ Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 - **Desenvolver:** com a API no ar, em `web/`, `npm run dev` e abra `http://127.0.0.1:5173/` (o Vite repassa `/api` para a API).
 - **Travas do front:** `npm run verificar` (ESLint, tsc, Prettier, Vitest e build). O GitHub roda o mesmo num job próprio.
 
-No iPhone, só depois da fatia 7 (HTTPS e endereço público, ADR 0024).
+No iPhone, a PWA se instala pelo endereço público, atrás do Cloudflare Access (ADR 0024, 0026 e 0041). Como colocar no ar está em [`docs/operacao.md`](docs/operacao.md).
 
-### Produção no notebook (ADR 0041)
+## Construído com Claude Code
 
-A cópia que o Rafael usa fica em `C:\Estudos\`, separada da pasta de trabalho:
+Este projeto é construído com o [Claude Code](https://claude.com/claude-code) **sob a minha orientação**. Eu não escrevo o código: defino o domínio, aprovo os planos e as ADRs e uso o sistema todo dia. O agente segue as regras de [`CLAUDE.md`](CLAUDE.md): plano curto e aprovação antes de qualquer coisa não trivial, decisão nova ou alterada vira ADR (proposta até o meu ok), e nada é dado como pronto sem o CI verde (`scripts/ci.py`). As travas de arquitetura (`import-linter`), de tipos (`mypy --strict`) e de testes valem para o agente tanto quanto para qualquer pessoa.
 
-| Pasta | O que é |
-|---|---|
-| `app\` | clone da `main`, com o `.venv` e a PWA compilada |
-| `config\ambiente.env` | a configuração e as senhas, uma linha `NOME=valor` por variável (as das tabelas acima) |
-| `python\` | o Python que a cópia usa, para não depender do perfil do usuário |
-| `logs\` | registros do servidor |
+## Onde ler mais
 
-Montar (uma vez), no PowerShell:
+- [`docs/briefing.md`](docs/briefing.md): o que foi decidido e o porquê (seção 0 primeiro), com o [adendo v1.2](docs/briefing-v1.2-adendo.md).
+- [`docs/adr/`](docs/adr/): as decisões de arquitetura, uma por arquivo.
+- [`docs/dominio/`](docs/dominio/): glossário e mapa de contextos.
+- [`docs/integracoes/`](docs/integracoes/README.md): como os assistentes de IA se conectam.
+- [`docs/operacao.md`](docs/operacao.md): rodar em produção.
 
-```
-git clone https://github.com/Rafa-Shafie/plataforma-estudos C:\Estudos\app
-$env:UV_PYTHON_INSTALL_DIR = "C:\Estudos\python"
-cd C:\Estudos\app
-uv sync --frozen --no-dev
-npm --prefix web ci
-npm --prefix web run build
-```
+## Licença
 
-Crie `C:\Estudos\config\ambiente.env` e deixe só o seu usuário com acesso. Subir o servidor e atualizar, a partir de `C:\Estudos\app`:
-
-```
-.venv\Scripts\python.exe -X utf8 scripts\servir.py --ambiente C:\Estudos\config\ambiente.env
-.venv\Scripts\python.exe scripts\atualizar.py --ambiente C:\Estudos\config\ambiente.env
-```
-
-`atualizar.py` baixa a `main` (só avança), instala as dependências, recompila a PWA, faz uma cópia do banco e aplica as migrações. Com os serviços instalados, ele para a API antes de instalar e a liga de novo no fim, mesmo se algo falhar; sem eles, reiniciar o servidor é com quem rodou. Nunca edite nada dentro de `C:\Estudos\app`: o que muda vem da `main`.
-
-#### Serviços do Windows
-
-Uma vez só: baixe o `WinSW.NET461.exe` da versão 2.12.0 (github.com/winsw/winsw/releases) para `C:\Estudos\servicos\` e dê dois cliques em `C:\Estudos\app\scripts\windows\instalar.cmd`, que pede permissão de administrador. Precisa do `cloudflared` instalado e do túnel já configurado em `%USERPROFILE%\.cloudflared`.
-
-O instalador:
-
-- cria os serviços `estudos-api` e `estudos-tunel`, que ligam com o Windows (início atrasado) e voltam se caírem, cada um com uma conta própria sem senha;
-- copia a configuração e a credencial do túnel para `config\tunel\`;
-- fecha `C:\Estudos` para outros usuários do computador; cada serviço lê só o que é dele;
-- recria as tarefas da cópia diária e do sinal de vida para rodarem mesmo sem ninguém logado;
-- ajusta a energia: na tomada, o notebook não suspende nem hiberna, nem ao fechar a tampa;
-- confere se o servidor e o túnel responderam e guarda o registro em `logs\instalacao.log`.
-
-Rodar de novo não estraga nada, e é o que se faz quando os arquivos de `scripts\windows\servicos\` mudam. Para desfazer os serviços e a tarefa (as opções de energia ficam), rode `instalar_servicos.ps1 -Remover` num PowerShell de administrador. Parar e ligar não pede administrador: `Stop-Service estudos-api` e `Start-Service estudos-api`.
-
-#### Cópia diária no R2
-
-Precisa das ferramentas de linha de comando do PostgreSQL 18 (`pg_dump` e `pg_restore`) e, no `ambiente.env`, das variáveis `ESTUDOS_R2_ENDERECO`, `ESTUDOS_R2_BUCKET`, `ESTUDOS_R2_CHAVE` e `ESTUDOS_R2_SEGREDO` (um token do R2 só para o bucket). A partir de `C:\Estudos\app`:
-
-```
-.venv\Scripts\python.exe scripts\copiar.py fazer  --ambiente C:\Estudos\config\ambiente.env
-.venv\Scripts\python.exe scripts\copiar.py testar --ambiente C:\Estudos\config\ambiente.env
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_copia.ps1
-```
-
-`testar` baixa a cópia mais nova, restaura num Postgres descartável (precisa do Docker) e compara a contagem de cada tabela. O que a tarefa agendada fez fica em `C:\Estudos\logs\copia.log`. Ficam no R2 as 30 últimas cópias e a primeira de cada mês.
-
-Para voltar a uma cópia: baixe o arquivo no painel do R2 e rode `pg_restore --no-owner --no-privileges --exit-on-error -d "<url de um banco vazio>" arquivo.dump`.
-
-#### Aviso de queda (healthchecks.io)
-
-Duas variáveis no `ambiente.env`, cada uma com o endereço `https://hc-ping.com/...` de um check (trate como senha): `ESTUDOS_AVISO_SERVIDOR_URL` (período 5 minutos, tolerância 10) e `ESTUDOS_AVISO_COPIA_URL` (período 1 dia, tolerância 6 horas). A tarefa "Estudos - sinal de vida" roda a cada 5 minutos, confere `/api/saude` e a conexão do túnel (`/ready`) e manda o sinal; se algo falhar, manda o sinal de falha, que avisa na hora. A cópia diária manda o dela ao terminar, ou o de falha. Se o notebook desligar, o sinal para de chegar e o healthchecks.io manda o e-mail. O sinal não consulta o banco e não leva dado nenhum. Sem as variáveis, nada acontece.
-
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_aviso.ps1
-```
-
-O que deu errado fica em `C:\Estudos\logs\aviso.log` (nunca o endereço).
-
-## Arquitetura em uma frase
-
-Monólito modular com 4 contextos (Conhecimento, Prática, Avaliação, Ingestão), cada um em `dominio/`, `aplicacao/`, `adaptadores/` e `contratos/`. As dependências entre camadas e entre contextos são verificadas pelo `import-linter` (`.importlinter`), então um import proibido reprova o build.
+[MIT](LICENSE).
