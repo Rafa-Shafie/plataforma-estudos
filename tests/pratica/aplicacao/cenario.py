@@ -17,6 +17,7 @@ from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     DescartarConceitoComCards,
 )
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
+from estudos.pratica.aplicacao.desfazer_resposta import DesfazerResposta
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
@@ -173,8 +174,17 @@ class Cenario:
         return IniciarSessao(
             cards=self.cards,
             revisoes=self.revisoes,
+            agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,
+        )
+
+    def desfazer_resposta(self) -> DesfazerResposta:
+        return DesfazerResposta(
+            cards=self.cards,
+            revisoes=self.revisoes,
+            publicador=self.publicador,
+            relogio=self.relogio,
         )
 
     # Atalhos para montar o ponto de partida do teste.

@@ -54,9 +54,9 @@ Entre os contextos só trafegam `contratos` e eventos em processo. Os mapas comp
 
 ## O que existe hoje
 
-Fase atual: **F1 (Revisão)**, fechando as fatias 6 (MCP) e 7 (pôr no ar). Já funcionam:
+Fase atual: **F1 (Revisão)**, no ar; falta a semana de revisão diária que fecha a fase. A F2 começou pela prévia do intervalo e o desfazer. Já funcionam:
 
-- revisão de cards com agendamento FSRS, confiança antes de revelar, nota de quatro níveis e meta diária de cards novos;
+- revisão de cards com agendamento FSRS, confiança antes de revelar, nota de quatro níveis com a prévia do intervalo, desfazer da última resposta e meta diária de cards novos;
 - aprovação do que foi proposto (conceitos e cards), com aprovação automática opcional;
 - fila de aprendizado (o que falta estudar);
 - aba Progresso e retrospectiva do ano;
@@ -161,7 +161,7 @@ As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num desp
 Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 
 - **Usar:** na raiz do projeto, `npm --prefix web run build`; depois suba a API (acima) e abra **`http://127.0.0.1:8000/`**. As duas coisas num comando só: `npm --prefix web run build; uv run python scripts/servir.py`. O build só precisa ser refeito quando a PWA muda.
-  - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar.
+  - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil), e cada botão diz em quanto tempo o card volta. **Desfazer** (tecla Z) anula a última resposta, sem apagá-la (ADR 0032 e 0052). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar.
   - Aba **Progresso:** quantas respostas hoje, na semana, no mês e no ano; o acerto por área, conceito e grau de confiança; e o que você achava que sabia (ADR 0049). De 15/12 a 15/01 ela chama para a **retrospectiva do ano** (ADR 0051).
   - Aba **Aprender:** o que falta estudar, com o porquê e a origem. Você muda a prioridade (alta, média, baixa) e o andamento (pendente, em estudo, estudado, adiado). Nada ali vira card sozinho (ADR 0047). **Descartar** tira da fila um assunto que você não quer, com volta, e o assistente não o registra de novo (ADR 0050).
   - Aba **Aprovar:** o que foi proposto, por conceito. "Aprovar tudo" aprova o conceito e os cards dele de uma vez; dá para editar ou descartar antes. "Novo conceito" cria um conceito com cards (nasce proposto). O nível do conceito (básico, intermediário, avançado) é opcional e pode ser corrigido ao editar.

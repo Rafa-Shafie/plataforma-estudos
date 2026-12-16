@@ -9,6 +9,7 @@ import {
 } from "../api/cliente";
 import { contar } from "../texto";
 import { descreverEspera, estadoInicial, reduzir, type Novos } from "./fila";
+import { formatarIntervalo } from "./previa";
 
 const NOTAS: readonly { nota: Nota; rotulo: string; tecla: string }[] = [
   { nota: "errei", rotulo: "Errei", tecla: "1" },
@@ -25,6 +26,13 @@ const CONFIANCAS: readonly { confianca: Confianca; rotulo: string; tecla: string
   { confianca: "seguro", rotulo: "Seguro", tecla: "E" },
   { confianca: "certeza", rotulo: "Certeza", tecla: "R" },
 ];
+
+/** A última resposta dada, enquanto dá para desfazê-la (ADR 0032). */
+interface Ultima {
+  revisaoId: string;
+  card: CardParaRevisar;
+  nota: Nota;
+}
 
 const relogioDoNavegador = (): Date => new Date();
 const UMA_HORA = 60 * 60_000;
@@ -67,6 +75,9 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
     };
   }, [api, estado.fase, continuando]);
 
+  const [ultima, setUltima] = useState<Ultima | null>(null);
+  const [erroAoDesfazer, setErroAoDesfazer] = useState<string | null>(null);
+
   const card = estado.fase === "revisando" ? estado.fila[0] : undefined;
   const revelado = estado.fase === "revisando" && estado.revelado;
   const confianca = estado.fase === "revisando" ? estado.confianca : null;
@@ -80,8 +91,10 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
       emEnvio.current = true;
       despachar({ tipo: "enviando" });
       api.responder(card.card_id, nota, confianca ?? undefined).then(
-        () => {
+        (resposta) => {
           emEnvio.current = false;
+          setErroAoDesfazer(null);
+          setUltima({ revisaoId: resposta.revisao_id, card, nota });
           despachar({ tipo: "respondido" });
         },
         (erro: unknown) => {
@@ -108,6 +121,43 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
       },
     );
   }, [api, card, revelado]);
+
+  const desfazer = useCallback(() => {
+    if (ultima === null || emEnvio.current) return;
+    emEnvio.current = true;
+    api.desfazerResposta(ultima.revisaoId).then(
+      () => {
+        emEnvio.current = false;
+        setUltima(null);
+        setErroAoDesfazer(null);
+        despachar({ tipo: "desfeito", card: ultima.card });
+      },
+      (erro: unknown) => {
+        emEnvio.current = false;
+        // Se a API recusou, tentar de novo não adianta: a resposta fica como está.
+        setUltima(null);
+        setErroAoDesfazer(mensagemDe(erro));
+      },
+    );
+  }, [api, ultima]);
+
+  useEffect(() => {
+    function aoTeclarParaDesfazer(evento: KeyboardEvent) {
+      if (evento.repeat || evento.altKey || evento.ctrlKey || evento.metaKey) return;
+      if (evento.key.toLowerCase() !== "z" || ultima === null) return;
+      const foco =
+        evento.target instanceof HTMLElement
+          ? evento.target.closest("button, input, textarea")
+          : null;
+      if (foco !== null) return;
+      evento.preventDefault();
+      desfazer();
+    }
+    window.addEventListener("keydown", aoTeclarParaDesfazer);
+    return () => {
+      window.removeEventListener("keydown", aoTeclarParaDesfazer);
+    };
+  }, [ultima, desfazer]);
 
   useEffect(() => {
     if (card === undefined) return;
@@ -156,6 +206,23 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
             : contar(estado.feitos, "feito", "feitos")}
         </p>
       </header>
+
+      {ultima !== null && (
+        <div className="desfazer" role="status">
+          <p>
+            Você respondeu <strong>{NOTAS.find((n) => n.nota === ultima.nota)?.rotulo}</strong>. O
+            card volta em {formatarIntervalo(ultima.card.previa[ultima.nota])}.
+          </p>
+          <button type="button" aria-keyshortcuts="Z" onClick={desfazer}>
+            Desfazer<kbd>Z</kbd>
+          </button>
+        </div>
+      )}
+      {erroAoDesfazer !== null && (
+        <p role="alert" className="erro">
+          Não deu para desfazer: {erroAoDesfazer}
+        </p>
+      )}
 
       {estado.fase === "carregando" && <p role="status">Carregando…</p>}
 
@@ -296,6 +363,7 @@ function CardDaVez(props: PropsDoCard) {
               }}
             >
               {rotulo}
+              <span className="previa">{formatarIntervalo(card.previa[nota])}</span>
               <kbd>{tecla}</kbd>
             </button>
           ))}

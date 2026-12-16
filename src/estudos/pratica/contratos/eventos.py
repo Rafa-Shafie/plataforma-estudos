@@ -7,7 +7,7 @@ from datetime import date
 
 from estudos.compartilhado.evento import EventoDeDominio
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 
@@ -25,3 +25,14 @@ class RevisaoRegistrada(EventoDeDominio):
     dia_de_estudo: date
     era_nova: bool
     confianca: Confianca | None
+    revisao_id: RevisaoId | None = None
+    """Qual revisão foi; vazio nos eventos de antes do desfazer (ADR 0052)."""
+
+
+@dataclass(frozen=True, kw_only=True)
+class RevisaoDesfeita(EventoDeDominio):
+    """O Rafael desfez a última resposta: a revisão fica anulada e não conta mais (ADR 0032)."""
+
+    revisao_id: RevisaoId
+    card_id: CardId
+    conceito_id: ConceitoId

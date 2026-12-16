@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Protocol
 from uuid import UUID
 
@@ -43,6 +43,7 @@ from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     DescartarConceitoComCards,
 )
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
+from estudos.pratica.aplicacao.desfazer_resposta import DesfazerResposta
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.erros import (
     CardNaoEncontrado,
@@ -51,6 +52,8 @@ from estudos.pratica.aplicacao.erros import (
     ConceitoInexistente,
     ConceitoNaoAprovado,
     PedidoGrandeDemais,
+    RespostaNaoEhAUltima,
+    RevisaoNaoEncontrada,
 )
 from estudos.pratica.aplicacao.iniciar_sessao import CardParaRevisar, IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
@@ -59,7 +62,7 @@ from estudos.pratica.aplicacao.listar_propostas import ListarPropostas, Proposta
 from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
-from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
+from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard, RevisaoId
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.card import SituacaoDoCard
@@ -68,12 +71,16 @@ from estudos.pratica.dominio.erros import (
     CardNaoEstaAtivo,
     ConteudoDeCardInvalido,
     ParecerInvalido,
+    RespostaNaoPodeSerDesfeita,
     TransicaoDeCardInvalida,
 )
 
 # Erro de regra → status HTTP. A plataforma monta a resposta (ADR 0023). Erro novo entra aqui.
 ERROS_HTTP: Mapping[type[Exception], int] = {
     CardNaoEncontrado: 404,
+    RevisaoNaoEncontrada: 404,
+    RespostaNaoEhAUltima: 409,
+    RespostaNaoPodeSerDesfeita: 409,
     ConceitoInexistente: 404,
     ConceitoDescartado: 409,
     ConceitoNaoAprovado: 409,
@@ -92,6 +99,8 @@ class CasosDeUsoDePratica(Protocol):
     def iniciar_sessao(self) -> IniciarSessao: ...
 
     def responder_card(self) -> ResponderCard: ...
+
+    def desfazer_resposta(self) -> DesfazerResposta: ...
 
     def aprovar_card(self) -> AprovarCard: ...
 
@@ -143,12 +152,22 @@ class CasosDeUsoDePratica(Protocol):
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePratica]]
 
 
+class PreviaOut(BaseModel):
+    """Quanto tempo cada nota deixaria o card sem vencer, em segundos (ADR 0032)."""
+
+    errei: int
+    dificil: int
+    bom: int
+    facil: int
+
+
 class CardParaRevisarOut(BaseModel):
     card_id: UUID
     conceito_id: UUID
     frente: str
     verso: str
     e_novo: bool
+    previa: PreviaOut
 
 
 class SessaoOut(BaseModel):
@@ -178,6 +197,8 @@ class RespostaIn(BaseModel):
 
 
 class RespostaOut(BaseModel):
+    revisao_id: UUID
+    """Guarde-o: é com ele que se desfaz esta resposta (ADR 0032)."""
     vence_em: datetime
 
 
@@ -379,7 +400,17 @@ def _para_revisar(card: CardParaRevisar) -> CardParaRevisarOut:
         frente=card.frente,
         verso=card.verso,
         e_novo=card.e_novo,
+        previa=PreviaOut(
+            errei=_segundos(card.previa[Nota.ERREI]),
+            dificil=_segundos(card.previa[Nota.DIFICIL]),
+            bom=_segundos(card.previa[Nota.BOM]),
+            facil=_segundos(card.previa[Nota.FACIL]),
+        ),
     )
+
+
+def _segundos(intervalo: timedelta) -> int:
+    return round(intervalo.total_seconds())
 
 
 def _propostas(propostas: PropostasDoConceito) -> PropostasDoConceitoOut:
@@ -433,7 +464,16 @@ def criar_router(transacao: Transacao) -> APIRouter:
             resultado = casos.responder_card().executar(
                 card_id=CardId(card_id), nota=resposta.nota, confianca=resposta.confianca
             )
-        return RespostaOut(vence_em=resultado.vence_em)
+        return RespostaOut(revisao_id=resultado.revisao_id, vence_em=resultado.vence_em)
+
+    @router.post("/revisoes/{revisao_id}/desfazer", status_code=204)
+    def desfazer_resposta(revisao_id: UUID) -> None:
+        """Desfaz a última resposta: a agenda anterior volta e a revisão fica anulada (ADR 0032).
+
+        Só vale para a última resposta; qualquer outra volta 409.
+        """
+        with transacao() as casos:
+            casos.desfazer_resposta().executar(revisao_id=RevisaoId(revisao_id))
 
     @router.get("/cards")
     def listar_cards(situacao: SituacaoDoCard) -> list[CardOut]:

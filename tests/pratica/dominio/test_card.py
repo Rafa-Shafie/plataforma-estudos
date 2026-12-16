@@ -233,6 +233,7 @@ def test_responder_registra_o_evento_revisao_registrada() -> None:
             dia_de_estudo=DIA,
             era_nova=True,
             confianca=None,
+            revisao_id=RevisaoId(UUID(int=10)),
         ),
     )
 

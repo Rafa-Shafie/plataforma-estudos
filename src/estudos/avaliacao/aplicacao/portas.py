@@ -8,15 +8,16 @@ from datetime import date, datetime
 from typing import Protocol
 
 from estudos.avaliacao.dominio.progresso import Resposta
-from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.card import RevisaoId
+from estudos.pratica.contratos.eventos import RevisaoDesfeita, RevisaoRegistrada
 
 
 @dataclass(frozen=True)
 class RevisaoPublicada:
-    """Um evento de revisão e a posição dele na fila de publicação."""
+    """Um evento de revisão (feita ou desfeita) e a posição dele na fila de publicação."""
 
     posicao: int
-    evento: RevisaoRegistrada
+    evento: RevisaoRegistrada | RevisaoDesfeita
 
 
 class RevisoesPublicadas(Protocol):
@@ -38,8 +39,15 @@ class RepositorioDeRespostas(Protocol):
         """Guarda as novas. Uma posição já guardada fica como está."""
         ...
 
+    def anular(self, revisao_ids: Sequence[RevisaoId], *, em: datetime) -> None:
+        """Marca como anuladas as respostas dessas revisões. Anulada não conta (ADR 0032).
+
+        Revisão que não está guardada, ou que já foi anulada, fica como está.
+        """
+        ...
+
     def listar(self) -> Sequence[Resposta]:
-        """Todas, na ordem em que foram respondidas e depois pela posição."""
+        """Todas, menos as anuladas, na ordem em que foram respondidas e depois pela posição."""
         ...
 
 

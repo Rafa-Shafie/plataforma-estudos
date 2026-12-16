@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, DateTime, MetaData, String
+from sqlalchemy import BigInteger, Boolean, CheckConstraint, Date, DateTime, Index, MetaData, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ESQUEMA = "avaliacao"
@@ -25,6 +25,7 @@ class RespostaRegistro(Base):
             "confianca is null or confianca in ('chutando', 'talvez', 'seguro', 'certeza')",
             name="ck_resposta_confianca",
         ),
+        Index("ix_resposta_revisao", "revisao_id"),
     )
 
     posicao: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
@@ -35,3 +36,6 @@ class RespostaRegistro(Base):
     dia_de_estudo: Mapped[date] = mapped_column(Date)
     era_nova: Mapped[bool] = mapped_column(Boolean)
     respondida_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revisao_id: Mapped[UUID | None]
+    """Qual revisão de Prática originou a resposta; vazio nas de antes do desfazer (ADR 0052)."""
+    anulada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

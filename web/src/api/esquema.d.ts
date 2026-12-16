@@ -570,6 +570,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/revisoes/{revisao_id}/desfazer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desfazer Resposta
+         * @description Desfaz a última resposta: a agenda anterior volta e a revisão fica anulada (ADR 0032).
+         *
+         *     Só vale para a última resposta; qualquer outra volta 409.
+         */
+        post: operations["desfazer_resposta"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/saude": {
         parameters: {
             query?: never;
@@ -818,6 +840,7 @@ export interface components {
             e_novo: boolean;
             /** Frente */
             frente: string;
+            previa: components["schemas"]["PreviaOut"];
             /** Verso */
             verso: string;
         };
@@ -1180,6 +1203,20 @@ export interface components {
             resultado: components["schemas"]["ResultadoDoParecer"];
         };
         /**
+         * PreviaOut
+         * @description Quanto tempo cada nota deixaria o card sem vencer, em segundos (ADR 0032).
+         */
+        PreviaOut: {
+            /** Bom */
+            bom: number;
+            /** Dificil */
+            dificil: number;
+            /** Errei */
+            errei: number;
+            /** Facil */
+            facil: number;
+        };
+        /**
          * Prioridade
          * @enum {string}
          */
@@ -1270,6 +1307,11 @@ export interface components {
         };
         /** RespostaOut */
         RespostaOut: {
+            /**
+             * Revisao Id
+             * Format: uuid
+             */
+            revisao_id: string;
             /**
              * Vence Em
              * Format: date-time
@@ -2985,6 +3027,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RetrospectivaOut"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    desfazer_resposta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revisao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {

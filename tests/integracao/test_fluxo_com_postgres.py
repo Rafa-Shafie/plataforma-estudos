@@ -86,6 +86,7 @@ class Sistema:
         return IniciarSessao(
             cards=self.cards,
             revisoes=self.revisoes,
+            agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,
         ).executar()
@@ -199,4 +200,4 @@ def test_o_tipo_do_evento_e_o_esperado_pelo_consumidor(fabrica: sessionmaker[Ses
     with fabrica() as sessao:
         tipos = sessao.execute(text("select tipo from plataforma.outbox")).scalars().all()
 
-    assert tipos == ["pratica.revisao_registrada.v2"]
+    assert tipos == ["pratica.revisao_registrada.v3"]

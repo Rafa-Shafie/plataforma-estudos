@@ -13,7 +13,7 @@ from estudos.conhecimento.contratos.conceito import (
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
@@ -44,6 +44,16 @@ class AgendadorDeTeste:
         instante: datetime,
     ) -> EstadoDeAgenda:
         self.chamadas.append((estado, nota, instante))
+        return self._agenda_de(nota, instante)
+
+    def previa(
+        self, estado: EstadoDeAgenda | None, instante: datetime
+    ) -> Mapping[Nota, EstadoDeAgenda]:
+        """Não registra chamada: a prévia não grava nada, e os testes contam só `agendar`."""
+        return {nota: self._agenda_de(nota, instante) for nota in Nota}
+
+    @staticmethod
+    def _agenda_de(nota: Nota, instante: datetime) -> EstadoDeAgenda:
         intervalo = INTERVALOS[nota]
         return EstadoDeAgenda(
             vence_em=instante + intervalo,
@@ -234,16 +244,28 @@ class RepositorioDeRevisoesEmMemoria:
     def registrar(self, revisao: Revisao) -> None:
         self.revisoes.append(revisao)
 
+    def obter(self, revisao_id: RevisaoId) -> Revisao | None:
+        return next((r for r in self.revisoes if r.id == revisao_id), None)
+
+    def ultima_valida(self) -> Revisao | None:
+        return max(self._validas(), key=lambda r: (r.revisada_em, r.id), default=None)
+
+    def anular(self, revisao: Revisao) -> None:
+        self.revisoes = [revisao if r.id == revisao.id else r for r in self.revisoes]
+
     def contar_novas_no_dia(self, dia_de_estudo: date) -> int:
         return sum(
             1
-            for revisao in self.revisoes
+            for revisao in self._validas()
             if revisao.era_nova and revisao.dia_de_estudo == dia_de_estudo
         )
 
     def listar_no_periodo(self, *, de: date, ate: date) -> Sequence[Revisao]:
-        no_periodo = [r for r in self.revisoes if de <= r.dia_de_estudo <= ate]
+        no_periodo = [r for r in self._validas() if de <= r.dia_de_estudo <= ate]
         return sorted(no_periodo, key=lambda r: (r.revisada_em, r.id))
 
     def primeiro_dia_de_estudo(self) -> date | None:
-        return min((r.dia_de_estudo for r in self.revisoes), default=None)
+        return min((r.dia_de_estudo for r in self._validas()), default=None)
+
+    def _validas(self) -> list[Revisao]:
+        return [r for r in self.revisoes if r.anulada_em is None]

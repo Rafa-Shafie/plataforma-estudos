@@ -561,6 +561,34 @@ kbd {
   margin: 0;
 }
 
+/* Prévia do intervalo nos botões de nota e aviso para desfazer (ADR 0032) */
+
+.previa {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.desfazer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--borda, currentColor);
+  border-radius: 0.5rem;
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.desfazer p {
+  margin: 0;
+}
+
 .marca-de-confianca {
   margin: 0.75rem 0 0;
   color: var(--texto-suave);

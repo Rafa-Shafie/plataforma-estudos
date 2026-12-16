@@ -20,6 +20,8 @@ function umCard(frente: string, eNovo = false): CardParaRevisar {
     frente,
     verso: `verso de ${frente}`,
     e_novo: eNovo,
+    // 1 min, 10 min, 3 dias, 8 dias
+    previa: { errei: 60, dificil: 600, bom: 259_200, facil: 691_200 },
   };
 }
 
@@ -44,6 +46,8 @@ class ApiFalsa implements ApiDeRevisao {
   private readonly sessoes: (Sessao | ErroDaApi)[];
   falhasAoResponder: string[] = [];
   readonly suspensos: string[] = [];
+  readonly desfeitas: string[] = [];
+  falhaAoDesfazer: string | null = null;
 
   constructor(...sessoes: (Sessao | ErroDaApi)[]) {
     this.sessoes = sessoes;
@@ -72,7 +76,16 @@ class ApiFalsa implements ApiDeRevisao {
     const falha = this.falhasAoResponder.shift();
     if (falha !== undefined) return Promise.reject(new ErroDaApi(falha));
     this.respostas.push({ cardId, nota, confianca });
-    return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+    return Promise.resolve({
+      revisao_id: `revisao-${String(this.respostas.length)}`,
+      vence_em: "2026-12-05T12:00:00-03:00",
+    });
+  }
+
+  desfazerResposta(revisaoId: string): Promise<void> {
+    if (this.falhaAoDesfazer !== null) return Promise.reject(new ErroDaApi(this.falhaAoDesfazer));
+    this.desfeitas.push(revisaoId);
+    return Promise.resolve();
   }
 }
 
@@ -491,5 +504,133 @@ describe("Meta de cards novos (ADR 0048)", () => {
 
     await screen.findByText("Terminou por hoje");
     expect(screen.queryByRole("button", { name: /continuar/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("prévia do intervalo e desfazer (ADR 0032)", () => {
+  it("cada botão de nota mostra em quanto tempo o card volta", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+
+    expect(screen.getByRole("button", { name: /errei/i })).toHaveTextContent("1 min");
+    expect(screen.getByRole("button", { name: /difícil/i })).toHaveTextContent("10 min");
+    expect(screen.getByRole("button", { name: /bom/i })).toHaveTextContent("3 d");
+    expect(screen.getByRole("button", { name: /fácil/i })).toHaveTextContent("8 d");
+  });
+
+  it("depois de responder, avisa e deixa desfazer: o card volta ao começo, sem revelar", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    expect(screen.queryByRole("button", { name: /desfazer/i })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+    await screen.findByText("b");
+
+    expect(screen.getByText(/você respondeu/i)).toHaveTextContent("Bom. O card volta em 3 d.");
+    await usuario.click(screen.getByRole("button", { name: /desfazer/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("a")).toBeInTheDocument();
+    });
+    expect(api.desfeitas).toEqual(["revisao-1"]);
+    expect(screen.queryByText("verso de a")).not.toBeInTheDocument();
+    expect(screen.getByText("0 feitos · 2 na fila")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /desfazer/i })).not.toBeInTheDocument();
+  });
+
+  it("só a última resposta: responder de novo troca o que o botão desfaz", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b"), umCard("c")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    await usuario.keyboard(" 3");
+    await screen.findByText("b");
+    await usuario.keyboard(" 4");
+    await screen.findByText("c");
+
+    expect(screen.getByText(/você respondeu/i)).toHaveTextContent("Fácil. O card volta em 8 d.");
+    await usuario.click(screen.getByRole("button", { name: /desfazer/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("b")).toBeInTheDocument();
+    });
+    expect(api.desfeitas).toEqual(["revisao-2"]);
+  });
+
+  it("depois da última resposta do dia ainda dá para desfazer, e o card volta", async () => {
+    const api = new ApiFalsa(
+      umaSessao({ vencidos: [umCard("a")] }),
+      umaSessao(), // terminou
+      umaSessao({ vencidos: [umCard("a")] }), // depois de desfeito, a sessão o traz de volta
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    await usuario.keyboard(" 3");
+    await screen.findByText("Terminou por hoje");
+
+    await usuario.click(screen.getByRole("button", { name: /desfazer/i }));
+
+    expect(await screen.findByText("a")).toBeInTheDocument();
+    expect(screen.getByText("0 feitos · 1 na fila")).toBeInTheDocument();
+    expect(screen.queryByText("Terminou por hoje")).not.toBeInTheDocument();
+  });
+
+  it("o card desfeito passa à frente mesmo que a sessão o traga depois dos outros", async () => {
+    const api = new ApiFalsa(
+      umaSessao({ vencidos: [umCard("a")] }),
+      umaSessao(), // terminou
+      umaSessao({ vencidos: [umCard("outro"), umCard("a")] }),
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    await usuario.keyboard(" 3");
+    await screen.findByText("Terminou por hoje");
+
+    await usuario.click(screen.getByRole("button", { name: /desfazer/i }));
+
+    expect(await screen.findByText("a")).toBeInTheDocument();
+    expect(screen.queryByText("outro")).not.toBeInTheDocument();
+    expect(screen.getByText("0 feitos · 2 na fila")).toBeInTheDocument();
+  });
+
+  it("a tecla Z desfaz", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    await usuario.keyboard(" 3");
+    await screen.findByText("b");
+
+    await usuario.keyboard("z");
+
+    await waitFor(() => {
+      expect(api.desfeitas).toEqual(["revisao-1"]);
+    });
+    expect(await screen.findByText("a")).toBeInTheDocument();
+  });
+
+  it("se o servidor recusar, mostra o motivo e o aviso some", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), umCard("b")] }));
+    api.falhaAoDesfazer = "Só a última resposta pode ser desfeita.";
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+    await usuario.keyboard(" 3");
+    await screen.findByText("b");
+
+    await usuario.click(screen.getByRole("button", { name: /desfazer/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não deu para desfazer: Só a última resposta pode ser desfeita.",
+    );
+    expect(screen.queryByRole("button", { name: /desfazer/i })).not.toBeInTheDocument();
+    expect(screen.getByText("b")).toBeInTheDocument();
   });
 });

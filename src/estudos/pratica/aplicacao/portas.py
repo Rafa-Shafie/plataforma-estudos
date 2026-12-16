@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import Protocol
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
@@ -25,6 +25,12 @@ class Agendador(Protocol):
         instante: datetime,
     ) -> EstadoDeAgenda:
         """Nova agenda depois de uma resposta. `estado` é None na primeira revisão do card."""
+        ...
+
+    def previa(
+        self, estado: EstadoDeAgenda | None, instante: datetime
+    ) -> Mapping[Nota, EstadoDeAgenda]:
+        """A agenda que cada nota daria, sem gravar nada (ADR 0032)."""
         ...
 
 
@@ -99,7 +105,21 @@ class FontesDosCards(Protocol):
 
 
 class RepositorioDeRevisoes(Protocol):
+    """As consultas ignoram as revisões anuladas: elas não contam (ADR 0032)."""
+
     def registrar(self, revisao: Revisao) -> None: ...
+
+    def obter(self, revisao_id: RevisaoId) -> Revisao | None:
+        """Qualquer revisão, anulada ou não."""
+        ...
+
+    def ultima_valida(self) -> Revisao | None:
+        """A resposta mais recente que não foi anulada, de qualquer card."""
+        ...
+
+    def anular(self, revisao: Revisao) -> None:
+        """Guarda que a revisão foi anulada (`anulada_em` preenchido). Nada é apagado."""
+        ...
 
     def contar_novas_no_dia(self, dia_de_estudo: date) -> int:
         """Quantos cards foram respondidos pela primeira vez naquele dia de estudo."""

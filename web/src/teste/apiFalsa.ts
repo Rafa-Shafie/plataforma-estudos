@@ -165,7 +165,14 @@ export class ApiFalsa implements Api {
 
   responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta> {
     this.respostas.push({ cardId, nota, confianca });
-    return Promise.resolve({ vence_em: "2026-12-05T12:00:00-03:00" });
+    return Promise.resolve({
+      revisao_id: `revisao-${String(this.respostas.length)}`,
+      vence_em: "2026-12-05T12:00:00-03:00",
+    });
+  }
+
+  desfazerResposta(revisaoId: string): Promise<void> {
+    return this.acao(`desfazerResposta:${revisaoId}`);
   }
 
   retrospectiva: Retrospectiva | ErroDaApi = umaRetrospectiva();

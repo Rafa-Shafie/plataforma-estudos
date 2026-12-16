@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
+from datetime import datetime
 
 from estudos.avaliacao.aplicacao.portas import RevisaoPublicada
 from estudos.avaliacao.dominio.progresso import Resposta
-from estudos.pratica.contratos.card import CardId
-from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.card import CardId, RevisaoId
+from estudos.pratica.contratos.eventos import RevisaoDesfeita, RevisaoRegistrada
 from tests.fakes.comum import PublicadorEmMemoria
 
 
 class RepositorioDeRespostasEmMemoria:
     def __init__(self) -> None:
         self._respostas: dict[int, Resposta] = {}
+        self._anuladas: dict[int, datetime] = {}
 
     def ultima_posicao(self) -> int:
         return max(self._respostas, default=0)
@@ -22,8 +24,14 @@ class RepositorioDeRespostasEmMemoria:
         for resposta in respostas:
             self._respostas.setdefault(resposta.posicao, resposta)
 
+    def anular(self, revisao_ids: Sequence[RevisaoId], *, em: datetime) -> None:
+        for posicao, resposta in self._respostas.items():
+            if resposta.revisao_id in revisao_ids and posicao not in self._anuladas:
+                self._anuladas[posicao] = em
+
     def listar(self) -> Sequence[Resposta]:
-        return sorted(self._respostas.values(), key=lambda r: (r.respondida_em, r.posicao))
+        validas = (r for p, r in self._respostas.items() if p not in self._anuladas)
+        return sorted(validas, key=lambda r: (r.respondida_em, r.posicao))
 
 
 class RevisoesEmMemoria:
@@ -46,7 +54,7 @@ class RevisoesDoPublicador:
         return [
             RevisaoPublicada(posicao=numero, evento=evento)
             for numero, evento in enumerate(self._publicador.eventos, start=1)
-            if numero > posicao and isinstance(evento, RevisaoRegistrada)
+            if numero > posicao and isinstance(evento, RevisaoRegistrada | RevisaoDesfeita)
         ]
 
 

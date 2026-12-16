@@ -494,6 +494,9 @@
             "title": "Frente",
             "type": "string"
           },
+          "previa": {
+            "$ref": "#/components/schemas/PreviaOut"
+          },
           "verso": {
             "title": "Verso",
             "type": "string"
@@ -504,7 +507,8 @@
           "conceito_id",
           "frente",
           "verso",
-          "e_novo"
+          "e_novo",
+          "previa"
         ],
         "title": "CardParaRevisarOut",
         "type": "object"
@@ -1420,6 +1424,35 @@
         "title": "ParecerOut",
         "type": "object"
       },
+      "PreviaOut": {
+        "description": "Quanto tempo cada nota deixaria o card sem vencer, em segundos (ADR 0032).",
+        "properties": {
+          "bom": {
+            "title": "Bom",
+            "type": "integer"
+          },
+          "dificil": {
+            "title": "Dificil",
+            "type": "integer"
+          },
+          "errei": {
+            "title": "Errei",
+            "type": "integer"
+          },
+          "facil": {
+            "title": "Facil",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "errei",
+          "dificil",
+          "bom",
+          "facil"
+        ],
+        "title": "PreviaOut",
+        "type": "object"
+      },
       "Prioridade": {
         "enum": [
           "alta",
@@ -1678,6 +1711,11 @@
       },
       "RespostaOut": {
         "properties": {
+          "revisao_id": {
+            "format": "uuid",
+            "title": "Revisao Id",
+            "type": "string"
+          },
           "vence_em": {
             "format": "date-time",
             "title": "Vence Em",
@@ -1685,6 +1723,7 @@
           }
         },
         "required": [
+          "revisao_id",
           "vence_em"
         ],
         "title": "RespostaOut",
@@ -3983,6 +4022,63 @@
         "summary": "Consultar Retrospectiva",
         "tags": [
           "Avaliação"
+        ]
+      }
+    },
+    "/api/revisoes/{revisao_id}/desfazer": {
+      "post": {
+        "description": "Desfaz a última resposta: a agenda anterior volta e a revisão fica anulada (ADR 0032).\n\nSó vale para a última resposta; qualquer outra volta 409.",
+        "operationId": "desfazer_resposta",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "revisao_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Revisao Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Desfazer Resposta",
+        "tags": [
+          "Prática"
         ]
       }
     },
