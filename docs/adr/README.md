@@ -62,4 +62,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0052](0052-como-o-desfazer-e-a-previa-funcionam.md) | Como o desfazer da última resposta e a prévia do intervalo funcionam | Aceita |
 | [0053](0053-diario-de-duvidas.md) | Diário de dúvidas | Aceita |
 | [0054](0054-caderno-de-erros.md) | Caderno de erros | Aceita |
-| [0055](0055-lembrete-de-revisao.md) | Lembrete de revisão no iPhone | Proposta |
+| [0055](0055-lembrete-de-revisao.md) | Lembrete de revisão no iPhone | Aceita |

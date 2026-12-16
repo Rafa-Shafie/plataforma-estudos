@@ -1,6 +1,6 @@
 # 0055 — Lembrete de revisão no iPhone
 
-- **Status:** Proposta · **Data:** 2026-12-16 · **Origem:** F1 só fecha com uma semana revisando todo dia; o Rafael aprovou o plano e a hora (20h) em 2026-12-16
+- **Status:** Aceita · **Data:** 2026-12-16 · **Origem:** F1 só fecha com uma semana revisando todo dia; o Rafael aprovou o plano e a hora (20h) em 2026-12-16
 
 ## Contexto
 A revisão diária é o que falta para fechar a F1, e nada lembra o Rafael de abrir o app. A PWA na tela de início do iPhone (iOS 16.4 ou mais novo) recebe avisos pelo Web Push, sem loja nem serviço pago.
