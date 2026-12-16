@@ -69,12 +69,14 @@ from estudos.pratica.adaptadores.saida.repositorio_da_politica import (
 )
 from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDeCardsPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_duvidas import RepositorioDeDuvidasPostgres
+from estudos.pratica.adaptadores.saida.repositorio_de_lembrete import RepositorioDeLembretePostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
 from estudos.pratica.adaptadores.saida.repositorio_de_tentativas import (
     RepositorioDeTentativasPostgres,
 )
+from estudos.pratica.adaptadores.saida.web_push import EnviadorWebPush, SemEnvio
 from estudos.pratica.aplicacao.aprovacao_automatica import (
     AplicarPolitica,
     AprovarTudoDaFila,
@@ -111,14 +113,24 @@ from estudos.pratica.aplicacao.duvidas import (
 )
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
+from estudos.pratica.aplicacao.lembrete import (
+    ConsultarLembrete,
+    DesligarLembrete,
+    EnviarLembrete,
+    LigarLembrete,
+    MandarAvisoDeTeste,
+    MudarHoraDoLembrete,
+)
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_cards_do_conceito import ListarCardsDoConceito
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
 from estudos.pratica.aplicacao.portas import (
     Agendador,
+    EnviadorDeAvisos,
     RepositorioDaPolitica,
     RepositorioDeCards,
     RepositorioDeDuvidas,
+    RepositorioDeLembrete,
     RepositorioDeRevisoes,
     RepositorioDeTentativas,
 )
@@ -148,6 +160,8 @@ class Portas:
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
     duvidas: RepositorioDeDuvidas
+    lembretes: RepositorioDeLembrete
+    enviador: EnviadorDeAvisos
     tentativas: RepositorioDeTentativas
     tentativas_publicadas: TentativasPublicadas
     resultados: RepositorioDeResultados
@@ -276,6 +290,35 @@ class CasosDeUso:
             conceitos=self._consulta_de_conceitos,
             relogio=self._portas.relogio,
             calendario=self._portas.parametros,
+        )
+
+    # Lembrete de revisão (ADR 0055)
+    def consultar_lembrete(self) -> ConsultarLembrete:
+        return ConsultarLembrete(lembretes=self._portas.lembretes, enviador=self._portas.enviador)
+
+    def mudar_hora_do_lembrete(self) -> MudarHoraDoLembrete:
+        return MudarHoraDoLembrete(lembretes=self._portas.lembretes)
+
+    def ligar_lembrete(self) -> LigarLembrete:
+        return LigarLembrete(
+            lembretes=self._portas.lembretes,
+            enviador=self._portas.enviador,
+            relogio=self._portas.relogio,
+        )
+
+    def desligar_lembrete(self) -> DesligarLembrete:
+        return DesligarLembrete(lembretes=self._portas.lembretes)
+
+    def mandar_aviso_de_teste(self) -> MandarAvisoDeTeste:
+        return MandarAvisoDeTeste(lembretes=self._portas.lembretes, enviador=self._portas.enviador)
+
+    def enviar_lembrete(self) -> EnviarLembrete:
+        return EnviarLembrete(
+            lembretes=self._portas.lembretes,
+            enviador=self._portas.enviador,
+            sessao=self.iniciar_sessao(),
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
         )
 
     # Prática
@@ -542,6 +585,7 @@ class Aplicacao:
         agendador: Agendador,
         parametros: ParametrosDeRevisao,
         publicador_da_sessao: Callable[[Session], PublicadorDeEventos] = PublicadorNoOutbox,
+        enviador: EnviadorDeAvisos | None = None,
     ) -> None:
         self._fabrica = fabrica
         self._relogio = relogio
@@ -549,6 +593,7 @@ class Aplicacao:
         self._agendador = agendador
         self._parametros = parametros
         self._publicador_da_sessao = publicador_da_sessao
+        self._enviador = enviador or SemEnvio()
 
     @contextmanager
     def transacao(self) -> Iterator[CasosDeUso]:
@@ -561,6 +606,8 @@ class Aplicacao:
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),
                     duvidas=RepositorioDeDuvidasPostgres(sessao),
+                    lembretes=RepositorioDeLembretePostgres(sessao),
+                    enviador=self._enviador,
                     tentativas=RepositorioDeTentativasPostgres(sessao),
                     tentativas_publicadas=TentativasPublicadasNoOutbox(sessao),
                     resultados=RepositorioDeResultadosPostgres(sessao),
@@ -576,11 +623,21 @@ class Aplicacao:
             )
 
 
+def _enviador(configuracao: Configuracao, relogio: Relogio) -> EnviadorDeAvisos:
+    """Sem a chave ou sem endereço público (desenvolvimento), o lembrete fica indisponível."""
+    chave, contato = configuracao.chave_do_lembrete, configuracao.contato_do_lembrete
+    if chave is None or contato is None:
+        return SemEnvio()
+    return EnviadorWebPush(chave_privada=chave, contato=contato, relogio=relogio)
+
+
 def montar_aplicacao(configuracao: Configuracao) -> Aplicacao:
     """A aplicação de verdade: banco da configuração, relógio e acaso do sistema, FSRS."""
+    relogio = RelogioDoSistema()
     return Aplicacao(
         fabrica=criar_fabrica_de_sessoes(criar_engine(configuracao.banco_url)),
-        relogio=RelogioDoSistema(),
+        relogio=relogio,
+        enviador=_enviador(configuracao, relogio),
         ids=GeradorDeIdsAleatorios(),
         agendador=AgendadorFsrs(retencao_desejada=configuracao.retencao_desejada),
         parametros=configuracao.parametros_de_revisao(),

@@ -90,6 +90,13 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "descartar_tentativa",
         "restaurar_tentativa",
         "consultar_erros",
+        # Lembrete de revisão (ADR 0055)
+        "consultar_lembrete",
+        "mudar_hora_do_lembrete",
+        "ligar_lembrete",
+        "desligar_lembrete",
+        "mandar_aviso_de_teste",
+        "enviar_lembrete",
     }
 
 

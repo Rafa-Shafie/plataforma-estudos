@@ -205,6 +205,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
             ? `${contar(estado.feitos, "feito", "feitos")} · ${String(estado.fila.length)} na fila`
             : contar(estado.feitos, "feito", "feitos")}
         </p>
+        <a href="#/lembrete">Lembrete</a>
       </header>
 
       {ultima !== null && (

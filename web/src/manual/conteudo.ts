@@ -152,6 +152,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
       "“Está errado” tira o card da revisão sem apagar.",
       "Cumprida a meta de cards novos do dia, dá para continuar.",
       "No teclado: espaço mostra a resposta, 1 a 4 dão a nota, Z desfaz.",
+      "Lembrete (no alto da tela): um aviso por dia no iPhone, na hora que escolher, só se houver card. Ligue pelo app aberto pelo ícone da tela de início.",
     ],
   },
   {

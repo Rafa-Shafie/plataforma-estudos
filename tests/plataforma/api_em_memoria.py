@@ -27,9 +27,11 @@ from tests.ingestao.aplicacao.fakes import RepositorioDeDespejosEmMemoria
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
 from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
+    EnviadorDeTeste,
     RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
     RepositorioDeDuvidasEmMemoria,
+    RepositorioDeLembreteEmMemoria,
     RepositorioDeRevisoesEmMemoria,
     RepositorioDeTentativasEmMemoria,
 )
@@ -51,6 +53,7 @@ class AplicacaoEmMemoria:
     def __init__(self, *, meta_de_novos: int = 10) -> None:
         self.relogio = RelogioFixo(MEIO_DIA)
         self.publicador = PublicadorEmMemoria()
+        self.enviador = EnviadorDeTeste()
         self.casos = CasosDeUso(
             Portas(
                 conceitos=RepositorioDeConceitosEmMemoria(),
@@ -59,6 +62,8 @@ class AplicacaoEmMemoria:
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),
                 duvidas=RepositorioDeDuvidasEmMemoria(),
+                lembretes=RepositorioDeLembreteEmMemoria(),
+                enviador=self.enviador,
                 tentativas=RepositorioDeTentativasEmMemoria(),
                 tentativas_publicadas=TentativasDoPublicador(self.publicador),
                 resultados=RepositorioDeResultadosEmMemoria(),

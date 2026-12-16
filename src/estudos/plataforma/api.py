@@ -30,9 +30,14 @@ from estudos.plataforma.composicao import montar_aplicacao
 from estudos.plataforma.configuracao import Configuracao
 from estudos.plataforma.servidor_mcp import CasosDeUsoDoMcp, criar_servidor_mcp, rotas_do_mcp
 from estudos.pratica.adaptadores.entrada import rest as rest_de_pratica
-from estudos.pratica.adaptadores.entrada import rest_de_duvidas, rest_de_tentativas
+from estudos.pratica.adaptadores.entrada import (
+    rest_de_duvidas,
+    rest_de_lembrete,
+    rest_de_tentativas,
+)
 from estudos.pratica.adaptadores.entrada.rest import CasosDeUsoDePratica
 from estudos.pratica.adaptadores.entrada.rest_de_duvidas import CasosDeUsoDeDuvidas
+from estudos.pratica.adaptadores.entrada.rest_de_lembrete import CasosDeUsoDeLembrete
 from estudos.pratica.adaptadores.entrada.rest_de_tentativas import CasosDeUsoDeTentativas
 
 PREFIXO = "/api"
@@ -43,6 +48,7 @@ class CasosDeUsoDaApi(
     CasosDeUsoDePratica,
     CasosDeUsoDeDuvidas,
     CasosDeUsoDeTentativas,
+    CasosDeUsoDeLembrete,
     CasosDeUsoDeAvaliacao,
     CasosDeUsoDoMcp,
     Protocol,
@@ -104,6 +110,7 @@ def criar_app(
     api.include_router(rest_de_pratica.criar_router(transacao))
     api.include_router(rest_de_duvidas.criar_router(transacao))
     api.include_router(rest_de_tentativas.criar_router(transacao))
+    api.include_router(rest_de_lembrete.criar_router(transacao))
     api.include_router(rest_de_avaliacao.criar_router(transacao))
 
     @api.get("/saude", tags=["Plataforma"])

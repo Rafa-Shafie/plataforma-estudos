@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Protocol
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
@@ -13,6 +14,7 @@ from estudos.pratica.contratos.tentativa import TentativaId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.duvida import Duvida, DuvidaId
+from estudos.pratica.dominio.lembrete import Aviso, InscricaoDeAviso, Lembrete
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
 from estudos.pratica.dominio.tentativa import Tentativa
@@ -170,3 +172,39 @@ class RepositorioDeTentativas(Protocol):
     def listar(self) -> Sequence[Tentativa]:
         """Todas, inclusive as descartadas, por dia, atividade e número da questão."""
         ...
+
+
+class RepositorioDeLembrete(Protocol):
+    """A hora do lembrete e os aparelhos ligados (ADR 0055)."""
+
+    def obter(self) -> Lembrete:
+        """O guardado, ou o padrão. Segura a linha até o fim da transação."""
+        ...
+
+    def salvar(self, lembrete: Lembrete) -> None: ...
+
+    def inscricoes(self) -> Sequence[InscricaoDeAviso]:
+        """Da mais antiga para a mais nova."""
+        ...
+
+    def guardar_inscricao(self, inscricao: InscricaoDeAviso, *, em: datetime) -> None:
+        """Guardar de novo o mesmo endereço atualiza, sem duplicar."""
+        ...
+
+    def remover_inscricao(self, endereco: str) -> None: ...
+
+
+class ResultadoDoEnvio(StrEnum):
+    ENTREGUE = "entregue"
+    EXPIRADA = "expirada"
+    """O serviço de avisos diz que o aparelho não existe mais."""
+    FALHOU = "falhou"
+
+
+class EnviadorDeAvisos(Protocol):
+    @property
+    def chave_publica(self) -> str | None:
+        """A chave com que o aparelho se inscreve, ou `None` se não dá para mandar avisos."""
+        ...
+
+    def enviar(self, inscricao: InscricaoDeAviso, aviso: Aviso) -> ResultadoDoEnvio: ...

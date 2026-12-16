@@ -62,6 +62,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_copi
 
 Para voltar a uma cópia: baixe o arquivo no painel do R2 e rode `pg_restore --no-owner --no-privileges --exit-on-error -d "<url de um banco vazio>" arquivo.dump`.
 
+### Lembrete de revisão no iPhone
+
+Uma vez só, para criar a chave do servidor no arquivo de configuração (ela não aparece na tela) e a tarefa de hora em hora:
+
+```
+.venv\Scripts\python.exe scripts\criar_chave_do_lembrete.py --ambiente C:\Estudos\config\ambiente.env
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_lembrete.ps1
+```
+
+Depois de criar a chave, religue o servidor. No iPhone, abra o app pelo ícone da tela de início, toque em **Lembrete** no alto da revisão, ligue e mande um aviso de teste. Trocar a chave desliga todos os aparelhos. O que saiu e o que deu errado ficam em `C:\Estudos\logs\lembrete.log` (ADR 0055).
+
 ### Aviso de queda (healthchecks.io)
 
 Duas variáveis no `ambiente.env`, cada uma com o endereço `https://hc-ping.com/...` de um check (trate como senha): `ESTUDOS_AVISO_SERVIDOR_URL` (período 5 minutos, tolerância 10) e `ESTUDOS_AVISO_COPIA_URL` (período 1 dia, tolerância 6 horas). A tarefa "Estudos - sinal de vida" roda a cada 5 minutos, confere `/api/saude` e a conexão do túnel (`/ready`) e manda o sinal; se algo falhar, manda o sinal de falha, que avisa na hora. A cópia diária manda o dela ao terminar, ou o de falha. Se o notebook desligar, o sinal para de chegar e o healthchecks.io manda o e-mail. O sinal não consulta o banco e não leva dado nenhum. Sem as variáveis, nada acontece.
