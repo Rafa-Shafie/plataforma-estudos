@@ -58,6 +58,7 @@ from estudos.pratica.adaptadores.saida.repositorio_da_politica import (
     RepositorioDaPoliticaPostgres,
 )
 from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDeCardsPostgres
+from estudos.pratica.adaptadores.saida.repositorio_de_duvidas import RepositorioDeDuvidasPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
@@ -87,6 +88,14 @@ from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
 )
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
 from estudos.pratica.aplicacao.desfazer_resposta import DesfazerResposta
+from estudos.pratica.aplicacao.duvidas import (
+    ConsultarDuvidas,
+    DescartarDuvida,
+    ReabrirDuvida,
+    RegistrarDuvidas,
+    ResolverDuvida,
+    RestaurarDuvida,
+)
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
@@ -96,6 +105,7 @@ from estudos.pratica.aplicacao.portas import (
     Agendador,
     RepositorioDaPolitica,
     RepositorioDeCards,
+    RepositorioDeDuvidas,
     RepositorioDeRevisoes,
 )
 from estudos.pratica.aplicacao.propor_cards import ProporCards
@@ -115,6 +125,7 @@ class Portas:
     cards: RepositorioDeCards
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
+    duvidas: RepositorioDeDuvidas
     despejos: RepositorioDeDespejos
     publicador: PublicadorDeEventos
     revisoes_publicadas: RevisoesPublicadas
@@ -170,6 +181,30 @@ class CasosDeUso:
 
     def restaurar_item_da_fila(self) -> RestaurarItemDaFila:
         return RestaurarItemDaFila(fila=self._portas.fila)
+
+    # Diário de dúvidas (ADR 0053): não mexe em card nem em agenda.
+    def registrar_duvidas(self) -> RegistrarDuvidas:
+        return RegistrarDuvidas(
+            duvidas=self._portas.duvidas,
+            conceitos=self._consulta_de_conceitos,
+            ids=self._portas.ids,
+            relogio=self._portas.relogio,
+        )
+
+    def consultar_duvidas(self) -> ConsultarDuvidas:
+        return ConsultarDuvidas(duvidas=self._portas.duvidas, conceitos=self._consulta_de_conceitos)
+
+    def resolver_duvida(self) -> ResolverDuvida:
+        return ResolverDuvida(duvidas=self._portas.duvidas, relogio=self._portas.relogio)
+
+    def reabrir_duvida(self) -> ReabrirDuvida:
+        return ReabrirDuvida(duvidas=self._portas.duvidas)
+
+    def descartar_duvida(self) -> DescartarDuvida:
+        return DescartarDuvida(duvidas=self._portas.duvidas, relogio=self._portas.relogio)
+
+    def restaurar_duvida(self) -> RestaurarDuvida:
+        return RestaurarDuvida(duvidas=self._portas.duvidas)
 
     # Prática
     def iniciar_sessao(self) -> IniciarSessao:
@@ -453,6 +488,7 @@ class Aplicacao:
                     cards=RepositorioDeCardsPostgres(sessao),
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),
+                    duvidas=RepositorioDeDuvidasPostgres(sessao),
                     despejos=RepositorioDeDespejosPostgres(sessao),
                     publicador=self._publicador_da_sessao(sessao),
                     revisoes_publicadas=RevisoesPublicadasNoOutbox(sessao),

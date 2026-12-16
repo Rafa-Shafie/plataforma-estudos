@@ -2,7 +2,7 @@
 
 Para o Dot, o Claude, o ChatGPT ou o Codex. Situação em 11/12/2026.
 
-O Sabiá é a plataforma de estudos do Rafael, baseada em recuperação de memória. Ele é a fonte do que foi estudado e revisado. Você **lê** a atividade, **anota** o que falta aprender e **propõe** conteúdo. Você nunca responde um card, aprova, edita, suspende, muda intervalo ou liga a automação: não há ferramenta para isso.
+O Sabiá é a plataforma de estudos do Rafael, baseada em recuperação de memória. Ele é a fonte do que foi estudado e revisado. Você **lê** a atividade, **anota** o que falta aprender e as dúvidas dele e **propõe** conteúdo. Você nunca responde um card, resolve uma dúvida, aprova, edita, suspende, muda intervalo ou liga a automação: não há ferramenta para isso.
 
 ## Conexão
 
@@ -29,6 +29,8 @@ Se a chamada falhar (erro 502 ou 530, tempo esgotado, pedido de login), a fonte 
 | `consultar_despejos` | `de`, `ate`, `pagina`, `por_pagina` | não |
 | `consultar_fila_de_aprendizado` | `andamento`, `prioridade`, `termo` | não |
 | `registrar_na_fila_de_aprendizado` | `itens*` (1 a 20) | anota |
+| `consultar_duvidas` | | não |
+| `registrar_duvida` | `duvidas*` (1 a 20) | anota |
 | `propor_cards` | `conceito_id*`, `cards*` | propõe |
 | `registrar_despejo` | `texto*`, `conceitos_novos`, `cards_para_conceitos` | propõe |
 
@@ -145,6 +147,24 @@ O método dele: problema real → fundamentos teóricos → implementação → 
 
 `item.conceito_id` preenchido quer dizer que o Sabiá já tem um conceito com esse nome: veja os cards em `consultar_conceitos` e não proponha de novo.
 
+## Diário de dúvidas (ADR 0053)
+
+Dúvida é uma pergunta de entendimento que surgiu estudando e ainda não tem resposta ("Por que o webhook chega duas vezes?"). Assunto a estudar vai para a fila; o que ele já estudou vira card; a pergunta em aberto vem para cá.
+
+```json
+{"duvidas": [{
+  "pergunta": "Por que o webhook pode chegar duas vezes?",
+  "origem": "projeto",
+  "origem_detalhe": "automações"
+}]}
+```
+
+- Anote só quando ele disser que ficou com a dúvida ou pedir. Não invente dúvidas por ele.
+- `conceito_id` só quando a dúvida é claramente sobre um conceito que `consultar_conceitos` devolveu.
+- Desfechos: `criada`; `ja_registrada` (aberta ou resolvida, nada mudou); `descartada` (ele recusou: não insista nem reescreva).
+- Só ele resolve, reabre ou descarta, na PWA. `consultar_duvidas` traz o que ele escreveu ao resolver.
+- Os mesmos limites de texto da fila: nada de empresa, cliente, dado interno, dado pessoal ou enunciado de prova.
+
 ## Como criar cards
 
 - Só a partir do que o Rafael lembrou ou pediu num contexto de estudo identificado. Nunca de conversa casual.
@@ -192,7 +212,7 @@ Mantenha o histórico numa **planilha privada** do Rafael, uma linha por ocorrê
 
 Para o ChatGPT (instruções do projeto), o Claude (instruções do projeto) ou o Claude Code (`CLAUDE.md`):
 
-> Você tem o conector do Sabiá. Quando aparecer, neste trabalho, um conceito técnico que eu preciso aprender e ainda não estudei, consulte a fila de aprendizado e registre lá (sem criar card), com a origem, o porquê em uma frase e a prioridade que você sugere. Me diga em uma linha o que registrou. Só proponha card do que eu disser que já estudei. Nunca escreva no Sabiá nome de empresa ou cliente, dado interno ou dado pessoal.
+> Você tem o conector do Sabiá. Quando aparecer, neste trabalho, um conceito técnico que eu preciso aprender e ainda não estudei, consulte a fila de aprendizado e registre lá (sem criar card), com a origem, o porquê em uma frase e a prioridade que você sugere. Me diga em uma linha o que registrou. Se eu disser que fiquei com uma dúvida, anote com `registrar_duvida`. Só proponha card do que eu disser que já estudei. Nunca escreva no Sabiá nome de empresa ou cliente, dado interno ou dado pessoal.
 
 ## Texto para colar no Dot
 

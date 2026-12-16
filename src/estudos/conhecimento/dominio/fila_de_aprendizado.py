@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
@@ -14,7 +13,7 @@ from typing import NewType, Self
 from uuid import UUID
 
 from estudos.compartilhado.instante import exigir_fuso
-from estudos.compartilhado.texto import semelhanca
+from estudos.compartilhado.texto import semelhanca, tem_dado_pessoal
 from estudos.conhecimento.dominio.conceito import TAMANHO_MAXIMO_DO_NOME
 from estudos.conhecimento.dominio.erros import DadoPessoalNaFila, ItemDaFilaInvalido
 
@@ -25,10 +24,6 @@ TAMANHO_MAXIMO_DO_DETALHE = 120
 TAMANHO_MAXIMO_DO_CONTEXTO = 500
 SEMELHANCA_DE_NOME_PARECIDO = 0.5
 """Metade das palavras em comum já pede confirmação: confirmar custa pouco, duplicar custa mais."""
-
-# Só o óbvio: um e-mail, ou nove dígitos ou mais (CPF, CNPJ, telefone, cartão).
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-_NUMERO_LONGO = re.compile(r"\d(?:[ .\-/()]?\d){8,}")
 
 
 class Prioridade(StrEnum):
@@ -236,7 +231,7 @@ def _obrigatorio(o_que: str, texto: str, maximo: int) -> str:
 
 
 def _sem_dado_pessoal(texto: str) -> str:
-    if _EMAIL.search(texto) or _NUMERO_LONGO.search(texto):
+    if tem_dado_pessoal(texto):
         raise DadoPessoalNaFila(
             "A fila não guarda dado pessoal: tire o e-mail ou o número longo e mande de novo."
         )

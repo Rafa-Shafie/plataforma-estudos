@@ -45,6 +45,21 @@ describe("App", () => {
     expect(window.location.hash).toBe("#/aprender");
   });
 
+  it("dentro de Aprender, a chave leva às dúvidas e volta", async () => {
+    window.location.hash = "#/aprender";
+    const usuario = userEvent.setup();
+    render(<App api={new ApiFalsa([])} />);
+
+    await usuario.click(await screen.findByRole("link", { name: "Dúvidas" }));
+
+    expect(await screen.findByLabelText("Sua dúvida")).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/aprender/duvidas");
+    expect(screen.getByRole("link", { name: "Aprender" })).toHaveAttribute("aria-current", "page");
+
+    await usuario.click(screen.getByRole("link", { name: "Para estudar" }));
+    expect(await screen.findByText("A fila está vazia")).toBeInTheDocument();
+  });
+
   it("um endereço com #/aprovar abre direto na aprovação", async () => {
     window.location.hash = "#/aprovar";
     render(<App api={new ApiFalsa([])} />);

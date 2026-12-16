@@ -54,3 +54,12 @@ class RespostaNaoEhAUltima(ErroDeAplicacao):
 
     def __init__(self) -> None:
         super().__init__("Só a última resposta pode ser desfeita.")
+
+
+class DuvidaNaoEncontrada(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("Essa dúvida não existe.")
+
+
+class DuvidasDemais(ErroDeAplicacao):
+    """Um pedido de dúvidas passou do limite por chamada."""

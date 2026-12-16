@@ -21,6 +21,14 @@ class RespostaNaoPodeSerDesfeita(ErroDeDominio):
     """A revisão já foi anulada, é de antes do desfazer ou o card não está mais na revisão."""
 
 
+class DuvidaInvalida(ErroDeDominio):
+    """A pergunta está vazia ou algum texto passa do tamanho."""
+
+
+class DadoPessoalNaDuvida(ErroDeDominio):
+    """O diário de dúvidas não guarda e-mail nem número longo."""
+
+
 class ParametrosDeRevisaoInvalidos(ErroDeDominio):
     """Os parâmetros de revisão não fazem sentido."""
 

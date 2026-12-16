@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { criarApi, type Api } from "./api/cliente";
 import { Aprender } from "./aprender/Aprender";
+import { Duvidas } from "./aprender/Duvidas";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
 import { contarPendentes } from "./aprovacao/formulario";
@@ -81,7 +82,8 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         </a>
       </nav>
       {tela === "revisar" && <Revisao api={api} />}
-      {tela === "aprender" && <Aprender api={api} />}
+      {tela === "aprender" &&
+        (conceitoId === "duvidas" ? <Duvidas api={api} /> : <Aprender api={api} />)}
       {tela === "conceitos" && (
         <Conceitos
           api={api}

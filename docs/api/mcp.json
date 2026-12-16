@@ -1806,6 +1806,427 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "O diário de dúvidas do Rafael: as abertas, as resolvidas (com o que ele entendeu) e, à parte, as perguntas que ele descartou. Use antes de registrar e quando ele quiser rever o que ficou em aberto. Só lê.",
+      "inputSchema": {
+        "properties": {},
+        "title": "consultar_duvidasArguments",
+        "type": "object"
+      },
+      "name": "consultar_duvidas",
+      "outputSchema": {
+        "$defs": {
+          "DuvidaOut": {
+            "properties": {
+              "conceito": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O nome do conceito ligado, se houver.",
+                "title": "Conceito"
+              },
+              "conceito_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Conceito Id"
+              },
+              "descartada_em": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Descartada Em"
+              },
+              "duvida_id": {
+                "format": "uuid",
+                "title": "Duvida Id",
+                "type": "string"
+              },
+              "entendimento": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O que o Rafael escreveu ao resolver.",
+                "title": "Entendimento"
+              },
+              "origem": {
+                "$ref": "#/$defs/OrigemDaDuvida"
+              },
+              "origem_detalhe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Origem Detalhe"
+              },
+              "pergunta": {
+                "title": "Pergunta",
+                "type": "string"
+              },
+              "registrada_em": {
+                "format": "date-time",
+                "title": "Registrada Em",
+                "type": "string"
+              },
+              "resolvida_em": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Resolvida Em"
+              }
+            },
+            "required": [
+              "duvida_id",
+              "pergunta",
+              "origem",
+              "origem_detalhe",
+              "conceito_id",
+              "conceito",
+              "registrada_em",
+              "resolvida_em",
+              "entendimento",
+              "descartada_em"
+            ],
+            "title": "DuvidaOut",
+            "type": "object"
+          },
+          "OrigemDaDuvida": {
+            "enum": [
+              "projeto",
+              "curso",
+              "livro",
+              "artigo",
+              "conversa",
+              "outro"
+            ],
+            "title": "OrigemDaDuvida",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "abertas": {
+            "items": {
+              "$ref": "#/$defs/DuvidaOut"
+            },
+            "title": "Abertas",
+            "type": "array"
+          },
+          "descartadas": {
+            "description": "Perguntas que o Rafael recusou: não registre nenhuma de novo.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Descartadas",
+            "type": "array"
+          },
+          "ficaram_de_fora": {
+            "description": "Quantas não couberam na resposta.",
+            "title": "Ficaram De Fora",
+            "type": "integer"
+          },
+          "resolvidas": {
+            "items": {
+              "$ref": "#/$defs/DuvidaOut"
+            },
+            "title": "Resolvidas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "abertas",
+          "resolvidas",
+          "descartadas",
+          "ficaram_de_fora"
+        ],
+        "title": "DiarioOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Anota no diário de dúvidas uma pergunta de entendimento que surgiu enquanto o Rafael estudava e que ainda não tem resposta. Não cria card nem conceito. Use só quando ele disser que ficou com a dúvida ou pedir para anotar: não invente dúvidas por ele. Cada registro volta com um desfecho: criada; ja_registrada (a mesma pergunta já está aberta ou resolvida: nada mudou); descartada (ele recusou: não insista nem reescreva). Só ele resolve, na PWA. Nunca escreva nome de empresa ou cliente, dado interno do trabalho, dado pessoal nem enunciado de prova. No máximo 20 por vez.",
+      "inputSchema": {
+        "$defs": {
+          "DuvidaParaAnotarIn": {
+            "properties": {
+              "conceito_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só se a dúvida é claramente sobre um conceito que já existe: o id que consultar_conceitos devolveu.",
+                "title": "Conceito Id"
+              },
+              "origem": {
+                "$ref": "#/$defs/OrigemDaDuvida",
+                "description": "De onde a dúvida veio."
+              },
+              "origem_detalhe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Nome curto do projeto, curso ou livro dele. Nunca empresa ou cliente.",
+                "title": "Origem Detalhe"
+              },
+              "pergunta": {
+                "description": "A pergunta, curta e nas palavras dele (até 500 caracteres).",
+                "title": "Pergunta",
+                "type": "string"
+              }
+            },
+            "required": [
+              "pergunta",
+              "origem"
+            ],
+            "title": "DuvidaParaAnotarIn",
+            "type": "object"
+          },
+          "OrigemDaDuvida": {
+            "enum": [
+              "projeto",
+              "curso",
+              "livro",
+              "artigo",
+              "conversa",
+              "outro"
+            ],
+            "title": "OrigemDaDuvida",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "duvidas": {
+            "items": {
+              "$ref": "#/$defs/DuvidaParaAnotarIn"
+            },
+            "minItems": 1,
+            "title": "Duvidas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "duvidas"
+        ],
+        "title": "registrar_duvidaArguments",
+        "type": "object"
+      },
+      "name": "registrar_duvida",
+      "outputSchema": {
+        "$defs": {
+          "AnotacaoOut": {
+            "properties": {
+              "desfecho": {
+                "$ref": "#/$defs/DesfechoDaDuvida"
+              },
+              "duvida": {
+                "$ref": "#/$defs/DuvidaOut"
+              }
+            },
+            "required": [
+              "desfecho",
+              "duvida"
+            ],
+            "title": "AnotacaoOut",
+            "type": "object"
+          },
+          "DesfechoDaDuvida": {
+            "enum": [
+              "criada",
+              "ja_registrada",
+              "descartada"
+            ],
+            "title": "DesfechoDaDuvida",
+            "type": "string"
+          },
+          "DuvidaOut": {
+            "properties": {
+              "conceito": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O nome do conceito ligado, se houver.",
+                "title": "Conceito"
+              },
+              "conceito_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Conceito Id"
+              },
+              "descartada_em": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Descartada Em"
+              },
+              "duvida_id": {
+                "format": "uuid",
+                "title": "Duvida Id",
+                "type": "string"
+              },
+              "entendimento": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "O que o Rafael escreveu ao resolver.",
+                "title": "Entendimento"
+              },
+              "origem": {
+                "$ref": "#/$defs/OrigemDaDuvida"
+              },
+              "origem_detalhe": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Origem Detalhe"
+              },
+              "pergunta": {
+                "title": "Pergunta",
+                "type": "string"
+              },
+              "registrada_em": {
+                "format": "date-time",
+                "title": "Registrada Em",
+                "type": "string"
+              },
+              "resolvida_em": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Resolvida Em"
+              }
+            },
+            "required": [
+              "duvida_id",
+              "pergunta",
+              "origem",
+              "origem_detalhe",
+              "conceito_id",
+              "conceito",
+              "registrada_em",
+              "resolvida_em",
+              "entendimento",
+              "descartada_em"
+            ],
+            "title": "DuvidaOut",
+            "type": "object"
+          },
+          "OrigemDaDuvida": {
+            "enum": [
+              "projeto",
+              "curso",
+              "livro",
+              "artigo",
+              "conversa",
+              "outro"
+            ],
+            "title": "OrigemDaDuvida",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "anotacoes": {
+            "items": {
+              "$ref": "#/$defs/AnotacaoOut"
+            },
+            "title": "Anotacoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "anotacoes"
+        ],
+        "title": "AnotacoesOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Os despejos que o Rafael registrou num período, com id, instante e quantas propostas saíram de cada um. É a evidência de que houve um despejo. O texto não vem.",
       "inputSchema": {
         "properties": {
@@ -2234,5 +2655,5 @@
       }
     }
   ],
-  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só quando ele disser que ficou com a dúvida; só ele a resolve. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 }

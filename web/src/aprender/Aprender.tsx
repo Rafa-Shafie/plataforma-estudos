@@ -10,8 +10,9 @@ import {
   type ItemDaFila,
   type MudancaNaFila,
   type Prioridade,
-  type TipoDeOrigem,
 } from "../api/cliente";
+import { Chave } from "./Chave";
+import { DIA, ORIGENS } from "./comum";
 
 const SECOES: [Andamento, string][] = [
   ["em_estudo", "Em estudo"],
@@ -32,17 +33,6 @@ const PRIORIDADES: Record<Prioridade, string> = {
   media: "Média",
   baixa: "Baixa",
 };
-
-const ORIGENS: Record<TipoDeOrigem, string> = {
-  projeto: "Projeto",
-  curso: "Curso",
-  livro: "Livro",
-  artigo: "Artigo",
-  conversa: "Conversa",
-  outro: "Outro",
-};
-
-const DIA = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" });
 
 type Carga =
   | { fase: "carregando" }
@@ -129,6 +119,7 @@ export function Aprender({ api }: { api: ApiDaFila }) {
       <header className="topo">
         <h1>Aprender</h1>
       </header>
+      <Chave parte="fila" />
 
       {erro !== null && (
         <p role="alert" className="erro">

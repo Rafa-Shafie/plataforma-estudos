@@ -24,6 +24,7 @@ from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
     RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
+    RepositorioDeDuvidasEmMemoria,
     RepositorioDeRevisoesEmMemoria,
 )
 
@@ -51,6 +52,7 @@ class AplicacaoEmMemoria:
                 cards=RepositorioDeCardsEmMemoria(),
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),
+                duvidas=RepositorioDeDuvidasEmMemoria(),
                 despejos=RepositorioDeDespejosEmMemoria(),
                 publicador=self.publicador,
                 revisoes_publicadas=RevisoesDoPublicador(self.publicador),

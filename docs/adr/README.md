@@ -60,3 +60,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0050](0050-descartar-item-da-fila.md) | Descartar um item da fila de aprendizado, com volta | Aceita |
 | [0051](0051-conteudo-da-retrospectiva.md) | O que a retrospectiva do ano mostra | Aceita |
 | [0052](0052-como-o-desfazer-e-a-previa-funcionam.md) | Como o desfazer da última resposta e a prévia do intervalo funcionam | Aceita |
+| [0053](0053-diario-de-duvidas.md) | Diário de dúvidas | Aceita |

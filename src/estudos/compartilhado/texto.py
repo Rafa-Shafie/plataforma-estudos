@@ -15,6 +15,8 @@ _PALAVRAS_SEM_PESO = frozenset(_ARTIGOS | _PREPOSICOES | _ENCHIMENTO)
 _PALAVRA = re.compile(
     r"""[^\W_]+[+#]*|[^\w\s.,;:?!"'\u201c\u201d\u2018\u2019\u2026\u2013\u2014()\[\]{}\-/`]+"""
 )
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+_NUMERO_LONGO = re.compile(r"\d(?:[ .\-/()]?\d){8,}")
 # Só o acento de letra: o risco do "≠" também é um combinante e precisa ficar.
 _ACENTO_DE_LETRA = re.compile(r"(?<=[a-z])[\u0300-\u036f]+")
 
@@ -52,3 +54,8 @@ def chave(texto: str) -> str:
 
 def _singular(palavra: str) -> str:
     return palavra[:-1] if len(palavra) > 3 and palavra.endswith("s") else palavra
+
+
+def tem_dado_pessoal(texto: str) -> bool:
+    """Só o óbvio: um e-mail, ou nove dígitos ou mais (CPF, CNPJ, telefone, cartão)."""
+    return bool(_EMAIL.search(texto) or _NUMERO_LONGO.search(texto))

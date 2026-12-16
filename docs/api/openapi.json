@@ -956,6 +956,15 @@
         "title": "CorrecaoIn",
         "type": "object"
       },
+      "DesfechoDaDuvida": {
+        "enum": [
+          "criada",
+          "ja_registrada",
+          "descartada"
+        ],
+        "title": "DesfechoDaDuvida",
+        "type": "string"
+      },
       "DiaDeRevisaoOut": {
         "properties": {
           "cards": {
@@ -978,6 +987,153 @@
           "cards"
         ],
         "title": "DiaDeRevisaoOut",
+        "type": "object"
+      },
+      "DuvidaNovaIn": {
+        "properties": {
+          "conceito_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito Id"
+          },
+          "pergunta": {
+            "title": "Pergunta",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pergunta"
+        ],
+        "title": "DuvidaNovaIn",
+        "type": "object"
+      },
+      "DuvidaOut": {
+        "properties": {
+          "conceito": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O nome do conceito ligado, se houver.",
+            "title": "Conceito"
+          },
+          "conceito_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito Id"
+          },
+          "descartada_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descartada Em"
+          },
+          "duvida_id": {
+            "format": "uuid",
+            "title": "Duvida Id",
+            "type": "string"
+          },
+          "entendimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O que o Rafael escreveu ao resolver.",
+            "title": "Entendimento"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDaDuvida"
+          },
+          "origem_detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem Detalhe"
+          },
+          "pergunta": {
+            "title": "Pergunta",
+            "type": "string"
+          },
+          "registrada_em": {
+            "format": "date-time",
+            "title": "Registrada Em",
+            "type": "string"
+          },
+          "resolvida_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvida Em"
+          }
+        },
+        "required": [
+          "duvida_id",
+          "pergunta",
+          "origem",
+          "origem_detalhe",
+          "conceito_id",
+          "conceito",
+          "registrada_em",
+          "resolvida_em",
+          "entendimento",
+          "descartada_em"
+        ],
+        "title": "DuvidaOut",
+        "type": "object"
+      },
+      "DuvidaRegistradaOut": {
+        "properties": {
+          "desfecho": {
+            "$ref": "#/components/schemas/DesfechoDaDuvida"
+          },
+          "duvida": {
+            "$ref": "#/components/schemas/DuvidaOut"
+          }
+        },
+        "required": [
+          "desfecho",
+          "duvida"
+        ],
+        "title": "DuvidaRegistradaOut",
         "type": "object"
       },
       "EnganoOut": {
@@ -1352,6 +1508,18 @@
         "title": "NotasOut",
         "type": "object"
       },
+      "OrigemDaDuvida": {
+        "enum": [
+          "projeto",
+          "curso",
+          "livro",
+          "artigo",
+          "conversa",
+          "outro"
+        ],
+        "title": "OrigemDaDuvida",
+        "type": "string"
+      },
       "OrigemDoCard": {
         "description": "De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).",
         "enum": [
@@ -1686,6 +1854,23 @@
         ],
         "title": "Recorte",
         "type": "string"
+      },
+      "ResolucaoIn": {
+        "properties": {
+          "entendimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entendimento"
+          }
+        },
+        "title": "ResolucaoIn",
+        "type": "object"
       },
       "RespostaIn": {
         "properties": {
@@ -3420,6 +3605,357 @@
           }
         },
         "summary": "Dar Parecer",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/duvidas": {
+      "get": {
+        "description": "As abertas (mais novas antes), as resolvidas e, no fim, as descartadas.",
+        "operationId": "consultar_duvidas",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DuvidaOut"
+                  },
+                  "title": "Response Consultar Duvidas",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Duvidas",
+        "tags": [
+          "Prática"
+        ]
+      },
+      "post": {
+        "description": "Anota uma dúvida escrita por ele na PWA. A mesma pergunta não se repete.",
+        "operationId": "anotar_duvida",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuvidaNovaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuvidaRegistradaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Anotar Duvida",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/duvidas/{duvida_id}/descartar": {
+      "post": {
+        "description": "Tira da lista e guarda; o assistente não a registra de novo.",
+        "operationId": "descartar_duvida",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duvida_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Duvida Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Descartar Duvida",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/duvidas/{duvida_id}/reabrir": {
+      "post": {
+        "operationId": "reabrir_duvida",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duvida_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Duvida Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Reabrir Duvida",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/duvidas/{duvida_id}/resolver": {
+      "post": {
+        "operationId": "resolver_duvida",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duvida_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Duvida Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolucaoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Resolver Duvida",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/duvidas/{duvida_id}/restaurar": {
+      "post": {
+        "operationId": "restaurar_duvida",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "duvida_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Duvida Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Restaurar Duvida",
         "tags": [
           "Prática"
         ]

@@ -76,6 +76,13 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "consultar_retrospectiva",
         # Desfazer a última resposta (ADR 0032)
         "desfazer_resposta",
+        # Diário de dúvidas (ADR 0053)
+        "consultar_duvidas",
+        "anotar_duvida",
+        "resolver_duvida",
+        "reabrir_duvida",
+        "descartar_duvida",
+        "restaurar_duvida",
     }
 
 
