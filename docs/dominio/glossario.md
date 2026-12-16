@@ -45,6 +45,8 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Anulada** | Revisão desfeita pelo Rafael: continua no histórico, mas não conta (ADR 0032 e 0052). | PRA |
 | **Prévia do intervalo** | O tempo que cada nota deixaria o card sem vencer, mostrado nos botões de nota antes de responder. | PRA |
 | **Nota** | A resposta do Rafael a uma revisão: errei, difícil, bom ou fácil. | PRA |
+| **Lembrete** | O aviso diário no iPhone, na hora escolhida pelo Rafael, só quando há card para revisar. Leva a quantidade, nunca o conteúdo (ADR 0055). | PRA |
+| **Aparelho do lembrete** | Um navegador em que o lembrete foi ligado. | PRA |
 | **Confiança** | Grau de certeza marcado **antes** de revelar a resposta: chutando, talvez, seguro ou certeza. | PRA |
 | **Dia de estudo** | O dia do Rafael para a meta e o histórico: vira às 03:00 no fuso dele, não à meia-noite. | PRA |
 | **Proposto** | Conceito ou card sugerido (pela IA ou por um despejo) que só vale depois que o Rafael aprova, ou a aprovação automática que ele ligou. | TRA |

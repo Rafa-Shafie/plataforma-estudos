@@ -11,6 +11,29 @@
         "title": "Andamento",
         "type": "string"
       },
+      "AparelhoIn": {
+        "properties": {
+          "chave_publica": {
+            "title": "Chave Publica",
+            "type": "string"
+          },
+          "endereco": {
+            "title": "Endereco",
+            "type": "string"
+          },
+          "segredo": {
+            "title": "Segredo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endereco",
+          "chave_publica",
+          "segredo"
+        ],
+        "title": "AparelhoIn",
+        "type": "object"
+      },
       "AprovarTudoIn": {
         "properties": {
           "card_ids": {
@@ -1231,6 +1254,19 @@
         "title": "DuvidaRegistradaOut",
         "type": "object"
       },
+      "EnderecoIn": {
+        "properties": {
+          "endereco": {
+            "title": "Endereco",
+            "type": "string"
+          }
+        },
+        "required": [
+          "endereco"
+        ],
+        "title": "EnderecoIn",
+        "type": "object"
+      },
       "EnganoOut": {
         "properties": {
           "card_id": {
@@ -1448,6 +1484,19 @@
         "title": "Fonte",
         "type": "string"
       },
+      "HoraIn": {
+        "properties": {
+          "hora": {
+            "title": "Hora",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hora"
+        ],
+        "title": "HoraIn",
+        "type": "object"
+      },
       "ItemDaFilaOut": {
         "properties": {
           "andamento": {
@@ -1547,6 +1596,36 @@
           "descartado_em"
         ],
         "title": "ItemDaFilaOut",
+        "type": "object"
+      },
+      "LembreteOut": {
+        "properties": {
+          "aparelhos": {
+            "title": "Aparelhos",
+            "type": "integer"
+          },
+          "chave_publica": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chave Publica"
+          },
+          "hora": {
+            "title": "Hora",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chave_publica",
+          "hora",
+          "aparelhos"
+        ],
+        "title": "LembreteOut",
         "type": "object"
       },
       "LoteAprovadoOut": {
@@ -2099,6 +2178,18 @@
         "title": "RespostaOut",
         "type": "object"
       },
+      "ResultadoDaRodada": {
+        "enum": [
+          "enviado",
+          "fora_de_hora",
+          "sem_aparelho",
+          "nada_para_revisar",
+          "falhou",
+          "indisponivel"
+        ],
+        "title": "ResultadoDaRodada",
+        "type": "string"
+      },
       "ResultadoDoParecer": {
         "enum": [
           "aprovado",
@@ -2215,6 +2306,28 @@
           "achava_que_nao"
         ],
         "title": "RetrospectivaOut",
+        "type": "object"
+      },
+      "RodadaOut": {
+        "properties": {
+          "aparelhos": {
+            "title": "Aparelhos",
+            "type": "integer"
+          },
+          "cards": {
+            "title": "Cards",
+            "type": "integer"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDaRodada"
+          }
+        },
+        "required": [
+          "resultado",
+          "aparelhos",
+          "cards"
+        ],
+        "title": "RodadaOut",
         "type": "object"
       },
       "SaudeOut": {
@@ -2411,6 +2524,19 @@
           "situacao"
         ],
         "title": "TentativaOut",
+        "type": "object"
+      },
+      "TesteOut": {
+        "properties": {
+          "entregue": {
+            "title": "Entregue",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "entregue"
+        ],
+        "title": "TesteOut",
         "type": "object"
       },
       "TipoDeErro": {
@@ -4541,6 +4667,330 @@
         "summary": "Restaurar Item Da Fila",
         "tags": [
           "Conhecimento"
+        ]
+      }
+    },
+    "/api/lembrete": {
+      "get": {
+        "operationId": "consultar_lembrete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LembreteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Lembrete",
+        "tags": [
+          "Prática"
+        ]
+      },
+      "put": {
+        "operationId": "mudar_hora_do_lembrete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoraIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Mudar Hora Do Lembrete",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/lembrete/aparelhos": {
+      "post": {
+        "operationId": "ligar_lembrete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AparelhoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Ligar Lembrete",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/lembrete/aparelhos/desligar": {
+      "post": {
+        "operationId": "desligar_lembrete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnderecoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Desligar Lembrete",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/lembrete/aparelhos/testar": {
+      "post": {
+        "operationId": "mandar_aviso_de_teste",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnderecoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TesteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Mandar Aviso De Teste",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/lembrete/enviar": {
+      "post": {
+        "description": "Chamada de hora em hora pela tarefa agendada do notebook; no máximo um por dia.",
+        "operationId": "enviar_lembrete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RodadaOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Enviar Lembrete",
+        "tags": [
+          "Prática"
         ]
       }
     },

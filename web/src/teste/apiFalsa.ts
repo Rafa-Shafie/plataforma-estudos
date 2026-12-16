@@ -13,6 +13,8 @@ import {
   type Conceito,
   type Duvida,
   type DuvidaRegistrada,
+  type AparelhoDoLembrete,
+  type EstadoDoLembrete,
   type ItemDaFila,
   type MudancaNaFila,
   type NivelDoConceito,
@@ -325,6 +327,30 @@ export class ApiFalsa implements Api {
   }
 
   tentativas: Tentativa[] = [];
+  lembrete: EstadoDoLembrete = { chave_publica: "chave-do-servidor", hora: 20, aparelhos: 0 };
+
+  buscarLembrete(): Promise<EstadoDoLembrete> {
+    return Promise.resolve(this.lembrete);
+  }
+
+  mudarHoraDoLembrete(hora: number): Promise<void> {
+    this.lembrete = { ...this.lembrete, hora };
+    return this.acao(`mudarHoraDoLembrete:${String(hora)}`);
+  }
+
+  ligarLembrete(aparelho: AparelhoDoLembrete): Promise<void> {
+    return this.acao(`ligarLembrete:${aparelho.endereco}`);
+  }
+
+  desligarLembrete(endereco: string): Promise<void> {
+    return this.acao(`desligarLembrete:${endereco}`);
+  }
+
+  async testarLembrete(endereco: string): Promise<boolean> {
+    await this.acao(`testarLembrete:${endereco}`);
+    return true;
+  }
+
   caderno: CadernoDeErros = umCadernoDeErros();
 
   buscarTentativas(): Promise<Tentativa[]> {

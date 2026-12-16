@@ -43,3 +43,11 @@ class TentativaInvalida(ErroDeDominio):
 
 class DadoPessoalNaTentativa(ErroDeDominio):
     pass
+
+
+class InscricaoInvalida(ErroDeDominio):
+    """O aparelho não entregou um endereço de aviso e chaves válidos."""
+
+
+class HoraDoLembreteInvalida(ErroDeDominio):
+    """A hora do lembrete vai de 0 a 23."""

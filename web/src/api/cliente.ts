@@ -41,6 +41,8 @@ export type Fonte = components["schemas"]["Fonte"];
 export type TipoDeErro = components["schemas"]["TipoDeErro"];
 export type CadernoDeErros = components["schemas"]["CadernoDeErrosOut"];
 export type DuvidaRegistrada = components["schemas"]["DuvidaRegistradaOut"];
+export type EstadoDoLembrete = components["schemas"]["LembreteOut"];
+export type AparelhoDoLembrete = components["schemas"]["AparelhoIn"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -142,6 +144,17 @@ export interface ApiDeErros {
   descartarTentativa(tentativaId: string): Promise<void>;
 }
 
+/** A tela do lembrete diário (ADR 0055). */
+export interface ApiDeLembrete {
+  buscarLembrete(): Promise<EstadoDoLembrete>;
+  mudarHoraDoLembrete(hora: number): Promise<void>;
+  /** Ligar de novo o mesmo aparelho não duplica. */
+  ligarLembrete(aparelho: AparelhoDoLembrete): Promise<void>;
+  desligarLembrete(endereco: string): Promise<void>;
+  /** Manda um aviso de teste; `false` se o serviço de avisos não aceitou. */
+  testarLembrete(endereco: string): Promise<boolean>;
+}
+
 /** A aba Conceitos (ADR 0030). */
 export interface ApiDeConceitos {
   /** Os conceitos aprovados. */
@@ -164,6 +177,7 @@ export type Api = ApiDeRevisao &
   ApiDeDuvidas &
   ApiDeTentativas &
   ApiDeErros &
+  ApiDeLembrete &
   ApiDeConceitos &
   ApiDeProgresso;
 
@@ -240,6 +254,18 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         cliente.POST("/api/tentativas/{tentativa_id}/restaurar", naTentativa(tentativaId)),
       ),
     buscarErros: () => comDados(() => cliente.GET("/api/erros")),
+    buscarLembrete: () => comDados(() => cliente.GET("/api/lembrete")),
+    mudarHoraDoLembrete: (hora) => semDados(() => cliente.PUT("/api/lembrete", { body: { hora } })),
+    ligarLembrete: (aparelho) =>
+      semDados(() => cliente.POST("/api/lembrete/aparelhos", { body: aparelho })),
+    desligarLembrete: (endereco) =>
+      semDados(() => cliente.POST("/api/lembrete/aparelhos/desligar", { body: { endereco } })),
+    testarLembrete: async (endereco) => {
+      const { entregue } = await comDados(() =>
+        cliente.POST("/api/lembrete/aparelhos/testar", { body: { endereco } }),
+      );
+      return entregue;
+    },
     responder: (cardId, nota, confianca) =>
       comDados(() =>
         cliente.POST("/api/cards/{card_id}/resposta", {

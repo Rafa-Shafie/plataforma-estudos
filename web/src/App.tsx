@@ -5,6 +5,7 @@ import { Aprender } from "./aprender/Aprender";
 import { Duvidas } from "./aprender/Duvidas";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
+import { Lembrete } from "./lembrete/Lembrete";
 import { Manual } from "./manual/Manual";
 import { contarPendentes, contarResultados } from "./aprovacao/formulario";
 import { Erros } from "./progresso/Erros";
@@ -14,13 +15,13 @@ import { Revisao } from "./revisao/Revisao";
 
 const apiDoServidor = criarApi();
 
-type Tela = "revisar" | "aprender" | "conceitos" | "aprovar" | "progresso" | "manual";
+type Tela = "revisar" | "aprender" | "conceitos" | "aprovar" | "progresso" | "manual" | "lembrete";
 
 // A tela fica no endereço (#/aprovar): voltar do navegador e atalho na tela inicial funcionam.
 function telaDoEndereco(endereco: string): Tela {
   const [, tela] = endereco.split("/");
   if (tela === "aprender" || tela === "conceitos" || tela === "aprovar") return tela;
-  if (tela === "progresso" || tela === "manual") return tela;
+  if (tela === "progresso" || tela === "manual" || tela === "lembrete") return tela;
   return "revisar";
 }
 
@@ -62,7 +63,7 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
   return (
     <>
       <nav className="abas" aria-label="Telas">
-        <a href="#/" aria-current={tela === "revisar" ? "page" : undefined}>
+        <a href="#/" aria-current={tela === "revisar" || tela === "lembrete" ? "page" : undefined}>
           Revisar
         </a>
         <a href="#/aprender" aria-current={tela === "aprender" ? "page" : undefined}>
@@ -92,6 +93,7 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         </a>
       </nav>
       {tela === "revisar" && <Revisao api={api} />}
+      {tela === "lembrete" && <Lembrete api={api} />}
       {tela === "aprender" &&
         (conceitoId === "duvidas" ? <Duvidas api={api} /> : <Aprender api={api} />)}
       {tela === "conceitos" && (

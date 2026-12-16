@@ -67,7 +67,7 @@ body {
 }
 
 .placar {
-  margin: 0;
+  margin: 0 0 0 auto;
   color: var(--texto-suave);
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
@@ -980,4 +980,27 @@ kbd {
 
 .manual code {
   overflow-wrap: anywhere;
+}
+
+/* Lembrete diário */
+.topo a {
+  color: var(--destaque);
+  font-size: 0.9rem;
+}
+
+.lembrete .hora {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.lembrete select {
+  font: inherit;
+  color: inherit;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 0.4rem 0.75rem;
 }

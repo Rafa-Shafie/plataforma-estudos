@@ -27,7 +27,8 @@ export default defineConfig({
         ],
       },
       // O service worker guarda só o app. Os dados vêm sempre da API, nunca do cache.
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      // O lembrete (ADR 0055) precisa que o service worker trate o aviso que chega.
+      workbox: { navigateFallbackDenylist: [/^\/api\//], importScripts: ["lembrete-sw.js"] },
     }),
   ],
   // Em desenvolvimento, o Vite repassa /api para a API local (scripts/servir.py).

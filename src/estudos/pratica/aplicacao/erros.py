@@ -72,3 +72,13 @@ class TentativaNaoEncontrada(ErroDeAplicacao):
 
 class TentativasDemais(ErroDeAplicacao):
     pass
+
+
+class LembreteIndisponivel(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("O servidor não está preparado para mandar avisos.")
+
+
+class InscricaoNaoEncontrada(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("O lembrete não está ligado neste aparelho.")

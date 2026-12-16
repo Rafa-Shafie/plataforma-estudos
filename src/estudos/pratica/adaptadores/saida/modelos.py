@@ -202,3 +202,28 @@ class TentativaRegistro(Base):
     registrada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     confirmada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     descartada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LembreteRegistro(Base):
+    """A configuração do lembrete (ADR 0055): uma linha só."""
+
+    __tablename__ = "lembrete"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_lembrete_linha_unica"),
+        CheckConstraint("hora between 0 and 23", name="ck_lembrete_hora"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    hora: Mapped[int]
+    ultimo_dia: Mapped[date | None] = mapped_column(Date)
+
+
+class InscricaoDeAvisoRegistro(Base):
+    """Um aparelho que recebe o lembrete. O endereço é secreto: não vai para registro."""
+
+    __tablename__ = "inscricao_de_aviso"
+
+    endereco: Mapped[str] = mapped_column(String(1000), primary_key=True)
+    chave_publica: Mapped[str] = mapped_column(String(100))
+    segredo: Mapped[str] = mapped_column(String(40))
+    ligada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))

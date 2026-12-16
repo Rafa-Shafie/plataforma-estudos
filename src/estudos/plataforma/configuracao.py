@@ -23,6 +23,8 @@ VARIAVEL_DO_FUSO = "ESTUDOS_FUSO"
 VARIAVEL_DA_VIRADA_DO_DIA = "ESTUDOS_VIRADA_DO_DIA"
 VARIAVEL_DA_RETENCAO = "ESTUDOS_RETENCAO_DESEJADA"
 VARIAVEL_DA_PASTA_DO_FRONT = "ESTUDOS_PASTA_DO_FRONT"
+# A chave do servidor para os avisos (ADR 0055). É segredo: nunca vai para mensagem de erro.
+VARIAVEL_DA_CHAVE_DO_LEMBRETE = "ESTUDOS_LEMBRETE_CHAVE"
 VARIAVEL_DA_EQUIPE_DO_ACCESS = "ESTUDOS_ACCESS_EQUIPE"
 VARIAVEL_DO_ENDERECO_DA_PWA = "ESTUDOS_ACCESS_PWA_ENDERECO"
 VARIAVEL_DO_AUD_DA_PWA = "ESTUDOS_ACCESS_PWA_AUD"
@@ -80,6 +82,12 @@ class Configuracao:
     retencao_desejada: float = RETENCAO_DESEJADA_PADRAO
     pasta_do_front: Path = PASTA_DO_FRONT_PADRAO
     access: ConfiguracaoDoAccess | None = None
+    chave_do_lembrete: str | None = None
+
+    @property
+    def contato_do_lembrete(self) -> str | None:
+        """Vai ao serviço de avisos como contato do servidor: o endereço da própria PWA."""
+        return None if self.access is None else f"https://{self.access.pwa.endereco}"
 
     def parametros_de_revisao(self) -> ParametrosDeRevisao:
         return ParametrosDeRevisao(
@@ -107,6 +115,7 @@ class Configuracao:
             retencao_desejada=_ler(env, VARIAVEL_DA_RETENCAO, RETENCAO_DESEJADA_PADRAO, _retencao),
             pasta_do_front=_ler(env, VARIAVEL_DA_PASTA_DO_FRONT, PASTA_DO_FRONT_PADRAO, Path),
             access=_access(env),
+            chave_do_lembrete=env.get(VARIAVEL_DA_CHAVE_DO_LEMBRETE, "").strip() or None,
         )
 
 

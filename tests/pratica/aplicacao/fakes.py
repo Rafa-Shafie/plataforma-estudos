@@ -14,12 +14,14 @@ from estudos.conhecimento.contratos.conceito import (
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
+from estudos.pratica.aplicacao.portas import ResultadoDoEnvio
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.contratos.tentativa import TentativaId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.duvida import Duvida, DuvidaId
+from estudos.pratica.dominio.lembrete import Aviso, InscricaoDeAviso, Lembrete
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
 from estudos.pratica.dominio.tentativa import Tentativa
@@ -318,3 +320,40 @@ class RepositorioDeTentativasEmMemoria:
             key=lambda t: (t.questao.feita_em, t.questao.atividade, t.questao.numero, t.id),
         )
         return [copy(t) for t in ordenadas]
+
+
+class RepositorioDeLembreteEmMemoria:
+    def __init__(self) -> None:
+        self._lembrete = Lembrete()
+        self._inscricoes: dict[str, tuple[datetime, InscricaoDeAviso]] = {}
+
+    def obter(self) -> Lembrete:
+        return self._lembrete
+
+    def salvar(self, lembrete: Lembrete) -> None:
+        self._lembrete = lembrete
+
+    def inscricoes(self) -> Sequence[InscricaoDeAviso]:
+        ordenadas = sorted(self._inscricoes.values(), key=lambda i: (i[0], i[1].endereco))
+        return tuple(inscricao for _, inscricao in ordenadas)
+
+    def guardar_inscricao(self, inscricao: InscricaoDeAviso, *, em: datetime) -> None:
+        self._inscricoes[inscricao.endereco] = (em, inscricao)
+
+    def remover_inscricao(self, endereco: str) -> None:
+        self._inscricoes.pop(endereco, None)
+
+
+class EnviadorDeTeste:
+    """Anota o que sairia. `respostas` diz o que o serviço responde para cada endereço."""
+
+    def __init__(self, chave_publica: str | None = "chave-do-servidor") -> None:
+        self.chave_publica = chave_publica
+        self.enviados: list[tuple[str, Aviso]] = []
+        self.respostas: dict[str, ResultadoDoEnvio] = {}
+
+    def enviar(self, inscricao: InscricaoDeAviso, aviso: Aviso) -> ResultadoDoEnvio:
+        resposta = self.respostas.get(inscricao.endereco, ResultadoDoEnvio.ENTREGUE)
+        if resposta is ResultadoDoEnvio.ENTREGUE:
+            self.enviados.append((inscricao.endereco, aviso))
+        return resposta

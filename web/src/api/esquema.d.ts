@@ -581,6 +581,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lembrete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar Lembrete */
+        get: operations["consultar_lembrete"];
+        /** Mudar Hora Do Lembrete */
+        put: operations["mudar_hora_do_lembrete"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lembrete/aparelhos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ligar Lembrete */
+        post: operations["ligar_lembrete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lembrete/aparelhos/desligar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desligar Lembrete */
+        post: operations["desligar_lembrete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lembrete/aparelhos/testar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mandar Aviso De Teste */
+        post: operations["mandar_aviso_de_teste"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lembrete/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar Lembrete
+         * @description Chamada de hora em hora pela tarefa agendada do notebook; no máximo um por dia.
+         */
+        post: operations["enviar_lembrete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/progresso": {
         parameters: {
             query?: never;
@@ -869,6 +958,15 @@ export interface components {
          * @enum {string}
          */
         Andamento: "pendente" | "em_estudo" | "estudado" | "adiado";
+        /** AparelhoIn */
+        AparelhoIn: {
+            /** Chave Publica */
+            chave_publica: string;
+            /** Endereco */
+            endereco: string;
+            /** Segredo */
+            segredo: string;
+        };
         /** AprovarTudoIn */
         AprovarTudoIn: {
             /** Card Ids */
@@ -1298,6 +1396,11 @@ export interface components {
             desfecho: components["schemas"]["DesfechoDaDuvida"];
             duvida: components["schemas"]["DuvidaOut"];
         };
+        /** EnderecoIn */
+        EnderecoIn: {
+            /** Endereco */
+            endereco: string;
+        };
         /** EnganoOut */
         EnganoOut: {
             /**
@@ -1393,6 +1496,11 @@ export interface components {
          * @enum {string}
          */
         Fonte: "fixacao" | "lista" | "simulado" | "prova";
+        /** HoraIn */
+        HoraIn: {
+            /** Hora */
+            hora: number;
+        };
         /** ItemDaFilaOut */
         ItemDaFilaOut: {
             andamento: components["schemas"]["Andamento"];
@@ -1434,6 +1542,15 @@ export interface components {
              * Format: date-time
              */
             registrado_em: string;
+        };
+        /** LembreteOut */
+        LembreteOut: {
+            /** Aparelhos */
+            aparelhos: number;
+            /** Chave Publica */
+            chave_publica: string | null;
+            /** Hora */
+            hora: number;
         };
         /** LoteAprovadoOut */
         LoteAprovadoOut: {
@@ -1655,6 +1772,11 @@ export interface components {
             vence_em: string;
         };
         /**
+         * ResultadoDaRodada
+         * @enum {string}
+         */
+        ResultadoDaRodada: "enviado" | "fora_de_hora" | "sem_aparelho" | "nada_para_revisar" | "falhou" | "indisponivel";
+        /**
          * ResultadoDoParecer
          * @enum {string}
          */
@@ -1688,6 +1810,14 @@ export interface components {
             /** Ultimo Dia */
             ultimo_dia: string | null;
             volume: components["schemas"]["VolumeOut"];
+        };
+        /** RodadaOut */
+        RodadaOut: {
+            /** Aparelhos */
+            aparelhos: number;
+            /** Cards */
+            cards: number;
+            resultado: components["schemas"]["ResultadoDaRodada"];
         };
         /** SaudeOut */
         SaudeOut: {
@@ -1780,6 +1910,11 @@ export interface components {
              */
             tentativa_id: string;
             tipo_de_erro: components["schemas"]["TipoDeErro"] | null;
+        };
+        /** TesteOut */
+        TesteOut: {
+            /** Entregue */
+            entregue: boolean;
         };
         /**
          * TipoDeErro
@@ -3451,6 +3586,298 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_lembrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LembreteOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    mudar_hora_do_lembrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoraIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    ligar_lembrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AparelhoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    desligar_lembrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnderecoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    mandar_aviso_de_teste: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnderecoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TesteOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    enviar_lembrete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RodadaOut"];
+                };
             };
             /** @description Not Found */
             404: {
