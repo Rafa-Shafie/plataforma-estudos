@@ -63,3 +63,12 @@ class DuvidaNaoEncontrada(ErroDeAplicacao):
 
 class DuvidasDemais(ErroDeAplicacao):
     """Um pedido de dúvidas passou do limite por chamada."""
+
+
+class TentativaNaoEncontrada(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("Essa tentativa não existe.")
+
+
+class TentativasDemais(ErroDeAplicacao):
+    pass

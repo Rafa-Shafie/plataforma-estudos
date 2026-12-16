@@ -222,6 +222,54 @@
         "title": "AutomacaoOut",
         "type": "object"
       },
+      "CadernoDeErrosOut": {
+        "properties": {
+          "conceitos": {
+            "items": {
+              "$ref": "#/components/schemas/ErrosDoConceitoOut"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "desde": {
+            "format": "date",
+            "title": "Desde",
+            "type": "string"
+          },
+          "erros": {
+            "title": "Erros",
+            "type": "integer"
+          },
+          "padroes": {
+            "items": {
+              "$ref": "#/components/schemas/PadraoDeErroOut"
+            },
+            "title": "Padroes",
+            "type": "array"
+          },
+          "questoes": {
+            "title": "Questoes",
+            "type": "integer"
+          },
+          "tipos": {
+            "items": {
+              "$ref": "#/components/schemas/ErrosDoTipoOut"
+            },
+            "title": "Tipos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "desde",
+          "questoes",
+          "erros",
+          "tipos",
+          "padroes",
+          "conceitos"
+        ],
+        "title": "CadernoDeErrosOut",
+        "type": "object"
+      },
       "CardDaPropostaOut": {
         "properties": {
           "aguarda_conferencia": {
@@ -933,6 +981,53 @@
         "title": "ConfiancaOut",
         "type": "object"
       },
+      "ConfirmacaoIn": {
+        "properties": {
+          "tentativa_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Tentativa Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tentativa_ids"
+        ],
+        "title": "ConfirmacaoIn",
+        "type": "object"
+      },
+      "CorrecaoDeTentativaIn": {
+        "properties": {
+          "acertou": {
+            "title": "Acertou",
+            "type": "boolean"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "tipo_de_erro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoDeErro"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "conceito_id",
+          "acertou"
+        ],
+        "title": "CorrecaoDeTentativaIn",
+        "type": "object"
+      },
       "CorrecaoIn": {
         "properties": {
           "frente": {
@@ -1278,6 +1373,60 @@
         "title": "ErroOut",
         "type": "object"
       },
+      "ErrosDoConceitoOut": {
+        "properties": {
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "erros": {
+            "title": "Erros",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "questoes": {
+            "title": "Questoes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "nome",
+          "questoes",
+          "erros"
+        ],
+        "title": "ErrosDoConceitoOut",
+        "type": "object"
+      },
+      "ErrosDoTipoOut": {
+        "properties": {
+          "erros": {
+            "title": "Erros",
+            "type": "integer"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoDeErro"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nada: errou sem dizer o tipo."
+          }
+        },
+        "required": [
+          "tipo",
+          "erros"
+        ],
+        "title": "ErrosDoTipoOut",
+        "type": "object"
+      },
       "Faixa": {
         "enum": [
           "mal",
@@ -1286,6 +1435,17 @@
           "dados_insuficientes"
         ],
         "title": "Faixa",
+        "type": "string"
+      },
+      "Fonte": {
+        "description": "De onde veio a questão, da evidência mais fraca à mais forte.",
+        "enum": [
+          "fixacao",
+          "lista",
+          "simulado",
+          "prova"
+        ],
+        "title": "Fonte",
         "type": "string"
       },
       "ItemDaFilaOut": {
@@ -1529,6 +1689,31 @@
         ],
         "title": "OrigemDoCard",
         "type": "string"
+      },
+      "PadraoDeErroOut": {
+        "properties": {
+          "conceitos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conceitos",
+            "type": "array"
+          },
+          "erros": {
+            "title": "Erros",
+            "type": "integer"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeErro"
+          }
+        },
+        "required": [
+          "tipo",
+          "conceitos",
+          "erros"
+        ],
+        "title": "PadraoDeErroOut",
+        "type": "object"
       },
       "ParecerIn": {
         "properties": {
@@ -2110,6 +2295,15 @@
         "title": "SessaoOut",
         "type": "object"
       },
+      "SituacaoDaTentativa": {
+        "enum": [
+          "proposta",
+          "confirmada",
+          "descartada"
+        ],
+        "title": "SituacaoDaTentativa",
+        "type": "string"
+      },
       "SituacaoDeAprovacao": {
         "description": "Um conceito nasce proposto e só vale depois de aprovado pelo Rafael (ADR 0011).\n\nNão confundir com o estado do conceito (ativo, manutenção, dormente), que só chega na F3.",
         "enum": [
@@ -2128,6 +2322,106 @@
           "suspenso"
         ],
         "title": "SituacaoDoCard",
+        "type": "string"
+      },
+      "TentativaOut": {
+        "properties": {
+          "acertou": {
+            "title": "Acertou",
+            "type": "boolean"
+          },
+          "atividade": {
+            "title": "Atividade",
+            "type": "string"
+          },
+          "conceito": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conceito"
+          },
+          "conceito_aprovado": {
+            "description": "Sem o conceito aprovado, não dá para confirmar.",
+            "title": "Conceito Aprovado",
+            "type": "boolean"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "confianca": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confianca"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feita_em": {
+            "format": "date",
+            "title": "Feita Em",
+            "type": "string"
+          },
+          "fonte": {
+            "$ref": "#/components/schemas/Fonte"
+          },
+          "questao": {
+            "title": "Questao",
+            "type": "integer"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaTentativa"
+          },
+          "tentativa_id": {
+            "format": "uuid",
+            "title": "Tentativa Id",
+            "type": "string"
+          },
+          "tipo_de_erro": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TipoDeErro"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tentativa_id",
+          "fonte",
+          "atividade",
+          "questao",
+          "feita_em",
+          "conceito_id",
+          "conceito",
+          "conceito_aprovado",
+          "acertou",
+          "tipo_de_erro",
+          "confianca",
+          "situacao"
+        ],
+        "title": "TentativaOut",
+        "type": "object"
+      },
+      "TipoDeErro": {
+        "enum": [
+          "lacuna",
+          "confusao",
+          "aplicacao",
+          "interpretacao",
+          "descuido"
+        ],
+        "title": "TipoDeErro",
         "type": "string"
       },
       "TipoDeOrigem": {
@@ -3961,6 +4255,58 @@
         ]
       }
     },
+    "/api/erros": {
+      "get": {
+        "description": "O caderno de erros dos últimos 90 dias: tipos, padrões e conceitos (ADR 0054).",
+        "operationId": "consultar_erros",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CadernoDeErrosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Erros",
+        "tags": [
+          "Avaliação"
+        ]
+      }
+    },
     "/api/fila-de-aprendizado": {
       "get": {
         "description": "O que falta estudar, na ordem, e depois os descartados (ADRs 0047 e 0050).",
@@ -4785,6 +5131,295 @@
           }
         },
         "summary": "Listar Suspensos",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/tentativas": {
+      "get": {
+        "description": "As que esperam confirmação, depois as confirmadas e, no fim, as descartadas.",
+        "operationId": "consultar_tentativas",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TentativaOut"
+                  },
+                  "title": "Response Consultar Tentativas",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Tentativas",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/tentativas/confirmar": {
+      "post": {
+        "operationId": "confirmar_tentativas",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmacaoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Confirmar Tentativas",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/tentativas/{tentativa_id}": {
+      "put": {
+        "operationId": "corrigir_tentativa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tentativa_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tentativa Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrecaoDeTentativaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Corrigir Tentativa",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/tentativas/{tentativa_id}/descartar": {
+      "post": {
+        "description": "Tira do caderno e guarda; a que já contava deixa de contar.",
+        "operationId": "descartar_tentativa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tentativa_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tentativa Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Descartar Tentativa",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/tentativas/{tentativa_id}/restaurar": {
+      "post": {
+        "operationId": "restaurar_tentativa",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tentativa_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tentativa Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Restaurar Tentativa",
         "tags": [
           "Prática"
         ]

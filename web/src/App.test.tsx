@@ -60,6 +60,17 @@ describe("App", () => {
     expect(await screen.findByText("A fila está vazia")).toBeInTheDocument();
   });
 
+  it("dentro de Progresso, a chave leva aos erros", async () => {
+    window.location.hash = "#/progresso";
+    const usuario = userEvent.setup();
+    render(<App api={new ApiFalsa([])} />);
+
+    await usuario.click(await screen.findByRole("link", { name: "Erros" }));
+
+    expect(await screen.findByText("Nenhuma questão confirmada")).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/progresso/erros");
+  });
+
   it("o ? abre o manual", async () => {
     const usuario = userEvent.setup();
     render(<App api={new ApiFalsa([])} />);

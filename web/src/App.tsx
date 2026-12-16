@@ -6,7 +6,8 @@ import { Duvidas } from "./aprender/Duvidas";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
 import { Manual } from "./manual/Manual";
-import { contarPendentes } from "./aprovacao/formulario";
+import { contarPendentes, contarResultados } from "./aprovacao/formulario";
+import { Erros } from "./progresso/Erros";
 import { Progresso } from "./progresso/Progresso";
 import { Retrospectiva } from "./progresso/Retrospectiva";
 import { Revisao } from "./revisao/Revisao";
@@ -45,9 +46,9 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
   useEffect(() => {
     if (tela === "aprovar") return;
     let ignorar = false;
-    api.listarPropostas().then(
-      (propostas) => {
-        if (!ignorar) setPendentes(contarPendentes(propostas));
+    Promise.all([api.listarPropostas(), api.buscarTentativas()]).then(
+      ([propostas, tentativas]) => {
+        if (!ignorar) setPendentes(contarPendentes(propostas) + contarResultados(tentativas));
       },
       () => {
         if (!ignorar) setPendentes(null);
@@ -104,8 +105,11 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
       )}
       {tela === "aprovar" && <Aprovacao api={api} aoMudarPendentes={setPendentes} />}
       {tela === "manual" && <Manual />}
-      {tela === "progresso" &&
-        (conceitoId === "retrospectiva" ? <Retrospectiva api={api} /> : <Progresso api={api} />)}
+      {tela === "progresso" && conceitoId === "retrospectiva" && <Retrospectiva api={api} />}
+      {tela === "progresso" && conceitoId === "erros" && <Erros api={api} />}
+      {tela === "progresso" && conceitoId !== "retrospectiva" && conceitoId !== "erros" && (
+        <Progresso api={api} />
+      )}
     </>
   );
 }

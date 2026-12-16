@@ -39,3 +39,20 @@ class RespostaRegistro(Base):
     revisao_id: Mapped[UUID | None]
     """Qual revisão de Prática originou a resposta; vazio nas de antes do desfazer (ADR 0052)."""
     anulada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ResultadoRegistro(Base):
+    """Uma tentativa confirmada, copiada do evento (ADR 0054)."""
+
+    __tablename__ = "resultado"
+    __table_args__ = (Index("ix_resultado_tentativa", "tentativa_id"),)
+
+    posicao: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    tentativa_id: Mapped[UUID]
+    conceito_id: Mapped[UUID]
+    fonte: Mapped[str] = mapped_column(String(10))
+    acertou: Mapped[bool] = mapped_column(Boolean)
+    tipo_de_erro: Mapped[str | None] = mapped_column(String(15))
+    confianca: Mapped[str | None] = mapped_column(String(10))
+    feita_em: Mapped[date] = mapped_column(Date)
+    anulada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -12,7 +12,12 @@ from fastapi.testclient import TestClient
 from estudos.plataforma.api import criar_app
 from estudos.plataforma.composicao import CasosDeUso, Portas
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
-from tests.avaliacao.aplicacao.fakes import RepositorioDeRespostasEmMemoria, RevisoesDoPublicador
+from tests.avaliacao.aplicacao.fakes import (
+    RepositorioDeRespostasEmMemoria,
+    RepositorioDeResultadosEmMemoria,
+    RevisoesDoPublicador,
+    TentativasDoPublicador,
+)
 from tests.conhecimento.aplicacao.fakes import (
     RepositorioDaFilaEmMemoria,
     RepositorioDeConceitosEmMemoria,
@@ -26,6 +31,7 @@ from tests.pratica.aplicacao.fakes import (
     RepositorioDeCardsEmMemoria,
     RepositorioDeDuvidasEmMemoria,
     RepositorioDeRevisoesEmMemoria,
+    RepositorioDeTentativasEmMemoria,
 )
 
 
@@ -53,6 +59,9 @@ class AplicacaoEmMemoria:
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),
                 duvidas=RepositorioDeDuvidasEmMemoria(),
+                tentativas=RepositorioDeTentativasEmMemoria(),
+                tentativas_publicadas=TentativasDoPublicador(self.publicador),
+                resultados=RepositorioDeResultadosEmMemoria(),
                 despejos=RepositorioDeDespejosEmMemoria(),
                 publicador=self.publicador,
                 revisoes_publicadas=RevisoesDoPublicador(self.publicador),

@@ -54,18 +54,19 @@ Entre os contextos só trafegam `contratos` e eventos em processo. Os mapas comp
 
 ## O que existe hoje
 
-Fase atual: **F1 (Revisão)**, no ar; falta a semana de revisão diária que fecha a fase. A F2 começou pela prévia do intervalo, o desfazer e o diário de dúvidas. Já funcionam:
+Fase atual: **F1 (Revisão)**, no ar; falta a semana de revisão diária que fecha a fase. Da F2 já há a prévia do intervalo, o desfazer, o diário de dúvidas e o caderno de erros. Já funcionam:
 
 - revisão de cards com agendamento FSRS, confiança antes de revelar, nota de quatro níveis com a prévia do intervalo, desfazer da última resposta e meta diária de cards novos;
 - aprovação do que foi proposto (conceitos e cards), com aprovação automática opcional;
 - fila de aprendizado (o que falta estudar);
 - diário de dúvidas (perguntas de entendimento, abertas ou resolvidas);
+- caderno de erros de listas, simulados e provas, com padrão de erro;
 - manual dentro do app: o que pedir aos assistentes e o que cada tela faz;
 - aba Progresso e retrospectiva do ano;
 - servidor MCP com ferramentas de leitura e de proposta;
 - rodar no notebook com serviços do Windows, cópia diária e aviso de queda ([`docs/operacao.md`](docs/operacao.md)).
 
-Ainda **não** existem: grafo no Neo4j, caderno de erros, domínio e gargalos por conceito, previsão de nota, simulados (F2 a F6, em [`docs/briefing.md`](docs/briefing.md)).
+Ainda **não** existem: grafo no Neo4j, domínio e gargalos por conceito, previsão de nota, simulados (F2 a F6, em [`docs/briefing.md`](docs/briefing.md)).
 
 ## Como rodar
 
@@ -155,6 +156,8 @@ O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta ap
 | `registrar_na_fila_de_aprendizado` | anota o que falta estudar; não cria conceito nem card |
 | `consultar_duvidas` | só leitura: dúvidas abertas, resolvidas e recusadas (ADR 0053) |
 | `registrar_duvida` | anota uma dúvida; só você a resolve ou descarta |
+| `consultar_tentativas` | só leitura: o caderno de erros (ADR 0054) |
+| `registrar_tentativa` | resultado de lista, simulado ou prova, sem enunciado; só conta depois que você confirma |
 
 Com a **aprovação automática** ligada na PWA, o que `registrar_despejo` e `propor_cards` criam entra direto na revisão, salvo o que as conferências seguram; a resposta diz quantos entraram e por que os outros ficaram (ADR 0042).
 
@@ -168,6 +171,7 @@ Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
   - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil), e cada botão diz em quanto tempo o card volta. **Desfazer** (tecla Z) anula a última resposta, sem apagá-la (ADR 0032 e 0052). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar.
   - Aba **Progresso:** quantas respostas hoje, na semana, no mês e no ano; o acerto por área, conceito e grau de confiança; e o que você achava que sabia (ADR 0049). De 15/12 a 15/01 ela chama para a **retrospectiva do ano** (ADR 0051).
   - Aba **Aprender:** o que falta estudar, com o porquê e a origem. Você muda a prioridade (alta, média, baixa) e o andamento (pendente, em estudo, estudado, adiado). Nada ali vira card sozinho (ADR 0047). **Descartar** tira da fila um assunto que você não quer, com volta, e o assistente não o registra de novo (ADR 0050). A chave no topo troca para **Dúvidas**: anote o que ficou sem entender, resolva escrevendo (se quiser) o que entendeu, reabra ou descarte. Dúvida não vira card nem entra no Progresso (ADR 0053).
+  - **Erros** (chave no topo do Progresso): o que você erra em listas e simulados, por tipo e conceito; o mesmo tipo em 3 conceitos vira um padrão (ADR 0054).
   - Aba **Aprovar:** o que foi proposto, por conceito. "Aprovar tudo" aprova o conceito e os cards dele de uma vez; dá para editar ou descartar antes. "Novo conceito" cria um conceito com cards (nasce proposto). O nível do conceito (básico, intermediário, avançado) é opcional e pode ser corrigido ao editar.
   - Na mesma aba: o interruptor **Aprovação automática** (desligado de fábrica), o motivo de cada card que ficou na fila, **"Aprovar tudo o que espera"** (com volta, enquanto os cards não forem vistos), **Entrou sozinho** (últimos 7 dias) e **Fora da revisão**, onde se corrige e devolve um card (ADR 0031 e 0042).
 - **Desenvolver:** com a API no ar, em `web/`, `npm run dev` e abra `http://127.0.0.1:5173/` (o Vite repassa `/api` para a API).

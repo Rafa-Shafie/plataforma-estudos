@@ -33,12 +33,14 @@ SO_LEEM = {
     "consultar_despejos",
     "consultar_fila_de_aprendizado",
     "consultar_duvidas",
+    "consultar_tentativas",
 }
 FERRAMENTAS = SO_LEEM | {
     "registrar_despejo",
     "propor_cards",
     "registrar_na_fila_de_aprendizado",
     "registrar_duvida",
+    "registrar_tentativa",
 }
 
 
@@ -83,7 +85,7 @@ def _despejar(aplicacao: AplicacaoEmMemoria, texto: str = "aula de heap") -> dic
 # ------------------------------------------------------------------ o que existe
 
 
-def test_sao_doze_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
+def test_sao_catorze_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
     ferramentas = _com_cliente(AplicacaoEmMemoria(), lambda c: c.list_tools()).tools
 
     assert {f.name for f in ferramentas} == FERRAMENTAS

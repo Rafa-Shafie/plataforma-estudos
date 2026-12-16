@@ -9,7 +9,7 @@ import {
   type Duvida,
   type DuvidaRegistrada,
 } from "../api/cliente";
-import { Chave } from "./Chave";
+import { ChaveDeAprender } from "../Chave";
 import { DIA, ORIGENS } from "./comum";
 
 type Carga =
@@ -121,7 +121,7 @@ export function Duvidas({ api }: { api: ApiDeDuvidas }) {
       <header className="topo">
         <h1>Aprender</h1>
       </header>
-      <Chave parte="duvidas" />
+      <ChaveDeAprender parte="duvidas" />
 
       {erro !== null && (
         <p role="alert" className="erro">

@@ -9,11 +9,13 @@ from typing import Protocol
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.contratos.tentativa import TentativaId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.duvida import Duvida, DuvidaId
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
+from estudos.pratica.dominio.tentativa import Tentativa
 
 
 class Agendador(Protocol):
@@ -151,4 +153,20 @@ class RepositorioDeDuvidas(Protocol):
 
     def listar(self) -> Sequence[Duvida]:
         """Todas, inclusive descartadas, da mais antiga à mais nova; empate pelo id."""
+        ...
+
+
+class RepositorioDeTentativas(Protocol):
+    """O caderno de erros (ADR 0054)."""
+
+    def travar(self) -> None:
+        """Segura o caderno até o fim da transação, para dois pedidos não se cruzarem."""
+        ...
+
+    def obter(self, tentativa_id: TentativaId) -> Tentativa | None: ...
+
+    def salvar(self, tentativa: Tentativa) -> None: ...
+
+    def listar(self) -> Sequence[Tentativa]:
+        """Todas, inclusive as descartadas, por dia, atividade e número da questão."""
         ...

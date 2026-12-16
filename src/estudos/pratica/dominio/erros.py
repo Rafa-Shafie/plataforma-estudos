@@ -35,3 +35,11 @@ class ParametrosDeRevisaoInvalidos(ErroDeDominio):
 
 class ParecerInvalido(ErroDeDominio):
     """O parecer da conferência está incompleto."""
+
+
+class TentativaInvalida(ErroDeDominio):
+    pass
+
+
+class DadoPessoalNaTentativa(ErroDeDominio):
+    pass

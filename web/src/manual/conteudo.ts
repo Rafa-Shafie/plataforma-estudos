@@ -79,6 +79,27 @@ export const GRUPOS_DE_FERRAMENTAS: { titulo: string; ferramentas: Ferramenta[] 
     ],
   },
   {
+    titulo: "Listas, simulados e provas",
+    ferramentas: [
+      {
+        nome: "registrar_tentativa",
+        titulo: "Registrar um resultado",
+        peca: [
+          "Aqui está o gabarito da Lista 2 de redes e o que marquei. Registre no Sabiá.",
+          "Fiz o simulado: errei a 3 e a 7. Registre os resultados.",
+        ],
+        acontece:
+          "Guarda, por questão, o conceito, se você acertou e o tipo do erro. O enunciado não é guardado. Nada conta até você confirmar na aba Aprovar.",
+      },
+      {
+        nome: "consultar_tentativas",
+        titulo: "Rever o caderno de erros",
+        peca: ["O que errei no último simulado?"],
+        acontece: "Lê os resultados confirmados e os que esperam você. Só lê.",
+      },
+    ],
+  },
+  {
     titulo: "Acompanhar o estudo",
     ferramentas: [
       {
@@ -111,13 +132,14 @@ export const GRUPOS_DE_FERRAMENTAS: { titulo: string; ferramentas: Ferramenta[] 
 
 /** Igual ao texto de docs/integracoes/assistentes.md (um teste confere). */
 export const TEXTO_DAS_INSTRUCOES =
-  "Você tem o conector do Sabiá. Quando aparecer, neste trabalho, um conceito técnico que eu preciso aprender e ainda não estudei, consulte a fila de aprendizado e registre lá (sem criar card), com a origem, o porquê em uma frase e a prioridade que você sugere. Me diga em uma linha o que registrou. Se eu disser que fiquei com uma dúvida, anote com `registrar_duvida`. Só proponha card do que eu disser que já estudei. Nunca escreva no Sabiá nome de empresa ou cliente, dado interno ou dado pessoal.";
+  "Você tem o conector do Sabiá. Quando aparecer, neste trabalho, um conceito técnico que eu preciso aprender e ainda não estudei, consulte a fila de aprendizado e registre lá (sem criar card), com a origem, o porquê em uma frase e a prioridade que você sugere. Me diga em uma linha o que registrou. Se eu disser que fiquei com uma dúvida, anote com `registrar_duvida`. Se eu mandar o resultado de uma lista, simulado ou prova, registre com `registrar_tentativa`, sem o enunciado. Só proponha card do que eu disser que já estudei. Nunca escreva no Sabiá nome de empresa ou cliente, dado interno ou dado pessoal.";
 
 export const NUNCA = [
   "Responder um card por você.",
   "Aprovar, editar ou suspender cards.",
   "Mudar quando um card volta, ou ligar a aprovação automática.",
   "Resolver ou descartar uma dúvida, ou mudar a prioridade de um item da fila.",
+  "Confirmar o resultado de uma lista ou simulado.",
   "Mostrar o verso de um card numa consulta do que há para revisar.",
 ];
 
@@ -148,6 +170,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
     faz: [
       "Aprove, edite ou descarte o que foi proposto; “Novo conceito” cria um à mão.",
       "Aprovação automática: o que passa nas conferências entra sozinho (desligada de fábrica).",
+      "Resultados de listas e simulados: corrija se preciso e confirme.",
       "Fora da revisão: corrija e devolva um card suspenso.",
       "Arquivo: guarde áreas que não está estudando e traga de volta quando quiser.",
     ],
@@ -156,6 +179,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
     nome: "Progresso",
     faz: [
       "Quanto você respondeu e o acerto por área, conceito e confiança.",
+      "Erros: padrões, tipos de erro e conceitos em que mais erra, nos últimos 90 dias.",
       "De 15/12 a 15/01, a retrospectiva do ano.",
     ],
   },

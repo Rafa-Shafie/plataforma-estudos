@@ -2227,6 +2227,503 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
+      "description": "O caderno de erros do Rafael: os resultados que esperam confirmação, os confirmados e os descartados, por lista, simulado ou prova. Sem enunciados. Só lê.",
+      "inputSchema": {
+        "properties": {},
+        "title": "consultar_tentativasArguments",
+        "type": "object"
+      },
+      "name": "consultar_tentativas",
+      "outputSchema": {
+        "$defs": {
+          "Confianca": {
+            "description": "Quatro graus, do menos ao mais seguro. É opcional: pular deixa a revisão sem ela.",
+            "enum": [
+              "chutando",
+              "talvez",
+              "seguro",
+              "certeza"
+            ],
+            "title": "Confianca",
+            "type": "string"
+          },
+          "Fonte": {
+            "description": "De onde veio a questão, da evidência mais fraca à mais forte.",
+            "enum": [
+              "fixacao",
+              "lista",
+              "simulado",
+              "prova"
+            ],
+            "title": "Fonte",
+            "type": "string"
+          },
+          "SituacaoDaTentativa": {
+            "enum": [
+              "proposta",
+              "confirmada",
+              "descartada"
+            ],
+            "title": "SituacaoDaTentativa",
+            "type": "string"
+          },
+          "TentativaOut": {
+            "properties": {
+              "acertou": {
+                "title": "Acertou",
+                "type": "boolean"
+              },
+              "atividade": {
+                "title": "Atividade",
+                "type": "string"
+              },
+              "conceito": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Conceito"
+              },
+              "conceito_aprovado": {
+                "description": "Sem o conceito aprovado, não dá para confirmar.",
+                "title": "Conceito Aprovado",
+                "type": "boolean"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "confianca": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Confianca"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "feita_em": {
+                "format": "date",
+                "title": "Feita Em",
+                "type": "string"
+              },
+              "fonte": {
+                "$ref": "#/$defs/Fonte"
+              },
+              "questao": {
+                "title": "Questao",
+                "type": "integer"
+              },
+              "situacao": {
+                "$ref": "#/$defs/SituacaoDaTentativa"
+              },
+              "tentativa_id": {
+                "format": "uuid",
+                "title": "Tentativa Id",
+                "type": "string"
+              },
+              "tipo_de_erro": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TipoDeErro"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "tentativa_id",
+              "fonte",
+              "atividade",
+              "questao",
+              "feita_em",
+              "conceito_id",
+              "conceito",
+              "conceito_aprovado",
+              "acertou",
+              "tipo_de_erro",
+              "confianca",
+              "situacao"
+            ],
+            "title": "TentativaOut",
+            "type": "object"
+          },
+          "TipoDeErro": {
+            "enum": [
+              "lacuna",
+              "confusao",
+              "aplicacao",
+              "interpretacao",
+              "descuido"
+            ],
+            "title": "TipoDeErro",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "confirmadas": {
+            "items": {
+              "$ref": "#/$defs/TentativaOut"
+            },
+            "title": "Confirmadas",
+            "type": "array"
+          },
+          "descartadas": {
+            "description": "O que ele recusou: não registre de novo.",
+            "items": {
+              "$ref": "#/$defs/TentativaOut"
+            },
+            "title": "Descartadas",
+            "type": "array"
+          },
+          "esperando_confirmacao": {
+            "items": {
+              "$ref": "#/$defs/TentativaOut"
+            },
+            "title": "Esperando Confirmacao",
+            "type": "array"
+          },
+          "ficaram_de_fora": {
+            "description": "Quantas não couberam na resposta.",
+            "title": "Ficaram De Fora",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "esperando_confirmacao",
+          "confirmadas",
+          "descartadas",
+          "ficaram_de_fora"
+        ],
+        "title": "CadernoOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Registra o resultado de questões de fixação, lista, simulado ou prova que o Rafael fez, a partir do resultado ou do gabarito que ele mandar. Uma entrada por questão, com o conceito que ela cobra. NUNCA inclua o enunciado, as alternativas nem a resposta: só o conceito, se acertou e o tipo do erro. Antes, use consultar_conceitos para achar o conceito; se ele não existe, proponha com registrar_despejo (conceito sem cards) e use o id de conceitos_criados. Não invente resultado nem confiança: o tipo de erro que você não souber fica de fora. Nada conta até ele confirmar na PWA; diga isso. Desfechos: criada; ja_registrada (a mesma questão do mesmo dia já está lá); descartada (ele recusou: não insista). No máximo 60 questões por vez.",
+      "inputSchema": {
+        "$defs": {
+          "Confianca": {
+            "description": "Quatro graus, do menos ao mais seguro. É opcional: pular deixa a revisão sem ela.",
+            "enum": [
+              "chutando",
+              "talvez",
+              "seguro",
+              "certeza"
+            ],
+            "title": "Confianca",
+            "type": "string"
+          },
+          "Fonte": {
+            "description": "De onde veio a questão, da evidência mais fraca à mais forte.",
+            "enum": [
+              "fixacao",
+              "lista",
+              "simulado",
+              "prova"
+            ],
+            "title": "Fonte",
+            "type": "string"
+          },
+          "QuestaoIn": {
+            "properties": {
+              "acertou": {
+                "title": "Acertou",
+                "type": "boolean"
+              },
+              "conceito_id": {
+                "description": "O id de um conceito, de consultar_conceitos.",
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "confianca": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Confianca"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só se ele disser o quanto tinha certeza."
+              },
+              "questao": {
+                "description": "O número da questão na lista ou na prova.",
+                "title": "Questao",
+                "type": "integer"
+              },
+              "tipo_de_erro": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TipoDeErro"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só quando errou: lacuna (não sabia), confusao (trocou por outro conceito), aplicacao (sabia a teoria e errou ao usar), interpretacao (entendeu errado a pergunta) ou descuido (pressa ou atenção)."
+              }
+            },
+            "required": [
+              "questao",
+              "conceito_id",
+              "acertou"
+            ],
+            "title": "QuestaoIn",
+            "type": "object"
+          },
+          "TipoDeErro": {
+            "enum": [
+              "lacuna",
+              "confusao",
+              "aplicacao",
+              "interpretacao",
+              "descuido"
+            ],
+            "title": "TipoDeErro",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "atividade": {
+            "description": "O nome, igual nas próximas vezes (ex.: 'Lista 2 de redes').",
+            "title": "Atividade",
+            "type": "string"
+          },
+          "feita_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "O dia em que ele fez (AAAA-MM-DD). Sem ele, hoje.",
+            "title": "Feita Em"
+          },
+          "fonte": {
+            "$ref": "#/$defs/Fonte",
+            "description": "De onde são as questões."
+          },
+          "questoes": {
+            "items": {
+              "$ref": "#/$defs/QuestaoIn"
+            },
+            "minItems": 1,
+            "title": "Questoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fonte",
+          "atividade",
+          "questoes"
+        ],
+        "title": "registrar_tentativaArguments",
+        "type": "object"
+      },
+      "name": "registrar_tentativa",
+      "outputSchema": {
+        "$defs": {
+          "AnotacaoDeTentativaOut": {
+            "properties": {
+              "desfecho": {
+                "$ref": "#/$defs/DesfechoDaTentativa"
+              },
+              "tentativa": {
+                "$ref": "#/$defs/TentativaOut"
+              }
+            },
+            "required": [
+              "desfecho",
+              "tentativa"
+            ],
+            "title": "AnotacaoDeTentativaOut",
+            "type": "object"
+          },
+          "Confianca": {
+            "description": "Quatro graus, do menos ao mais seguro. É opcional: pular deixa a revisão sem ela.",
+            "enum": [
+              "chutando",
+              "talvez",
+              "seguro",
+              "certeza"
+            ],
+            "title": "Confianca",
+            "type": "string"
+          },
+          "DesfechoDaTentativa": {
+            "enum": [
+              "criada",
+              "ja_registrada",
+              "descartada"
+            ],
+            "title": "DesfechoDaTentativa",
+            "type": "string"
+          },
+          "Fonte": {
+            "description": "De onde veio a questão, da evidência mais fraca à mais forte.",
+            "enum": [
+              "fixacao",
+              "lista",
+              "simulado",
+              "prova"
+            ],
+            "title": "Fonte",
+            "type": "string"
+          },
+          "SituacaoDaTentativa": {
+            "enum": [
+              "proposta",
+              "confirmada",
+              "descartada"
+            ],
+            "title": "SituacaoDaTentativa",
+            "type": "string"
+          },
+          "TentativaOut": {
+            "properties": {
+              "acertou": {
+                "title": "Acertou",
+                "type": "boolean"
+              },
+              "atividade": {
+                "title": "Atividade",
+                "type": "string"
+              },
+              "conceito": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Conceito"
+              },
+              "conceito_aprovado": {
+                "description": "Sem o conceito aprovado, não dá para confirmar.",
+                "title": "Conceito Aprovado",
+                "type": "boolean"
+              },
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "confianca": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Confianca"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "feita_em": {
+                "format": "date",
+                "title": "Feita Em",
+                "type": "string"
+              },
+              "fonte": {
+                "$ref": "#/$defs/Fonte"
+              },
+              "questao": {
+                "title": "Questao",
+                "type": "integer"
+              },
+              "situacao": {
+                "$ref": "#/$defs/SituacaoDaTentativa"
+              },
+              "tentativa_id": {
+                "format": "uuid",
+                "title": "Tentativa Id",
+                "type": "string"
+              },
+              "tipo_de_erro": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/TipoDeErro"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "tentativa_id",
+              "fonte",
+              "atividade",
+              "questao",
+              "feita_em",
+              "conceito_id",
+              "conceito",
+              "conceito_aprovado",
+              "acertou",
+              "tipo_de_erro",
+              "confianca",
+              "situacao"
+            ],
+            "title": "TentativaOut",
+            "type": "object"
+          },
+          "TipoDeErro": {
+            "enum": [
+              "lacuna",
+              "confusao",
+              "aplicacao",
+              "interpretacao",
+              "descuido"
+            ],
+            "title": "TipoDeErro",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "anotacoes": {
+            "items": {
+              "$ref": "#/$defs/AnotacaoDeTentativaOut"
+            },
+            "title": "Anotacoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "anotacoes"
+        ],
+        "title": "AnotacoesDeTentativaOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
       "description": "Os despejos que o Rafael registrou num período, com id, instante e quantas propostas saíram de cada um. É a evidência de que houve um despejo. O texto não vem.",
       "inputSchema": {
         "properties": {
@@ -2655,5 +3152,5 @@
       }
     }
   ],
-  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só quando ele disser que ficou com a dúvida; só ele a resolve. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só quando ele disser que ficou com a dúvida; só ele a resolve. Resultado de lista, simulado ou prova vai para registrar_tentativa, sem enunciado; só conta depois que ele confirmar. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 }

@@ -18,7 +18,12 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from estudos.compartilhado.evento import EventoDeDominio
-from estudos.pratica.contratos.eventos import RevisaoDesfeita, RevisaoRegistrada
+from estudos.pratica.contratos.eventos import (
+    RevisaoDesfeita,
+    RevisaoRegistrada,
+    TentativaAnulada,
+    TentativaConfirmada,
+)
 
 ESQUEMA = "plataforma"
 
@@ -29,6 +34,8 @@ ESQUEMA = "plataforma"
 NOMES_DOS_EVENTOS: Mapping[type[EventoDeDominio], str] = {
     RevisaoRegistrada: "pratica.revisao_registrada.v3",
     RevisaoDesfeita: "pratica.revisao_desfeita.v1",
+    TentativaConfirmada: "pratica.tentativa_confirmada.v1",
+    TentativaAnulada: "pratica.tentativa_anulada.v1",
 }
 
 
@@ -39,6 +46,8 @@ NOMES_DAS_REVISOES = (
     "pratica.revisao_registrada.v3",
 )
 NOMES_DAS_REVISOES_DESFEITAS = ("pratica.revisao_desfeita.v1",)
+NOMES_DAS_TENTATIVAS_CONFIRMADAS = ("pratica.tentativa_confirmada.v1",)
+NOMES_DAS_TENTATIVAS_ANULADAS = ("pratica.tentativa_anulada.v1",)
 
 
 class EventoSemNome(RuntimeError):

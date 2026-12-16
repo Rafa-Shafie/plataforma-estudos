@@ -56,6 +56,8 @@ from estudos.pratica.aplicacao.erros import (
     PedidoGrandeDemais,
     RespostaNaoEhAUltima,
     RevisaoNaoEncontrada,
+    TentativaNaoEncontrada,
+    TentativasDemais,
 )
 from estudos.pratica.aplicacao.iniciar_sessao import CardParaRevisar, IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
@@ -73,9 +75,11 @@ from estudos.pratica.dominio.erros import (
     CardNaoEstaAtivo,
     ConteudoDeCardInvalido,
     DadoPessoalNaDuvida,
+    DadoPessoalNaTentativa,
     DuvidaInvalida,
     ParecerInvalido,
     RespostaNaoPodeSerDesfeita,
+    TentativaInvalida,
     TransicaoDeCardInvalida,
 )
 
@@ -89,6 +93,10 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     DuvidasDemais: 422,
     DuvidaInvalida: 422,
     DadoPessoalNaDuvida: 422,
+    TentativaNaoEncontrada: 404,
+    TentativasDemais: 422,
+    TentativaInvalida: 422,
+    DadoPessoalNaTentativa: 422,
     ConceitoInexistente: 404,
     ConceitoDescartado: 409,
     ConceitoNaoAprovado: 409,

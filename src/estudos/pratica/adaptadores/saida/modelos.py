@@ -169,3 +169,36 @@ class DuvidaRegistro(Base):
     resolvida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     entendimento: Mapped[str | None] = mapped_column(String(500))
     descartada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TentativaRegistro(Base):
+    """Uma linha do caderno de erros (ADR 0054). Sem enunciado."""
+
+    __tablename__ = "tentativa"
+    __table_args__ = (
+        CheckConstraint(
+            "fonte in ('fixacao', 'lista', 'simulado', 'prova')", name="ck_tentativa_fonte"
+        ),
+        CheckConstraint(
+            "tipo_de_erro is null or (not acertou and tipo_de_erro in"
+            " ('lacuna', 'confusao', 'aplicacao', 'interpretacao', 'descuido'))",
+            name="ck_tentativa_tipo_de_erro",
+        ),
+        CheckConstraint(
+            "confianca is null or confianca in ('chutando', 'talvez', 'seguro', 'certeza')",
+            name="ck_tentativa_confianca",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    fonte: Mapped[str] = mapped_column(String(10))
+    atividade: Mapped[str] = mapped_column(String(120))
+    questao: Mapped[int]
+    feita_em: Mapped[date] = mapped_column(Date)
+    conceito_id: Mapped[UUID]
+    acertou: Mapped[bool] = mapped_column(Boolean)
+    tipo_de_erro: Mapped[str | None] = mapped_column(String(15))
+    confianca: Mapped[str | None] = mapped_column(String(10))
+    registrada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    confirmada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    descartada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

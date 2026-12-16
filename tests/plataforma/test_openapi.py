@@ -83,6 +83,13 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "reabrir_duvida",
         "descartar_duvida",
         "restaurar_duvida",
+        # Caderno de erros (ADR 0054)
+        "consultar_tentativas",
+        "confirmar_tentativas",
+        "corrigir_tentativa",
+        "descartar_tentativa",
+        "restaurar_tentativa",
+        "consultar_erros",
     }
 
 

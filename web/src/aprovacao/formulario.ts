@@ -39,3 +39,8 @@ export function contarPendentes(
     0,
   );
 }
+
+/** Os resultados de lista e simulado que esperam confirmação. */
+export function contarResultados(tentativas: readonly { situacao: string }[]): number {
+  return tentativas.filter((t) => t.situacao === "proposta").length;
+}

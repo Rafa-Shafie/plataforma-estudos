@@ -77,8 +77,9 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Zoom** | Descer de uma pergunta integradora da área para os cards finos quando o Rafael erra. | PRA |
 | **Pergunta integradora** | Pergunta única que cobre uma área em manutenção. | PRA |
 | **Profundidade** | Lembrar (cards) → explicar (Feynman) → aplicar (exercício, projeto) → conectar (ponte). | PRA |
-| **Tentativa** | Resposta a uma questão de lista, simulado ou prova (acerto, tipo de erro, confiança). O enunciado não é guardado. | PRA |
-| **Tipo de erro** | Classificação do erro (ex.: lacuna, confusão, descuido). Lista a definir na F2. | PRA |
+| **Tentativa** | Resposta a uma questão de fixação, lista, simulado ou prova (conceito, acerto, tipo de erro, confiança). O enunciado não é guardado. Só conta depois de confirmada pelo Rafael (ADR 0054). | PRA |
+| **Atividade** | A lista, o simulado ou a prova de onde a tentativa veio, pelo nome (ex.: "Lista 2 de redes"). | PRA |
+| **Tipo de erro** | Lacuna (não sabia), confusão (trocou por outro conceito), aplicação (sabia a teoria e errou ao usar), interpretação (entendeu errado a pergunta) ou descuido (pressa ou atenção). | PRA |
 | **Dúvida** | Pergunta de entendimento que surgiu estudando; fica aberta até o Rafael marcá-la como resolvida, podendo escrever o que entendeu. Pode se ligar a um conceito. Não vira card (ADR 0053). | PRA |
 | **Lista** | Lista de exercícios de um módulo; conta ponto e é a melhor prática. | PRA |
 | **Simulado** | Prova de treino com gabarito ao terminar; vale 2 pontos extras (a confirmar). | PRA |
@@ -103,7 +104,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Fonte de evidência** | De onde veio a evidência. Na faculdade, da mais fraca à mais forte: fixação ("Verificando o aprendizado"), lista, simulado, gabarito da AV. Repetir a mesma lista vale menos. | AVA |
 | **Nível de evidência** | Quanto a plataforma sabe sobre o domínio num conceito: não testado, pouca evidência ou estimativa firme. Ausência de erro não é evidência. | AVA |
 | **Calibração** | Quanto a confiança marcada combina com o acerto real (Brier score por área). | AVA |
-| **Padrão de erro** | Tipo de erro que se repete em conceitos diferentes (ex.: "erra o caso base em recursão"). | AVA |
+| **Padrão de erro** | O mesmo tipo de erro em 3 conceitos diferentes nas atividades dos últimos 90 dias (ADR 0054). | AVA |
 | **Gargalo** | Conceito com domínio baixo e muitos dependentes no grafo. | AVA |
 | **Meta de estudo** | Meta de hábito, resultado, cobertura ou projeto, na semana, no mês, no semestre ou no ano. Nunca em horas. | AVA |
 | **Prontidão** | Domínio ponderado pelo peso dos tópicos nas listas e simulados; sugere *a partir de quando* fazer a AV. | AVA |
@@ -137,7 +138,6 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 
 ## Ainda em aberto
 
-- Lista fechada de **tipos de erro** (F2).
 - Regras de **bônus** de simulados e listas, e se há teto de pontuação (briefing, seção 12, item 7).
 - Valores iniciais de **orçamento diário** e **metas de retenção** (calibrar com uso).
 - Como o card **ponte** liga dois conceitos (F4).

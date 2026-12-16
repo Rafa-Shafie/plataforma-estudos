@@ -11,7 +11,7 @@ import {
   type MudancaNaFila,
   type Prioridade,
 } from "../api/cliente";
-import { Chave } from "./Chave";
+import { ChaveDeAprender } from "../Chave";
 import { DIA, ORIGENS } from "./comum";
 
 const SECOES: [Andamento, string][] = [
@@ -119,7 +119,7 @@ export function Aprender({ api }: { api: ApiDaFila }) {
       <header className="topo">
         <h1>Aprender</h1>
       </header>
-      <Chave parte="fila" />
+      <ChaveDeAprender parte="fila" />
 
       {erro !== null && (
         <p role="alert" className="erro">

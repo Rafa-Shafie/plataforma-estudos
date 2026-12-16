@@ -24,10 +24,11 @@ from estudos.ingestao.adaptadores.entrada import mcp as mcp_de_ingestao
 from estudos.ingestao.adaptadores.entrada.mcp import CasosDeUsoDeIngestaoNoMcp
 from estudos.plataforma.acesso import CAMINHO_DO_MCP
 from estudos.pratica.adaptadores.entrada import mcp as mcp_de_pratica
-from estudos.pratica.adaptadores.entrada import mcp_de_duvidas, mcp_de_leitura
+from estudos.pratica.adaptadores.entrada import mcp_de_duvidas, mcp_de_leitura, mcp_de_tentativas
 from estudos.pratica.adaptadores.entrada.mcp import CasosDeUsoDePraticaNoMcp
 from estudos.pratica.adaptadores.entrada.mcp_de_duvidas import CasosDeUsoDeDuvidasNoMcp
 from estudos.pratica.adaptadores.entrada.mcp_de_leitura import CasosDeUsoDeLeituraNoMcp
+from estudos.pratica.adaptadores.entrada.mcp_de_tentativas import CasosDeUsoDeTentativasNoMcp
 
 INSTRUCOES = (
     "Plataforma de estudos do Rafael, baseada em recuperação de memória. "
@@ -40,6 +41,8 @@ INSTRUCOES = (
     "registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. "
     "Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só "
     "quando ele disser que ficou com a dúvida; só ele a resolve. "
+    "Resultado de lista, simulado ou prova vai para registrar_tentativa, sem enunciado; só "
+    "conta depois que ele confirmar. "
     "Antes de propor, use consultar_conceitos para não repetir. "
     "Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. "
     "Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. "
@@ -54,6 +57,7 @@ class CasosDeUsoDoMcp(
     CasosDeUsoDePraticaNoMcp,
     CasosDeUsoDeLeituraNoMcp,
     CasosDeUsoDeDuvidasNoMcp,
+    CasosDeUsoDeTentativasNoMcp,
     CasosDeUsoDeIngestaoNoMcp,
     Protocol,
 ):
@@ -75,6 +79,7 @@ def criar_servidor_mcp(transacao: Transacao) -> MCPServer[Any]:
     mcp_de_pratica.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_leitura.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_duvidas.registrar_ferramentas(servidor, com_erros_legiveis)
+    mcp_de_tentativas.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_ingestao.registrar_ferramentas(servidor, com_erros_legiveis)
     return servidor
 
