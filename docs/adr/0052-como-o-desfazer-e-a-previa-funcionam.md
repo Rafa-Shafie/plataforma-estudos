@@ -1,6 +1,6 @@
 # 0052 — Como o desfazer da última resposta e a prévia do intervalo funcionam
 
-- **Status:** Proposta · **Data:** 2026-12-16 · **Origem:** pedido do Rafael em 2026-12-16; detalha a ADR 0032
+- **Status:** Aceita · **Data:** 2026-12-16 · **Origem:** pedido do Rafael em 2026-12-16; detalha a ADR 0032
 - **Detalha:** a ADR 0032 (aceita), que decidiu o quê; aqui, o como
 
 ## Contexto
