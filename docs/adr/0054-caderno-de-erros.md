@@ -1,6 +1,6 @@
 # 0054 — Caderno de erros
 
-- **Status:** Proposta · **Data:** 2026-12-16 · **Origem:** briefing (F2); adendo v1.2; ADR 0016, 0036 e 0038; desenho aprovado pelo Rafael em 2026-12-16
+- **Status:** Aceita · **Data:** 2026-12-16 · **Origem:** briefing (F2); adendo v1.2; ADR 0016, 0036 e 0038; desenho aprovado pelo Rafael em 2026-12-16
 
 ## Contexto
 Lista, simulado e prova dizem o que o Rafael erra e por quê, e isso se perde. A F2 só fecha com uma lista e um simulado registrados por conceito e o primeiro padrão de erro à vista.
