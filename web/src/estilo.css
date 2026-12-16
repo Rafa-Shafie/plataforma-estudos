@@ -931,3 +931,33 @@ kbd {
   font-weight: 600;
   text-decoration: none;
 }
+
+/* As duas partes da aba Aprender (ADR 0053) */
+.chave {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.chave a {
+  flex: 1;
+  padding: 0.5rem;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  text-align: center;
+  text-decoration: none;
+}
+
+.chave a[aria-current="page"] {
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  border-color: var(--destaque);
+  font-weight: 600;
+}
+
+.chave a:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+}

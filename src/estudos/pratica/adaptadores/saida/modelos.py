@@ -147,3 +147,25 @@ class RevisaoRegistro(Base):
     agenda_anterior_por_dia: Mapped[bool | None] = mapped_column(Boolean)
     agenda_anterior_dados: Mapped[str | None] = mapped_column(Text)
     anulada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DuvidaRegistro(Base):
+    """Uma linha do diário de dúvidas (ADR 0053)."""
+
+    __tablename__ = "duvida"
+    __table_args__ = (
+        CheckConstraint(
+            "origem in ('projeto', 'curso', 'livro', 'artigo', 'conversa', 'outro')",
+            name="ck_duvida_origem",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    pergunta: Mapped[str] = mapped_column(String(500))
+    origem: Mapped[str] = mapped_column(String(10))
+    origem_detalhe: Mapped[str | None] = mapped_column(String(120))
+    conceito_id: Mapped[UUID | None]
+    registrada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    resolvida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    entendimento: Mapped[str | None] = mapped_column(String(500))
+    descartada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

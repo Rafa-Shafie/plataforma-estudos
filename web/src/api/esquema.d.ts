@@ -386,6 +386,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/duvidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Duvidas
+         * @description As abertas (mais novas antes), as resolvidas e, no fim, as descartadas.
+         */
+        get: operations["consultar_duvidas"];
+        put?: never;
+        /**
+         * Anotar Duvida
+         * @description Anota uma dúvida escrita por ele na PWA. A mesma pergunta não se repete.
+         */
+        post: operations["anotar_duvida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duvidas/{duvida_id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Descartar Duvida
+         * @description Tira da lista e guarda; o assistente não a registra de novo.
+         */
+        post: operations["descartar_duvida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duvidas/{duvida_id}/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reabrir Duvida */
+        post: operations["reabrir_duvida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duvidas/{duvida_id}/resolver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolver Duvida */
+        post: operations["resolver_duvida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/duvidas/{duvida_id}/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restaurar Duvida */
+        post: operations["restaurar_duvida"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fila-de-aprendizado": {
         parameters: {
             query?: never;
@@ -995,6 +1090,11 @@ export interface components {
             /** Verso */
             verso: string;
         };
+        /**
+         * DesfechoDaDuvida
+         * @enum {string}
+         */
+        DesfechoDaDuvida: "criada" | "ja_registrada" | "descartada";
         /** DiaDeRevisaoOut */
         DiaDeRevisaoOut: {
             /** Cards */
@@ -1006,6 +1106,52 @@ export interface components {
             dia: string;
             /** Respostas */
             respostas: number;
+        };
+        /** DuvidaNovaIn */
+        DuvidaNovaIn: {
+            /** Conceito Id */
+            conceito_id?: string | null;
+            /** Pergunta */
+            pergunta: string;
+        };
+        /** DuvidaOut */
+        DuvidaOut: {
+            /**
+             * Conceito
+             * @description O nome do conceito ligado, se houver.
+             */
+            conceito: string | null;
+            /** Conceito Id */
+            conceito_id: string | null;
+            /** Descartada Em */
+            descartada_em: string | null;
+            /**
+             * Duvida Id
+             * Format: uuid
+             */
+            duvida_id: string;
+            /**
+             * Entendimento
+             * @description O que o Rafael escreveu ao resolver.
+             */
+            entendimento: string | null;
+            origem: components["schemas"]["OrigemDaDuvida"];
+            /** Origem Detalhe */
+            origem_detalhe: string | null;
+            /** Pergunta */
+            pergunta: string;
+            /**
+             * Registrada Em
+             * Format: date-time
+             */
+            registrada_em: string;
+            /** Resolvida Em */
+            resolvida_em: string | null;
+        };
+        /** DuvidaRegistradaOut */
+        DuvidaRegistradaOut: {
+            desfecho: components["schemas"]["DesfechoDaDuvida"];
+            duvida: components["schemas"]["DuvidaOut"];
         };
         /** EnganoOut */
         EnganoOut: {
@@ -1173,6 +1319,11 @@ export interface components {
             facil: number;
         };
         /**
+         * OrigemDaDuvida
+         * @enum {string}
+         */
+        OrigemDaDuvida: "projeto" | "curso" | "livro" | "artigo" | "conversa" | "outro";
+        /**
          * OrigemDoCard
          * @description De onde o card veio. Novas origens entram junto com a fase que as cria (ADR 0036).
          * @enum {string}
@@ -1300,6 +1451,11 @@ export interface components {
          * @enum {string}
          */
         Recorte: "hoje" | "semana" | "mes" | "ano" | "tudo";
+        /** ResolucaoIn */
+        ResolucaoIn: {
+            /** Entendimento */
+            entendimento?: string | null;
+        };
         /** RespostaIn */
         RespostaIn: {
             confianca?: components["schemas"]["Confianca"] | null;
@@ -2541,6 +2697,296 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ParecerOut"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_duvidas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuvidaOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    anotar_duvida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuvidaNovaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuvidaRegistradaOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    descartar_duvida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duvida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    reabrir_duvida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duvida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    resolver_duvida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duvida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolucaoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    restaurar_duvida: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                duvida_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {

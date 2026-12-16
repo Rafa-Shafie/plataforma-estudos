@@ -34,6 +34,8 @@ export type Faixa = components["schemas"]["Faixa"];
 export type Enganos = components["schemas"]["EnganosOut"];
 export type Retrospectiva = components["schemas"]["RetrospectivaOut"];
 export type AreaMedida = components["schemas"]["AreaOut"];
+export type Duvida = components["schemas"]["DuvidaOut"];
+export type DuvidaRegistrada = components["schemas"]["DuvidaRegistradaOut"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
 export class ErroDaApi extends Error {
@@ -102,6 +104,19 @@ export interface ApiDaFila {
   restaurarItemDaFila(itemId: string): Promise<void>;
 }
 
+/** O diário de dúvidas (ADR 0053). Nada aqui vira card. */
+export interface ApiDeDuvidas {
+  buscarDuvidas(): Promise<Duvida[]>;
+  anotarDuvida(pergunta: string, conceitoId: string | null): Promise<DuvidaRegistrada>;
+  /** `entendimento` é opcional: em branco, só marca como resolvida. */
+  resolverDuvida(duvidaId: string, entendimento: string): Promise<void>;
+  reabrirDuvida(duvidaId: string): Promise<void>;
+  descartarDuvida(duvidaId: string): Promise<void>;
+  restaurarDuvida(duvidaId: string): Promise<void>;
+  /** Os aprovados, para ligar a dúvida a um. */
+  listarConceitos(): Promise<Conceito[]>;
+}
+
 /** A aba Conceitos (ADR 0030). */
 export interface ApiDeConceitos {
   /** Os conceitos aprovados. */
@@ -118,12 +133,18 @@ export interface ApiDeProgresso {
   buscarRetrospectiva(): Promise<Retrospectiva>;
 }
 
-export type Api = ApiDeRevisao & ApiDeAprovacao & ApiDaFila & ApiDeConceitos & ApiDeProgresso;
+export type Api = ApiDeRevisao &
+  ApiDeAprovacao &
+  ApiDaFila &
+  ApiDeDuvidas &
+  ApiDeConceitos &
+  ApiDeProgresso;
 
 export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const cliente = createClient<paths>({ baseUrl, ...(buscar && { fetch: buscar }) });
   const noConceito = (conceitoId: string) => ({ params: { path: { conceito_id: conceitoId } } });
   const noCard = (cardId: string) => ({ params: { path: { card_id: cardId } } });
+  const naDuvida = (duvidaId: string) => ({ params: { path: { duvida_id: duvidaId } } });
   return {
     buscarSessao: (continuar) =>
       comDados(() =>
@@ -152,6 +173,22 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
           params: { path: { item_id: itemId } },
         }),
       ),
+    buscarDuvidas: () => comDados(() => cliente.GET("/api/duvidas")),
+    anotarDuvida: (pergunta, conceitoId) =>
+      comDados(() => cliente.POST("/api/duvidas", { body: { pergunta, conceito_id: conceitoId } })),
+    resolverDuvida: (duvidaId, entendimento) =>
+      semDados(() =>
+        cliente.POST("/api/duvidas/{duvida_id}/resolver", {
+          ...naDuvida(duvidaId),
+          body: { entendimento },
+        }),
+      ),
+    reabrirDuvida: (duvidaId) =>
+      semDados(() => cliente.POST("/api/duvidas/{duvida_id}/reabrir", naDuvida(duvidaId))),
+    descartarDuvida: (duvidaId) =>
+      semDados(() => cliente.POST("/api/duvidas/{duvida_id}/descartar", naDuvida(duvidaId))),
+    restaurarDuvida: (duvidaId) =>
+      semDados(() => cliente.POST("/api/duvidas/{duvida_id}/restaurar", naDuvida(duvidaId))),
     responder: (cardId, nota, confianca) =>
       comDados(() =>
         cliente.POST("/api/cards/{card_id}/resposta", {

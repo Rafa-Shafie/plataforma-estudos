@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
+from copy import copy
 from datetime import date, datetime, timedelta
 
 from estudos.compartilhado.identificador import GeradorDeIds
@@ -17,6 +18,7 @@ from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
+from estudos.pratica.dominio.duvida import Duvida, DuvidaId
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
 
@@ -269,3 +271,24 @@ class RepositorioDeRevisoesEmMemoria:
 
     def _validas(self) -> list[Revisao]:
         return [r for r in self.revisoes if r.anulada_em is None]
+
+
+class RepositorioDeDuvidasEmMemoria:
+    """Guarda cópias, como o banco: mudar o objeto sem `salvar` não muda nada."""
+
+    def __init__(self) -> None:
+        self._duvidas: dict[DuvidaId, Duvida] = {}
+
+    def travar(self) -> None:
+        """Em memória não há concorrência."""
+
+    def obter(self, duvida_id: DuvidaId) -> Duvida | None:
+        duvida = self._duvidas.get(duvida_id)
+        return None if duvida is None else copy(duvida)
+
+    def salvar(self, duvida: Duvida) -> None:
+        self._duvidas[duvida.id] = copy(duvida)
+
+    def listar(self) -> Sequence[Duvida]:
+        ordenadas = sorted(self._duvidas.values(), key=lambda d: (d.registrada_em, d.id))
+        return [copy(d) for d in ordenadas]

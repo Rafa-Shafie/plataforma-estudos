@@ -11,6 +11,7 @@ from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
+from estudos.pratica.dominio.duvida import Duvida, DuvidaId
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
 
@@ -134,4 +135,20 @@ class RepositorioDeRevisoes(Protocol):
 
     def primeiro_dia_de_estudo(self) -> date | None:
         """O dia de estudo da revisão mais antiga, ou None se nunca houve revisão."""
+        ...
+
+
+class RepositorioDeDuvidas(Protocol):
+    """O diário de dúvidas (ADR 0053)."""
+
+    def travar(self) -> None:
+        """Até o fim da transação, ninguém mais confere repetição e anota ao mesmo tempo."""
+        ...
+
+    def obter(self, duvida_id: DuvidaId) -> Duvida | None: ...
+
+    def salvar(self, duvida: Duvida) -> None: ...
+
+    def listar(self) -> Sequence[Duvida]:
+        """Todas, inclusive descartadas, da mais antiga à mais nova; empate pelo id."""
         ...

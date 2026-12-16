@@ -79,7 +79,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Profundidade** | Lembrar (cards) → explicar (Feynman) → aplicar (exercício, projeto) → conectar (ponte). | PRA |
 | **Tentativa** | Resposta a uma questão de lista, simulado ou prova (acerto, tipo de erro, confiança). O enunciado não é guardado. | PRA |
 | **Tipo de erro** | Classificação do erro (ex.: lacuna, confusão, descuido). Lista a definir na F2. | PRA |
-| **Dúvida** | Pergunta de entendimento que surgiu estudando; fica aberta até ser resolvida e se liga a conceitos. | PRA |
+| **Dúvida** | Pergunta de entendimento que surgiu estudando; fica aberta até o Rafael marcá-la como resolvida, podendo escrever o que entendeu. Pode se ligar a um conceito. Não vira card (ADR 0053). | PRA |
 | **Lista** | Lista de exercícios de um módulo; conta ponto e é a melhor prática. | PRA |
 | **Simulado** | Prova de treino com gabarito ao terminar; vale 2 pontos extras (a confirmar). | PRA |
 | **Plano da semana** | Plano calculado por algoritmo, sem LLM. | PRA |

@@ -8,6 +8,8 @@ import {
   type CardsDoConceito,
   type CardSuspenso,
   type Conceito,
+  type Duvida,
+  type DuvidaRegistrada,
   type ItemDaFila,
   type MudancaNaFila,
   type NivelDoConceito,
@@ -32,6 +34,22 @@ export function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     novos_hoje: 0,
     meta_de_novos: 10,
     ha_mais_novos: false,
+    ...parcial,
+  };
+}
+
+export function umaDuvida(id: string, parcial: Partial<Duvida> = {}): Duvida {
+  return {
+    duvida_id: id,
+    pergunta: `pergunta ${id}`,
+    origem: "outro",
+    origem_detalhe: null,
+    conceito_id: null,
+    conceito: null,
+    registrada_em: "2026-12-15T12:00:00Z",
+    resolvida_em: null,
+    entendimento: null,
+    descartada_em: null,
     ...parcial,
   };
 }
@@ -220,6 +238,57 @@ export class ApiFalsa implements Api {
     this.fila = this.fila.map((item) =>
       item.item_id === itemId ? { ...item, descartado_em } : item,
     );
+  }
+
+  duvidas: Duvida[] | ErroDaApi = [];
+  desfechoDaProxima: DuvidaRegistrada["desfecho"] = "criada";
+  falhaAoAnotar: ErroDaApi | null = null;
+
+  buscarDuvidas(): Promise<Duvida[]> {
+    if (this.duvidas instanceof ErroDaApi) return Promise.reject(this.duvidas);
+    return Promise.resolve(this.duvidas);
+  }
+
+  anotarDuvida(pergunta: string, conceitoId: string | null): Promise<DuvidaRegistrada> {
+    this.chamadas.push(`anotarDuvida:${pergunta}:${String(conceitoId)}`);
+    if (this.falhaAoAnotar !== null) return Promise.reject(this.falhaAoAnotar);
+    const nova = umaDuvida(`nova-${String(this.acoes.length)}`, { pergunta });
+    if (this.desfechoDaProxima === "criada" && !(this.duvidas instanceof ErroDaApi)) {
+      this.duvidas = [nova, ...this.duvidas];
+    }
+    return Promise.resolve({ desfecho: this.desfechoDaProxima, duvida: nova });
+  }
+
+  resolverDuvida(duvidaId: string, entendimento: string): Promise<void> {
+    return this.acao(`resolverDuvida:${duvidaId}:${entendimento}`).then(() => {
+      this.mudarDuvida(duvidaId, {
+        resolvida_em: "2026-12-16T12:00:00Z",
+        entendimento: entendimento === "" ? null : entendimento,
+      });
+    });
+  }
+
+  reabrirDuvida(duvidaId: string): Promise<void> {
+    return this.acao(`reabrirDuvida:${duvidaId}`).then(() => {
+      this.mudarDuvida(duvidaId, { resolvida_em: null });
+    });
+  }
+
+  descartarDuvida(duvidaId: string): Promise<void> {
+    return this.acao(`descartarDuvida:${duvidaId}`).then(() => {
+      this.mudarDuvida(duvidaId, { descartada_em: "2026-12-16T12:00:00Z" });
+    });
+  }
+
+  restaurarDuvida(duvidaId: string): Promise<void> {
+    return this.acao(`restaurarDuvida:${duvidaId}`).then(() => {
+      this.mudarDuvida(duvidaId, { descartada_em: null });
+    });
+  }
+
+  private mudarDuvida(duvidaId: string, mudanca: Partial<Duvida>): void {
+    if (this.duvidas instanceof ErroDaApi) return;
+    this.duvidas = this.duvidas.map((d) => (d.duvida_id === duvidaId ? { ...d, ...mudanca } : d));
   }
 
   conceitos: Conceito[] = [];
