@@ -60,6 +60,7 @@ Fase atual: **F1 (Revisão)**, no ar; falta a semana de revisão diária que fec
 - aprovação do que foi proposto (conceitos e cards), com aprovação automática opcional;
 - fila de aprendizado (o que falta estudar);
 - diário de dúvidas (perguntas de entendimento, abertas ou resolvidas);
+- manual dentro do app: o que pedir aos assistentes e o que cada tela faz;
 - aba Progresso e retrospectiva do ano;
 - servidor MCP com ferramentas de leitura e de proposta;
 - rodar no notebook com serviços do Windows, cópia diária e aviso de queda ([`docs/operacao.md`](docs/operacao.md)).
