@@ -1,6 +1,6 @@
 # 0053 — Diário de dúvidas
 
-- **Status:** Proposta · **Data:** 2026-12-16 · **Origem:** adendo v1.2 (seções 3, 5 e 7); escolha do Rafael em 2026-12-16 como o próximo item da F2
+- **Status:** Aceita · **Data:** 2026-12-16 · **Origem:** adendo v1.2 (seções 3, 5 e 7); escolha do Rafael em 2026-12-16 como o próximo item da F2
 
 ## Contexto
 Estudando projeto, curso ou conversando com um assistente, surgem perguntas de entendimento que não viram card (ainda não há resposta) nem item da fila (não é um assunto a estudar). Sem um lugar, elas se perdem. O adendo previa o "diário de dúvidas" e a ferramenta `registrar_duvida`.
