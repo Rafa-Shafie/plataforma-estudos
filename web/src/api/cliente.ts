@@ -35,6 +35,11 @@ export type Enganos = components["schemas"]["EnganosOut"];
 export type Retrospectiva = components["schemas"]["RetrospectivaOut"];
 export type AreaMedida = components["schemas"]["AreaOut"];
 export type Duvida = components["schemas"]["DuvidaOut"];
+export type Tentativa = components["schemas"]["TentativaOut"];
+export type CorrecaoDeTentativa = components["schemas"]["CorrecaoDeTentativaIn"];
+export type Fonte = components["schemas"]["Fonte"];
+export type TipoDeErro = components["schemas"]["TipoDeErro"];
+export type CadernoDeErros = components["schemas"]["CadernoDeErrosOut"];
 export type DuvidaRegistrada = components["schemas"]["DuvidaRegistradaOut"];
 
 /** Uma falha que dá para mostrar ao Rafael como está. */
@@ -117,6 +122,26 @@ export interface ApiDeDuvidas {
   listarConceitos(): Promise<Conceito[]>;
 }
 
+/** Os resultados de lista, simulado e prova (ADR 0054). */
+export interface ApiDeTentativas {
+  buscarTentativas(): Promise<Tentativa[]>;
+  corrigirTentativa(tentativaId: string, correcao: CorrecaoDeTentativa): Promise<void>;
+  /** Só as que ele viu na tela. */
+  confirmarTentativas(tentativaIds: string[]): Promise<void>;
+  /** Sai do caderno e fica guardada; a confirmada deixa de contar. */
+  descartarTentativa(tentativaId: string): Promise<void>;
+  restaurarTentativa(tentativaId: string): Promise<void>;
+  /** Os aprovados, para trocar o conceito de uma questão. */
+  listarConceitos(): Promise<Conceito[]>;
+}
+
+/** A parte "Erros" da aba Progresso. */
+export interface ApiDeErros {
+  buscarErros(): Promise<CadernoDeErros>;
+  buscarTentativas(): Promise<Tentativa[]>;
+  descartarTentativa(tentativaId: string): Promise<void>;
+}
+
 /** A aba Conceitos (ADR 0030). */
 export interface ApiDeConceitos {
   /** Os conceitos aprovados. */
@@ -137,6 +162,8 @@ export type Api = ApiDeRevisao &
   ApiDeAprovacao &
   ApiDaFila &
   ApiDeDuvidas &
+  ApiDeTentativas &
+  ApiDeErros &
   ApiDeConceitos &
   ApiDeProgresso;
 
@@ -145,6 +172,9 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const noConceito = (conceitoId: string) => ({ params: { path: { conceito_id: conceitoId } } });
   const noCard = (cardId: string) => ({ params: { path: { card_id: cardId } } });
   const naDuvida = (duvidaId: string) => ({ params: { path: { duvida_id: duvidaId } } });
+  const naTentativa = (tentativaId: string) => ({
+    params: { path: { tentativa_id: tentativaId } },
+  });
   return {
     buscarSessao: (continuar) =>
       comDados(() =>
@@ -189,6 +219,27 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
       semDados(() => cliente.POST("/api/duvidas/{duvida_id}/descartar", naDuvida(duvidaId))),
     restaurarDuvida: (duvidaId) =>
       semDados(() => cliente.POST("/api/duvidas/{duvida_id}/restaurar", naDuvida(duvidaId))),
+    buscarTentativas: () => comDados(() => cliente.GET("/api/tentativas")),
+    corrigirTentativa: (tentativaId, correcao) =>
+      semDados(() =>
+        cliente.PUT("/api/tentativas/{tentativa_id}", {
+          ...naTentativa(tentativaId),
+          body: correcao,
+        }),
+      ),
+    confirmarTentativas: (tentativaIds) =>
+      semDados(() =>
+        cliente.POST("/api/tentativas/confirmar", { body: { tentativa_ids: tentativaIds } }),
+      ),
+    descartarTentativa: (tentativaId) =>
+      semDados(() =>
+        cliente.POST("/api/tentativas/{tentativa_id}/descartar", naTentativa(tentativaId)),
+      ),
+    restaurarTentativa: (tentativaId) =>
+      semDados(() =>
+        cliente.POST("/api/tentativas/{tentativa_id}/restaurar", naTentativa(tentativaId)),
+      ),
+    buscarErros: () => comDados(() => cliente.GET("/api/erros")),
     responder: (cardId, nota, confianca) =>
       comDados(() =>
         cliente.POST("/api/cards/{card_id}/resposta", {

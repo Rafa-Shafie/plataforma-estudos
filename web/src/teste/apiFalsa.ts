@@ -4,6 +4,9 @@ import {
   type Api,
   type Arquivo,
   type Automacao,
+  type CadernoDeErros,
+  type CorrecaoDeTentativa,
+  type Tentativa,
   type CardDaProposta,
   type CardsDoConceito,
   type CardSuspenso,
@@ -34,6 +37,36 @@ export function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     novos_hoje: 0,
     meta_de_novos: 10,
     ha_mais_novos: false,
+    ...parcial,
+  };
+}
+
+export function umaTentativa(id: string, parcial: Partial<Tentativa> = {}): Tentativa {
+  return {
+    tentativa_id: id,
+    fonte: "lista",
+    atividade: "Lista 2",
+    questao: 1,
+    feita_em: "2026-12-10",
+    conceito_id: "c1",
+    conceito: "TCP",
+    conceito_aprovado: true,
+    acertou: false,
+    tipo_de_erro: "confusao",
+    confianca: null,
+    situacao: "proposta",
+    ...parcial,
+  };
+}
+
+export function umCadernoDeErros(parcial: Partial<CadernoDeErros> = {}): CadernoDeErros {
+  return {
+    desde: "2026-09-12",
+    questoes: 0,
+    erros: 0,
+    tipos: [],
+    padroes: [],
+    conceitos: [],
     ...parcial,
   };
 }
@@ -289,6 +322,45 @@ export class ApiFalsa implements Api {
   private mudarDuvida(duvidaId: string, mudanca: Partial<Duvida>): void {
     if (this.duvidas instanceof ErroDaApi) return;
     this.duvidas = this.duvidas.map((d) => (d.duvida_id === duvidaId ? { ...d, ...mudanca } : d));
+  }
+
+  tentativas: Tentativa[] = [];
+  caderno: CadernoDeErros = umCadernoDeErros();
+
+  buscarTentativas(): Promise<Tentativa[]> {
+    return Promise.resolve(this.tentativas);
+  }
+
+  buscarErros(): Promise<CadernoDeErros> {
+    return Promise.resolve(this.caderno);
+  }
+
+  corrigirTentativa(tentativaId: string, correcao: CorrecaoDeTentativa): Promise<void> {
+    return this.acao(`corrigirTentativa:${tentativaId}:${JSON.stringify(correcao)}`);
+  }
+
+  confirmarTentativas(tentativaIds: string[]): Promise<void> {
+    return this.acao(`confirmarTentativas:${tentativaIds.join(",")}`).then(() => {
+      this.mudarSituacao(tentativaIds, "confirmada");
+    });
+  }
+
+  descartarTentativa(tentativaId: string): Promise<void> {
+    return this.acao(`descartarTentativa:${tentativaId}`).then(() => {
+      this.mudarSituacao([tentativaId], "descartada");
+    });
+  }
+
+  restaurarTentativa(tentativaId: string): Promise<void> {
+    return this.acao(`restaurarTentativa:${tentativaId}`).then(() => {
+      this.mudarSituacao([tentativaId], "proposta");
+    });
+  }
+
+  private mudarSituacao(ids: string[], situacao: Tentativa["situacao"]): void {
+    this.tentativas = this.tentativas.map((t) =>
+      ids.includes(t.tentativa_id) ? { ...t, situacao } : t,
+    );
   }
 
   conceitos: Conceito[] = [];

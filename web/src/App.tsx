@@ -5,20 +5,22 @@ import { Aprender } from "./aprender/Aprender";
 import { Duvidas } from "./aprender/Duvidas";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
-import { contarPendentes } from "./aprovacao/formulario";
+import { Manual } from "./manual/Manual";
+import { contarPendentes, contarResultados } from "./aprovacao/formulario";
+import { Erros } from "./progresso/Erros";
 import { Progresso } from "./progresso/Progresso";
 import { Retrospectiva } from "./progresso/Retrospectiva";
 import { Revisao } from "./revisao/Revisao";
 
 const apiDoServidor = criarApi();
 
-type Tela = "revisar" | "aprender" | "conceitos" | "aprovar" | "progresso";
+type Tela = "revisar" | "aprender" | "conceitos" | "aprovar" | "progresso" | "manual";
 
 // A tela fica no endereço (#/aprovar): voltar do navegador e atalho na tela inicial funcionam.
 function telaDoEndereco(endereco: string): Tela {
   const [, tela] = endereco.split("/");
   if (tela === "aprender" || tela === "conceitos" || tela === "aprovar") return tela;
-  if (tela === "progresso") return tela;
+  if (tela === "progresso" || tela === "manual") return tela;
   return "revisar";
 }
 
@@ -44,9 +46,9 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
   useEffect(() => {
     if (tela === "aprovar") return;
     let ignorar = false;
-    api.listarPropostas().then(
-      (propostas) => {
-        if (!ignorar) setPendentes(contarPendentes(propostas));
+    Promise.all([api.listarPropostas(), api.buscarTentativas()]).then(
+      ([propostas, tentativas]) => {
+        if (!ignorar) setPendentes(contarPendentes(propostas) + contarResultados(tentativas));
       },
       () => {
         if (!ignorar) setPendentes(null);
@@ -80,6 +82,14 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         <a href="#/progresso" aria-current={tela === "progresso" ? "page" : undefined}>
           Progresso
         </a>
+        <a
+          href="#/manual"
+          className="ajuda"
+          aria-label="Manual"
+          aria-current={tela === "manual" ? "page" : undefined}
+        >
+          ?
+        </a>
       </nav>
       {tela === "revisar" && <Revisao api={api} />}
       {tela === "aprender" &&
@@ -94,8 +104,12 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         />
       )}
       {tela === "aprovar" && <Aprovacao api={api} aoMudarPendentes={setPendentes} />}
-      {tela === "progresso" &&
-        (conceitoId === "retrospectiva" ? <Retrospectiva api={api} /> : <Progresso api={api} />)}
+      {tela === "manual" && <Manual />}
+      {tela === "progresso" && conceitoId === "retrospectiva" && <Retrospectiva api={api} />}
+      {tela === "progresso" && conceitoId === "erros" && <Erros api={api} />}
+      {tela === "progresso" && conceitoId !== "retrospectiva" && conceitoId !== "erros" && (
+        <Progresso api={api} />
+      )}
     </>
   );
 }

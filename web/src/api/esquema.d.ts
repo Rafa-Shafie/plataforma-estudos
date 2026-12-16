@@ -481,6 +481,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/erros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Erros
+         * @description O caderno de erros dos últimos 90 dias: tipos, padrões e conceitos (ADR 0054).
+         */
+        get: operations["consultar_erros"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fila-de-aprendizado": {
         parameters: {
             query?: never;
@@ -749,6 +769,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tentativas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Tentativas
+         * @description As que esperam confirmação, depois as confirmadas e, no fim, as descartadas.
+         */
+        get: operations["consultar_tentativas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tentativas/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmar Tentativas */
+        post: operations["confirmar_tentativas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tentativas/{tentativa_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Corrigir Tentativa */
+        put: operations["corrigir_tentativa"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tentativas/{tentativa_id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Descartar Tentativa
+         * @description Tira do caderno e guarda; a que já contava deixa de contar.
+         */
+        post: operations["descartar_tentativa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tentativas/{tentativa_id}/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restaurar Tentativa */
+        post: operations["restaurar_tentativa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -813,6 +924,24 @@ export interface components {
             lote: components["schemas"]["LoteAprovadoOut"] | null;
             /** Mudada Em */
             mudada_em: string | null;
+        };
+        /** CadernoDeErrosOut */
+        CadernoDeErrosOut: {
+            /** Conceitos */
+            conceitos: components["schemas"]["ErrosDoConceitoOut"][];
+            /**
+             * Desde
+             * Format: date
+             */
+            desde: string;
+            /** Erros */
+            erros: number;
+            /** Padroes */
+            padroes: components["schemas"]["PadraoDeErroOut"][];
+            /** Questoes */
+            questoes: number;
+            /** Tipos */
+            tipos: components["schemas"]["ErrosDoTipoOut"][];
         };
         /** CardDaPropostaOut */
         CardDaPropostaOut: {
@@ -1078,6 +1207,22 @@ export interface components {
             aproveitamento: components["schemas"]["AproveitamentoOut"];
             confianca: components["schemas"]["Confianca"];
         };
+        /** ConfirmacaoIn */
+        ConfirmacaoIn: {
+            /** Tentativa Ids */
+            tentativa_ids: string[];
+        };
+        /** CorrecaoDeTentativaIn */
+        CorrecaoDeTentativaIn: {
+            /** Acertou */
+            acertou: boolean;
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            tipo_de_erro?: components["schemas"]["TipoDeErro"] | null;
+        };
         /** CorrecaoIn */
         CorrecaoIn: {
             /** Frente */
@@ -1216,11 +1361,38 @@ export interface components {
             /** Mensagem */
             mensagem: string;
         };
+        /** ErrosDoConceitoOut */
+        ErrosDoConceitoOut: {
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Erros */
+            erros: number;
+            /** Nome */
+            nome: string;
+            /** Questoes */
+            questoes: number;
+        };
+        /** ErrosDoTipoOut */
+        ErrosDoTipoOut: {
+            /** Erros */
+            erros: number;
+            /** @description Nada: errou sem dizer o tipo. */
+            tipo: components["schemas"]["TipoDeErro"] | null;
+        };
         /**
          * Faixa
          * @enum {string}
          */
         Faixa: "mal" | "mais_ou_menos" | "bem" | "dados_insuficientes";
+        /**
+         * Fonte
+         * @description De onde veio a questão, da evidência mais fraca à mais forte.
+         * @enum {string}
+         */
+        Fonte: "fixacao" | "lista" | "simulado" | "prova";
         /** ItemDaFilaOut */
         ItemDaFilaOut: {
             andamento: components["schemas"]["Andamento"];
@@ -1329,6 +1501,14 @@ export interface components {
          * @enum {string}
          */
         OrigemDoCard: "manual" | "despejo" | "assistente";
+        /** PadraoDeErroOut */
+        PadraoDeErroOut: {
+            /** Conceitos */
+            conceitos: string[];
+            /** Erros */
+            erros: number;
+            tipo: components["schemas"]["TipoDeErro"];
+        };
         /** ParecerIn */
         ParecerIn: {
             /**
@@ -1549,6 +1729,11 @@ export interface components {
             vencidos: components["schemas"]["CardParaRevisarOut"][];
         };
         /**
+         * SituacaoDaTentativa
+         * @enum {string}
+         */
+        SituacaoDaTentativa: "proposta" | "confirmada" | "descartada";
+        /**
          * SituacaoDeAprovacao
          * @description Um conceito nasce proposto e só vale depois de aprovado pelo Rafael (ADR 0011).
          *
@@ -1561,6 +1746,46 @@ export interface components {
          * @enum {string}
          */
         SituacaoDoCard: "proposto" | "ativo" | "descartado" | "suspenso";
+        /** TentativaOut */
+        TentativaOut: {
+            /** Acertou */
+            acertou: boolean;
+            /** Atividade */
+            atividade: string;
+            /** Conceito */
+            conceito: string | null;
+            /**
+             * Conceito Aprovado
+             * @description Sem o conceito aprovado, não dá para confirmar.
+             */
+            conceito_aprovado: boolean;
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            confianca: components["schemas"]["Confianca"] | null;
+            /**
+             * Feita Em
+             * Format: date
+             */
+            feita_em: string;
+            fonte: components["schemas"]["Fonte"];
+            /** Questao */
+            questao: number;
+            situacao: components["schemas"]["SituacaoDaTentativa"];
+            /**
+             * Tentativa Id
+             * Format: uuid
+             */
+            tentativa_id: string;
+            tipo_de_erro: components["schemas"]["TipoDeErro"] | null;
+        };
+        /**
+         * TipoDeErro
+         * @enum {string}
+         */
+        TipoDeErro: "lacuna" | "confusao" | "aplicacao" | "interpretacao" | "descuido";
         /**
          * TipoDeOrigem
          * @enum {string}
@@ -3017,6 +3242,53 @@ export interface operations {
             };
         };
     };
+    consultar_erros: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadernoDeErrosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     consultar_fila_de_aprendizado: {
         parameters: {
             query?: never;
@@ -3663,6 +3935,247 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CardSuspensoOut"][];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_tentativas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TentativaOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    confirmar_tentativas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmacaoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    corrigir_tentativa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tentativa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrecaoDeTentativaIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    descartar_tentativa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tentativa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    restaurar_tentativa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tentativa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {

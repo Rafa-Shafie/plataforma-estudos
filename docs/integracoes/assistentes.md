@@ -2,7 +2,7 @@
 
 Para o Dot, o Claude, o ChatGPT ou o Codex. Situação em 11/12/2026.
 
-O Sabiá é a plataforma de estudos do Rafael, baseada em recuperação de memória. Ele é a fonte do que foi estudado e revisado. Você **lê** a atividade, **anota** o que falta aprender e as dúvidas dele e **propõe** conteúdo. Você nunca responde um card, resolve uma dúvida, aprova, edita, suspende, muda intervalo ou liga a automação: não há ferramenta para isso.
+O Sabiá é a plataforma de estudos do Rafael, baseada em recuperação de memória. Ele é a fonte do que foi estudado e revisado. Você **lê** a atividade, **anota** o que falta aprender e as dúvidas dele e **propõe** conteúdo. Você nunca responde um card, resolve uma dúvida, confirma um resultado, aprova, edita, suspende, muda intervalo ou liga a automação: não há ferramenta para isso.
 
 ## Conexão
 
@@ -31,6 +31,8 @@ Se a chamada falhar (erro 502 ou 530, tempo esgotado, pedido de login), a fonte 
 | `registrar_na_fila_de_aprendizado` | `itens*` (1 a 20) | anota |
 | `consultar_duvidas` | | não |
 | `registrar_duvida` | `duvidas*` (1 a 20) | anota |
+| `consultar_tentativas` | | não |
+| `registrar_tentativa` | `fonte*`, `atividade*`, `questoes*` (1 a 60), `feita_em` | anota |
 | `propor_cards` | `conceito_id*`, `cards*` | propõe |
 | `registrar_despejo` | `texto*`, `conceitos_novos`, `cards_para_conceitos` | propõe |
 
@@ -165,6 +167,25 @@ Dúvida é uma pergunta de entendimento que surgiu estudando e ainda não tem re
 - Só ele resolve, reabre ou descarta, na PWA. `consultar_duvidas` traz o que ele escreveu ao resolver.
 - Os mesmos limites de texto da fila: nada de empresa, cliente, dado interno, dado pessoal ou enunciado de prova.
 
+## Caderno de erros (ADR 0054)
+
+Quando ele mandar o resultado ou o gabarito de uma fixação, lista, simulado ou prova, registre por questão. **Nunca** o enunciado, as alternativas ou a resposta.
+
+```json
+{"fonte": "lista", "atividade": "Lista 2 de redes", "feita_em": "2026-12-10",
+ "questoes": [
+   {"questao": 1, "conceito_id": "00000000-0000-0000-0000-000000000001", "acertou": true},
+   {"questao": 2, "conceito_id": "00000000-0000-0000-0000-000000000002", "acertou": false,
+    "tipo_de_erro": "confusao"}
+ ]}
+```
+
+- O conceito vem de `consultar_conceitos`. Se não existe, proponha com `registrar_despejo` (conceito sem cards) e use o id de `conceitos_criados`.
+- `tipo_de_erro`: `lacuna` (não sabia), `confusao` (trocou por outro conceito), `aplicacao` (sabia a teoria e errou ao usar), `interpretacao` (entendeu errado a pergunta) ou `descuido`. Na dúvida, pergunte a ele ou deixe de fora.
+- `confianca` só se ele disser. Sem `feita_em`, vale hoje; informe o dia quando souber, para a mesma lista não entrar duas vezes.
+- Use sempre o mesmo nome para a mesma atividade.
+- **Nada conta até ele confirmar** na aba Aprovar. Diga isso.
+
 ## Como criar cards
 
 - Só a partir do que o Rafael lembrou ou pediu num contexto de estudo identificado. Nunca de conversa casual.
@@ -212,7 +233,7 @@ Mantenha o histórico numa **planilha privada** do Rafael, uma linha por ocorrê
 
 Para o ChatGPT (instruções do projeto), o Claude (instruções do projeto) ou o Claude Code (`CLAUDE.md`):
 
-> Você tem o conector do Sabiá. Quando aparecer, neste trabalho, um conceito técnico que eu preciso aprender e ainda não estudei, consulte a fila de aprendizado e registre lá (sem criar card), com a origem, o porquê em uma frase e a prioridade que você sugere. Me diga em uma linha o que registrou. Se eu disser que fiquei com uma dúvida, anote com `registrar_duvida`. Só proponha card do que eu disser que já estudei. Nunca escreva no Sabiá nome de empresa ou cliente, dado interno ou dado pessoal.
+> Você tem o conector do Sabiá. Quando aparecer, neste trabalho, um conceito técnico que eu preciso aprender e ainda não estudei, consulte a fila de aprendizado e registre lá (sem criar card), com a origem, o porquê em uma frase e a prioridade que você sugere. Me diga em uma linha o que registrou. Se eu disser que fiquei com uma dúvida, anote com `registrar_duvida`. Se eu mandar o resultado de uma lista, simulado ou prova, registre com `registrar_tentativa`, sem o enunciado. Só proponha card do que eu disser que já estudei. Nunca escreva no Sabiá nome de empresa ou cliente, dado interno ou dado pessoal.
 
 ## Texto para colar no Dot
 

@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from estudos.avaliacao.aplicacao.consultar_erros import CadernoDeErros, ConsultarErros
 from estudos.avaliacao.aplicacao.consultar_progresso import (
     ConsultarProgresso,
     Enganos,
@@ -24,9 +25,12 @@ from estudos.avaliacao.aplicacao.medidas import AproveitamentoDeArea
 from estudos.avaliacao.dominio.progresso import Aproveitamento, Faixa, Recorte, Volume
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.contratos.tentativa import TipoDeErro
 
 
 class CasosDeUsoDeAvaliacao(Protocol):
+    def consultar_erros(self) -> ConsultarErros: ...
+
     def consultar_progresso(self) -> ConsultarProgresso: ...
 
     def consultar_retrospectiva(self) -> ConsultarRetrospectiva: ...
@@ -142,6 +146,52 @@ class RetrospectivaOut(BaseModel):
     achava_que_nao: int
 
 
+class ErrosDoTipoOut(BaseModel):
+    tipo: TipoDeErro | None = Field(description="Nada: errou sem dizer o tipo.")
+    erros: int
+
+
+class PadraoDeErroOut(BaseModel):
+    tipo: TipoDeErro
+    conceitos: list[str]
+    erros: int
+
+
+class ErrosDoConceitoOut(BaseModel):
+    conceito_id: UUID
+    nome: str
+    questoes: int
+    erros: int
+
+
+class CadernoDeErrosOut(BaseModel):
+    desde: date
+    questoes: int
+    erros: int
+    tipos: list[ErrosDoTipoOut]
+    padroes: list[PadraoDeErroOut]
+    conceitos: list[ErrosDoConceitoOut]
+
+
+def _caderno_out(caderno: CadernoDeErros) -> CadernoDeErrosOut:
+    return CadernoDeErrosOut(
+        desde=caderno.desde,
+        questoes=caderno.questoes,
+        erros=caderno.erros,
+        tipos=[ErrosDoTipoOut(tipo=t.tipo, erros=t.erros) for t in caderno.tipos],
+        padroes=[
+            PadraoDeErroOut(tipo=p.tipo, conceitos=list(p.conceitos), erros=p.erros)
+            for p in caderno.padroes
+        ],
+        conceitos=[
+            ErrosDoConceitoOut(
+                conceito_id=c.conceito_id, nome=c.nome, questoes=c.questoes, erros=c.erros
+            )
+            for c in caderno.conceitos
+        ],
+    )
+
+
 def criar_router(transacao: Transacao) -> APIRouter:
     router = APIRouter(tags=["Avaliação"])
 
@@ -158,6 +208,13 @@ def criar_router(transacao: Transacao) -> APIRouter:
         with transacao() as casos:
             retrospectiva = casos.consultar_retrospectiva().executar(ano=ano)
         return _retrospectiva_out(retrospectiva)
+
+    @router.get("/erros")
+    def consultar_erros() -> CadernoDeErrosOut:
+        """O caderno de erros dos últimos 90 dias: tipos, padrões e conceitos (ADR 0054)."""
+        with transacao() as casos:
+            caderno = casos.consultar_erros().executar()
+        return _caderno_out(caderno)
 
     return router
 

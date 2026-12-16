@@ -9,6 +9,7 @@ import {
   type Progresso as Dados,
   type Recorte,
 } from "../api/cliente";
+import { ChaveDeProgresso } from "../Chave";
 import { Barras } from "./Barras";
 import { GRAUS, Medida, NotasDadas, Secao, contar, diaEMes } from "./pecas";
 
@@ -48,6 +49,7 @@ export function Progresso({ api }: { api: ApiDeProgresso }) {
       <header className="topo">
         <h1>Progresso</h1>
       </header>
+      <ChaveDeProgresso parte="cards" />
       {carga.fase === "carregando" && <p className="dica">Carregando…</p>}
       {carga.fase === "falha" && (
         <p role="alert" className="erro">

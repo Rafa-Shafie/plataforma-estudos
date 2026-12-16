@@ -50,6 +50,18 @@ FORMATOS = {
         "revisao_id",
     },
     "pratica.revisao_desfeita.v1": {"ocorreu_em", "revisao_id", "card_id", "conceito_id"},
+    # ADR 0054: o caderno de erros.
+    "pratica.tentativa_confirmada.v1": {
+        "ocorreu_em",
+        "tentativa_id",
+        "conceito_id",
+        "fonte",
+        "acertou",
+        "tipo_de_erro",
+        "confianca",
+        "feita_em",
+    },
+    "pratica.tentativa_anulada.v1": {"ocorreu_em", "tentativa_id", "conceito_id"},
 }
 
 

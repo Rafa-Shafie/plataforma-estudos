@@ -15,9 +15,18 @@ from sqlalchemy.orm import Session, sessionmaker
 from estudos.avaliacao.adaptadores.saida.repositorio_de_respostas import (
     RepositorioDeRespostasPostgres,
 )
+from estudos.avaliacao.adaptadores.saida.repositorio_de_resultados import (
+    RepositorioDeResultadosPostgres,
+)
+from estudos.avaliacao.aplicacao.consultar_erros import ConsultarErros
 from estudos.avaliacao.aplicacao.consultar_progresso import ConsultarProgresso
 from estudos.avaliacao.aplicacao.consultar_retrospectiva import ConsultarRetrospectiva
-from estudos.avaliacao.aplicacao.portas import RepositorioDeRespostas, RevisoesPublicadas
+from estudos.avaliacao.aplicacao.portas import (
+    RepositorioDeRespostas,
+    RepositorioDeResultados,
+    RevisoesPublicadas,
+    TentativasPublicadas,
+)
 from estudos.compartilhado.evento import PublicadorDeEventos
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
@@ -52,6 +61,7 @@ from estudos.plataforma.configuracao import Configuracao
 from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
 from estudos.plataforma.persistencia.revisoes_publicadas import RevisoesPublicadasNoOutbox
 from estudos.plataforma.persistencia.sessao import criar_engine, criar_fabrica_de_sessoes
+from estudos.plataforma.persistencia.tentativas_publicadas import TentativasPublicadasNoOutbox
 from estudos.plataforma.relogio_e_ids import GeradorDeIdsAleatorios, RelogioDoSistema
 from estudos.pratica.adaptadores.saida.agendador_fsrs import AgendadorFsrs
 from estudos.pratica.adaptadores.saida.repositorio_da_politica import (
@@ -61,6 +71,9 @@ from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDe
 from estudos.pratica.adaptadores.saida.repositorio_de_duvidas import RepositorioDeDuvidasPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
+)
+from estudos.pratica.adaptadores.saida.repositorio_de_tentativas import (
+    RepositorioDeTentativasPostgres,
 )
 from estudos.pratica.aplicacao.aprovacao_automatica import (
     AplicarPolitica,
@@ -107,12 +120,21 @@ from estudos.pratica.aplicacao.portas import (
     RepositorioDeCards,
     RepositorioDeDuvidas,
     RepositorioDeRevisoes,
+    RepositorioDeTentativas,
 )
 from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_cards_sem_repetir import ProporCardsSemRepetir
 from estudos.pratica.aplicacao.propor_conceito_com_cards import ProporConceitoComCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.aplicacao.resumir_estudo import ResumirEstudo
+from estudos.pratica.aplicacao.tentativas import (
+    ConfirmarTentativas,
+    ConsultarTentativas,
+    CorrigirTentativa,
+    DescartarTentativa,
+    RegistrarTentativas,
+    RestaurarTentativa,
+)
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
 
@@ -126,6 +148,9 @@ class Portas:
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
     duvidas: RepositorioDeDuvidas
+    tentativas: RepositorioDeTentativas
+    tentativas_publicadas: TentativasPublicadas
+    resultados: RepositorioDeResultados
     despejos: RepositorioDeDespejos
     publicador: PublicadorDeEventos
     revisoes_publicadas: RevisoesPublicadas
@@ -205,6 +230,53 @@ class CasosDeUso:
 
     def restaurar_duvida(self) -> RestaurarDuvida:
         return RestaurarDuvida(duvidas=self._portas.duvidas)
+
+    # Caderno de erros (ADR 0054): registra, confirma e publica; a Avaliação conta.
+    def registrar_tentativas(self) -> RegistrarTentativas:
+        return RegistrarTentativas(
+            tentativas=self._portas.tentativas,
+            conceitos=self._consulta_de_conceitos,
+            ids=self._portas.ids,
+            relogio=self._portas.relogio,
+            calendario=self._portas.parametros,
+        )
+
+    def consultar_tentativas(self) -> ConsultarTentativas:
+        return ConsultarTentativas(
+            tentativas=self._portas.tentativas, conceitos=self._consulta_de_conceitos
+        )
+
+    def corrigir_tentativa(self) -> CorrigirTentativa:
+        return CorrigirTentativa(
+            tentativas=self._portas.tentativas, conceitos=self._consulta_de_conceitos
+        )
+
+    def confirmar_tentativas(self) -> ConfirmarTentativas:
+        return ConfirmarTentativas(
+            tentativas=self._portas.tentativas,
+            conceitos=self._consulta_de_conceitos,
+            publicador=self._portas.publicador,
+            relogio=self._portas.relogio,
+        )
+
+    def descartar_tentativa(self) -> DescartarTentativa:
+        return DescartarTentativa(
+            tentativas=self._portas.tentativas,
+            publicador=self._portas.publicador,
+            relogio=self._portas.relogio,
+        )
+
+    def restaurar_tentativa(self) -> RestaurarTentativa:
+        return RestaurarTentativa(tentativas=self._portas.tentativas)
+
+    def consultar_erros(self) -> ConsultarErros:
+        return ConsultarErros(
+            publicadas=self._portas.tentativas_publicadas,
+            resultados=self._portas.resultados,
+            conceitos=self._consulta_de_conceitos,
+            relogio=self._portas.relogio,
+            calendario=self._portas.parametros,
+        )
 
     # Prática
     def iniciar_sessao(self) -> IniciarSessao:
@@ -489,6 +561,9 @@ class Aplicacao:
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),
                     duvidas=RepositorioDeDuvidasPostgres(sessao),
+                    tentativas=RepositorioDeTentativasPostgres(sessao),
+                    tentativas_publicadas=TentativasPublicadasNoOutbox(sessao),
+                    resultados=RepositorioDeResultadosPostgres(sessao),
                     despejos=RepositorioDeDespejosPostgres(sessao),
                     publicador=self._publicador_da_sessao(sessao),
                     revisoes_publicadas=RevisoesPublicadasNoOutbox(sessao),

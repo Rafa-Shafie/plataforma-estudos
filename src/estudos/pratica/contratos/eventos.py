@@ -10,6 +10,7 @@ from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.contratos.tentativa import Fonte, TentativaId, TipoDeErro
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -35,4 +36,25 @@ class RevisaoDesfeita(EventoDeDominio):
 
     revisao_id: RevisaoId
     card_id: CardId
+    conceito_id: ConceitoId
+
+
+@dataclass(frozen=True, kw_only=True)
+class TentativaConfirmada(EventoDeDominio):
+    """O Rafael confirmou o resultado de uma questão (ADR 0054). Vai sem o nome da atividade."""
+
+    tentativa_id: TentativaId
+    conceito_id: ConceitoId
+    fonte: Fonte
+    acertou: bool
+    tipo_de_erro: TipoDeErro | None
+    confianca: Confianca | None
+    feita_em: date
+
+
+@dataclass(frozen=True, kw_only=True)
+class TentativaAnulada(EventoDeDominio):
+    """Uma tentativa confirmada foi descartada e deixa de contar (ADR 0054)."""
+
+    tentativa_id: TentativaId
     conceito_id: ConceitoId

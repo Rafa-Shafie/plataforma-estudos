@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "r
 import {
   mensagemDe,
   type ApiDeAprovacao,
+  type ApiDeTentativas,
+  type Conceito,
+  type Tentativa,
   type Arquivo,
   type Automacao,
   type CardDaProposta,
@@ -14,8 +17,9 @@ import {
 import { contar } from "../texto";
 import { SecaoDoArquivo } from "./Arquivo";
 import { AprovarTudo, EntrouSozinho, Interruptor, UltimoLote } from "./Automacao";
-import { contarPendentes, montarProposta, type LinhaDeCard } from "./formulario";
+import { contarPendentes, contarResultados, montarProposta, type LinhaDeCard } from "./formulario";
 import { lerNivel, NIVEIS } from "./nivel";
+import { Resultados } from "./Resultados";
 
 type Carga =
   | { fase: "carregando" }
@@ -25,6 +29,8 @@ type Carga =
       suspensos: CardSuspenso[];
       automacao: Automacao;
       arquivo: Arquivo;
+      tentativas: Tentativa[];
+      conceitos: Conceito[];
     }
   | { fase: "falha"; mensagem: string };
 
@@ -32,7 +38,7 @@ type Carga =
 export type Executar = (acao: () => Promise<void>) => Promise<boolean>;
 
 interface Props {
-  api: ApiDeAprovacao;
+  api: ApiDeAprovacao & ApiDeTentativas;
   aoMudarPendentes?: (quantos: number) => void;
 }
 
@@ -52,11 +58,21 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
       api.listarSuspensos(),
       api.buscarAutomacao(),
       api.buscarArquivo(),
+      api.buscarTentativas(),
+      api.listarConceitos(),
     ]).then(
-      ([propostas, suspensos, automacao, arquivo]) => {
+      ([propostas, suspensos, automacao, arquivo, tentativas, conceitos]) => {
         if (ignorar) return;
-        setCarga({ fase: "pronta", propostas, suspensos, automacao, arquivo });
-        aoMudarPendentes?.(contarPendentes(propostas));
+        setCarga({
+          fase: "pronta",
+          propostas,
+          suspensos,
+          automacao,
+          arquivo,
+          tentativas,
+          conceitos,
+        });
+        aoMudarPendentes?.(contarPendentes(propostas) + contarResultados(tentativas));
       },
       (falha: unknown) => {
         if (!ignorar) setCarga({ fase: "falha", mensagem: mensagemDe(falha) });
@@ -166,14 +182,27 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
         </>
       )}
 
-      {carga.fase === "pronta" && carga.propostas.length === 0 && !criando && (
-        <section className="aviso">
-          <h2>Nada esperando você</h2>
-          <p>
-            O que o ChatGPT ou o Claude propuserem aparece aqui para você aprovar. Também dá para
-            criar um conceito em “Novo conceito”.
-          </p>
-        </section>
+      {carga.fase === "pronta" &&
+        carga.propostas.length === 0 &&
+        contarResultados(carga.tentativas) === 0 &&
+        !criando && (
+          <section className="aviso">
+            <h2>Nada esperando você</h2>
+            <p>
+              O que o ChatGPT ou o Claude propuserem aparece aqui para você aprovar. Também dá para
+              criar um conceito em “Novo conceito”.
+            </p>
+          </section>
+        )}
+
+      {carga.fase === "pronta" && (
+        <Resultados
+          tentativas={carga.tentativas}
+          conceitos={carga.conceitos}
+          api={api}
+          ocupado={ocupado}
+          executar={executar}
+        />
       )}
 
       {carga.fase === "pronta" &&

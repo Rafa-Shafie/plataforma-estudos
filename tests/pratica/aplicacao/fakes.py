@@ -16,11 +16,13 @@ from estudos.conhecimento.contratos.conceito import (
 )
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.contratos.tentativa import TentativaId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.duvida import Duvida, DuvidaId
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
+from estudos.pratica.dominio.tentativa import Tentativa
 
 INTERVALOS = {
     Nota.ERREI: timedelta(minutes=10),
@@ -292,3 +294,27 @@ class RepositorioDeDuvidasEmMemoria:
     def listar(self) -> Sequence[Duvida]:
         ordenadas = sorted(self._duvidas.values(), key=lambda d: (d.registrada_em, d.id))
         return [copy(d) for d in ordenadas]
+
+
+class RepositorioDeTentativasEmMemoria:
+    """Guarda cópias, como o banco: mudar o objeto sem `salvar` não muda nada."""
+
+    def __init__(self) -> None:
+        self._tentativas: dict[TentativaId, Tentativa] = {}
+
+    def travar(self) -> None:
+        """Em memória não há concorrência."""
+
+    def obter(self, tentativa_id: TentativaId) -> Tentativa | None:
+        tentativa = self._tentativas.get(tentativa_id)
+        return None if tentativa is None else copy(tentativa)
+
+    def salvar(self, tentativa: Tentativa) -> None:
+        self._tentativas[tentativa.id] = copy(tentativa)
+
+    def listar(self) -> Sequence[Tentativa]:
+        ordenadas = sorted(
+            self._tentativas.values(),
+            key=lambda t: (t.questao.feita_em, t.questao.atividade, t.questao.numero, t.id),
+        )
+        return [copy(t) for t in ordenadas]
