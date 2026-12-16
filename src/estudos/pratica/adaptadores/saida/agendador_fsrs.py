@@ -7,6 +7,7 @@ da biblioteca e guarda o estado dela como texto opaco e versionado dentro da age
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
@@ -85,6 +86,12 @@ class AgendadorFsrs:
             por_dia=novo_card.state == State.Review,
             dados_do_algoritmo=_gravar(novo_card),
         )
+
+    def previa(
+        self, estado: EstadoDeAgenda | None, instante: datetime
+    ) -> Mapping[Nota, EstadoDeAgenda]:
+        """A agenda de cada nota, sem gravar nada: a biblioteca devolve cartas novas."""
+        return {nota: self.agendar(estado, nota, instante) for nota in Nota}
 
     @staticmethod
     def _ler(estado: EstadoDeAgenda | None, momento: datetime) -> CardDoFsrs:

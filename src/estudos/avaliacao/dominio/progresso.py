@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 
@@ -47,6 +47,7 @@ class Resposta:
     dia_de_estudo: date
     era_nova: bool
     respondida_em: datetime
+    revisao_id: RevisaoId | None = None
 
     @property
     def acertou(self) -> bool:

@@ -10,6 +10,7 @@ function umCard(frente: string, eNovo = false): CardParaRevisar {
     frente,
     verso: `verso de ${frente}`,
     e_novo: eNovo,
+    previa: { errei: 60, dificil: 600, bom: 259_200, facil: 691_200 },
   };
 }
 
@@ -34,6 +35,69 @@ function aplicar(estado: Estado, ...acoes: Acao[]): Estado {
 const carregada = (sessao: Sessao): Acao => ({ tipo: "sessao-carregada", sessao });
 
 describe("reduzir", () => {
+  describe("desfeito (ADR 0032)", () => {
+    it("com a fila na tela, o card volta ao começo, escondido, e o feito diminui", () => {
+      const estado = aplicar(
+        estadoInicial,
+        carregada(umaSessao({ vencidos: [umCard("a"), umCard("b")] })),
+        { tipo: "revelar" },
+        { tipo: "enviando" },
+        { tipo: "respondido" },
+        { tipo: "revelar" },
+        { tipo: "desfeito", card: umCard("a") },
+      );
+
+      expect(estado.fase).toBe("revisando");
+      if (estado.fase !== "revisando") return;
+      expect(estado.fila.map((c) => c.frente)).toEqual(["a", "b"]);
+      expect(estado.revelado).toBe(false);
+      expect(estado.confianca).toBeNull();
+      expect(estado.feitos).toBe(0);
+    });
+
+    it("não repete o card se ele já estava na fila", () => {
+      const estado = aplicar(
+        estadoInicial,
+        carregada(umaSessao({ vencidos: [umCard("b"), umCard("a")] })),
+        { tipo: "desfeito", card: umCard("a") },
+      );
+
+      if (estado.fase !== "revisando") throw new Error("devia estar revisando");
+      expect(estado.fila.map((c) => c.frente)).toEqual(["a", "b"]);
+    });
+
+    it("um card novo desfeito deixa de contar nos novos de hoje", () => {
+      const estado = aplicar(
+        estadoInicial,
+        carregada(umaSessao({ novos: [umCard("n", true)], novos_hoje: 3 })),
+        { tipo: "desfeito", card: umCard("n", true) },
+      );
+
+      if (estado.fase !== "revisando") throw new Error("devia estar revisando");
+      expect(estado.novos.hoje).toBe(2);
+    });
+
+    it("sem fila na tela, recarrega a sessão e põe o card na frente", () => {
+      const fim = aplicar(estadoInicial, carregada(umaSessao()));
+
+      const recarregando = reduzir(fim, { tipo: "desfeito", card: umCard("a") });
+
+      expect(recarregando.fase).toBe("carregando");
+      const depois = reduzir(
+        recarregando,
+        carregada(umaSessao({ vencidos: [umCard("x"), umCard("a")] })),
+      );
+      if (depois.fase !== "revisando") throw new Error("devia estar revisando");
+      expect(depois.fila.map((c) => c.frente)).toEqual(["a", "x"]);
+    });
+
+    it("o feito nunca fica negativo", () => {
+      const fim = aplicar(estadoInicial, carregada(umaSessao()));
+
+      expect(reduzir(fim, { tipo: "desfeito", card: umCard("a") }).feitos).toBe(0);
+    });
+  });
+
   it("põe os vencidos antes dos novos, como o servidor mandou", () => {
     const estado = aplicar(
       estadoInicial,

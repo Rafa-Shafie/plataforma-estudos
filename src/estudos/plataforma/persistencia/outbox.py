@@ -18,20 +18,27 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from estudos.compartilhado.evento import EventoDeDominio
-from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.eventos import RevisaoDesfeita, RevisaoRegistrada
 
 ESQUEMA = "plataforma"
 
 # O nome com que cada evento fica gravado, para sempre (ADR 0038). Ele não muda quando o código
 # muda de lugar; mudou o formato do evento, entra uma versão nova (`.v2`).
-# A `v1` (sem a confiança) saiu de uso em 2026-12-11, mas o outbox ainda pode guardá-la.
+# A `v1` (sem a confiança) saiu de uso em 2026-12-11 e a `v2` (sem o id da revisão), em 2026-12-16,
+# mas o outbox ainda pode guardá-las.
 NOMES_DOS_EVENTOS: Mapping[type[EventoDeDominio], str] = {
-    RevisaoRegistrada: "pratica.revisao_registrada.v2",
+    RevisaoRegistrada: "pratica.revisao_registrada.v3",
+    RevisaoDesfeita: "pratica.revisao_desfeita.v1",
 }
 
 
 # Todos os nomes sob os quais uma revisão pode estar guardada, para quem lê o outbox.
-NOMES_DAS_REVISOES = ("pratica.revisao_registrada.v1", "pratica.revisao_registrada.v2")
+NOMES_DAS_REVISOES = (
+    "pratica.revisao_registrada.v1",
+    "pratica.revisao_registrada.v2",
+    "pratica.revisao_registrada.v3",
+)
+NOMES_DAS_REVISOES_DESFEITAS = ("pratica.revisao_desfeita.v1",)
 
 
 class EventoSemNome(RuntimeError):

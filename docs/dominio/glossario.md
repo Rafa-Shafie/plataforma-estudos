@@ -42,7 +42,8 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 |---|---|---|
 | **Card** | Pergunta de recuperação ligada a um conceito, com agenda de revisão. | PRA |
 | **Revisão** | Uma resposta a um card, que atualiza a agenda. Fica registrada para sempre. | PRA |
-| **Anulada** | Revisão desfeita pelo Rafael: continua no histórico, mas não conta (F2). | PRA |
+| **Anulada** | Revisão desfeita pelo Rafael: continua no histórico, mas não conta (ADR 0032 e 0052). | PRA |
+| **Prévia do intervalo** | O tempo que cada nota deixaria o card sem vencer, mostrado nos botões de nota antes de responder. | PRA |
 | **Nota** | A resposta do Rafael a uma revisão: errei, difícil, bom ou fácil. | PRA |
 | **Confiança** | Grau de certeza marcado **antes** de revelar a resposta: chutando, talvez, seguro ou certeza. | PRA |
 | **Dia de estudo** | O dia do Rafael para a meta e o histórico: vira às 03:00 no fuso dele, não à meia-noite. | PRA |

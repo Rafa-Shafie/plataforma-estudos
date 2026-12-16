@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from uuid import UUID
 
@@ -11,9 +12,9 @@ from sqlalchemy.orm import Session
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.plataforma.persistencia.outbox import OutboxRegistro, PublicadorNoOutbox
 from estudos.plataforma.persistencia.revisoes_publicadas import RevisoesPublicadasNoOutbox
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.confianca import Confianca
-from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.eventos import RevisaoDesfeita, RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 
 pytestmark = pytest.mark.integracao
@@ -62,3 +63,20 @@ def test_o_formato_antigo_vem_sem_confianca_e_outros_eventos_ficam_de_fora(
     [lida] = RevisoesPublicadasNoOutbox(sessao).a_partir_de(0)
 
     assert lida.evento == _evento(None)
+
+
+def test_le_a_revisao_com_o_id_e_a_desfeita_na_ordem(sessao: Session) -> None:
+    revisao_id = RevisaoId(UUID(int=7))
+    registrada = replace(_evento(Confianca.SEGURO), revisao_id=revisao_id)
+    desfeita = RevisaoDesfeita(
+        ocorreu_em=AGORA,
+        revisao_id=revisao_id,
+        card_id=registrada.card_id,
+        conceito_id=registrada.conceito_id,
+    )
+    PublicadorNoOutbox(sessao).publicar([registrada, desfeita])
+
+    primeira, segunda = RevisoesPublicadasNoOutbox(sessao).a_partir_de(0)
+
+    assert primeira.evento == registrada
+    assert segunda.evento == desfeita

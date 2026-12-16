@@ -11,7 +11,12 @@ export interface Novos {
 }
 
 export type Estado =
-  | { fase: "carregando"; feitos: number }
+  | {
+      fase: "carregando";
+      feitos: number;
+      /** Um card que acabou de ser desfeito: volta a ser o primeiro da fila (ADR 0032). */
+      trazer?: CardParaRevisar;
+    }
   | {
       fase: "revisando";
       fila: readonly CardParaRevisar[];
@@ -35,6 +40,8 @@ export type Acao =
   | { tipo: "enviando" }
   | { tipo: "respondido" }
   | { tipo: "suspenso" }
+  /** O Rafael desfez a última resposta: o card volta ao começo da fila, sem revelar. */
+  | { tipo: "desfeito"; card: CardParaRevisar }
   | { tipo: "falhou-ao-responder"; mensagem: string }
   | { tipo: "recarregar" }
   /** Larga os cards novos da tela, sem responder, e busca a sessão de novo. */
@@ -47,7 +54,8 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
   switch (acao.tipo) {
     case "sessao-carregada": {
       const { vencidos, novos: cardsNovos, aguardando, proximo_vencimento } = acao.sessao;
-      const fila = [...vencidos, ...cardsNovos];
+      const trazer = estado.fase === "carregando" ? estado.trazer : undefined;
+      const fila = comOPrimeiro([...vencidos, ...cardsNovos], trazer?.card_id);
       const { novos_hoje, meta_de_novos, ha_mais_novos } = acao.sessao;
       const novos = { hoje: novos_hoje, meta: meta_de_novos, haMais: ha_mais_novos };
       if (fila.length > 0) {
@@ -107,6 +115,22 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       if (fila.length === 0) return { fase: "carregando", feitos };
       return { ...estado, fila, revelado: false, confianca: null, enviando: false, erro: null };
     }
+    case "desfeito": {
+      if (estado.fase !== "revisando") {
+        return { fase: "carregando", feitos: Math.max(0, feitos - 1), trazer: acao.card };
+      }
+      if (estado.enviando) return estado;
+      const novosHoje = acao.card.e_novo ? Math.max(0, estado.novos.hoje - 1) : estado.novos.hoje;
+      return {
+        ...estado,
+        fila: [acao.card, ...estado.fila.filter((c) => c.card_id !== acao.card.card_id)],
+        revelado: false,
+        confianca: null,
+        erro: null,
+        novos: { ...estado.novos, hoje: novosHoje },
+        feitos: Math.max(0, feitos - 1),
+      };
+    }
     case "falhou-ao-responder":
       if (estado.fase !== "revisando") return estado;
       return { ...estado, enviando: false, erro: acao.mensagem };
@@ -117,6 +141,13 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       if (estado.fase !== "revisando" || estado.enviando) return estado;
       return { fase: "carregando", feitos };
   }
+}
+
+/** Põe o card pedido na frente, se ele veio na sessão. */
+function comOPrimeiro(fila: CardParaRevisar[], cardId: string | undefined): CardParaRevisar[] {
+  const pedido = fila.find((card) => card.card_id === cardId);
+  if (pedido === undefined) return fila;
+  return [pedido, ...fila.filter((card) => card !== pedido)];
 }
 
 const HORA = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });

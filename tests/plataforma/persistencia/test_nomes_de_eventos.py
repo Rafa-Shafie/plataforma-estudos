@@ -38,6 +38,18 @@ FORMATOS = {
         "era_nova",
         "confianca",
     },
+    # ADR 0052: qual revisão foi, para a resposta poder ser desfeita.
+    "pratica.revisao_registrada.v3": {
+        "ocorreu_em",
+        "card_id",
+        "conceito_id",
+        "nota",
+        "dia_de_estudo",
+        "era_nova",
+        "confianca",
+        "revisao_id",
+    },
+    "pratica.revisao_desfeita.v1": {"ocorreu_em", "revisao_id", "card_id", "conceito_id"},
 }
 
 

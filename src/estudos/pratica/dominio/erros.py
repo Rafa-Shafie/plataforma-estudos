@@ -17,6 +17,10 @@ class CardNaoEstaAtivo(ErroDeDominio):
     """Só um card aprovado (ativo) pode ser respondido."""
 
 
+class RespostaNaoPodeSerDesfeita(ErroDeDominio):
+    """A revisão já foi anulada, é de antes do desfazer ou o card não está mais na revisão."""
+
+
 class ParametrosDeRevisaoInvalidos(ErroDeDominio):
     """Os parâmetros de revisão não fazem sentido."""
 

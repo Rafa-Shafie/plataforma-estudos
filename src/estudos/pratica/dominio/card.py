@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Self
@@ -12,7 +12,7 @@ from estudos.compartilhado.raiz_de_agregado import RaizDeAgregado
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.contratos.card import CardId, OrigemDoCard, RevisaoId, VersaoId
 from estudos.pratica.contratos.confianca import Confianca
-from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.eventos import RevisaoDesfeita, RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.conferencia import Parecer, Veredito
@@ -20,9 +20,10 @@ from estudos.pratica.dominio.conteudo import ConteudoDoCard, TipoDeCard
 from estudos.pratica.dominio.erros import (
     CardNaoEstaAtivo,
     ParecerInvalido,
+    RespostaNaoPodeSerDesfeita,
     TransicaoDeCardInvalida,
 )
-from estudos.pratica.dominio.revisao import Revisao
+from estudos.pratica.dominio.revisao import AgendaAnterior, Revisao
 
 
 class SituacaoDoCard(StrEnum):
@@ -377,6 +378,7 @@ class Card(RaizDeAgregado):
             )
         exigir_fuso(instante)
         era_nova = self._agenda is None
+        agenda_anterior = AgendaAnterior(self._agenda)
         self._agenda = nova_agenda
         self._registrar_evento(
             RevisaoRegistrada(
@@ -387,6 +389,7 @@ class Card(RaizDeAgregado):
                 dia_de_estudo=dia_de_estudo,
                 era_nova=era_nova,
                 confianca=confianca,
+                revisao_id=revisao_id,
             )
         )
         return Revisao(
@@ -398,7 +401,35 @@ class Card(RaizDeAgregado):
             dia_de_estudo=dia_de_estudo,
             era_nova=era_nova,
             confianca=confianca,
+            agenda_anterior=agenda_anterior,
         )
+
+    def desfazer_resposta(self, revisao: Revisao, *, instante: datetime) -> Revisao:
+        """Volta a agenda que o card tinha antes da resposta e devolve a revisão, anulada.
+
+        Quem chama garante que é a última resposta (ADR 0032). A revisão não é apagada.
+        """
+        if revisao.card_id != self._id:
+            raise RespostaNaoPodeSerDesfeita("A revisão é de outro card.")
+        if revisao.anulada_em is not None:
+            raise RespostaNaoPodeSerDesfeita("Esta resposta já foi desfeita.")
+        if revisao.agenda_anterior is None:
+            raise RespostaNaoPodeSerDesfeita(
+                "Esta resposta é de antes de o desfazer existir e não pode ser desfeita."
+            )
+        if self.arquivado or self._situacao is not SituacaoDoCard.ATIVO:
+            raise RespostaNaoPodeSerDesfeita("O card não está mais na revisão.")
+        exigir_fuso(instante)
+        self._agenda = revisao.agenda_anterior.agenda
+        self._registrar_evento(
+            RevisaoDesfeita(
+                ocorreu_em=instante,
+                revisao_id=revisao.id,
+                card_id=self._id,
+                conceito_id=self._conceito_id,
+            )
+        )
+        return replace(revisao, anulada_em=instante)
 
     def _exigir_fora_do_arquivo(self) -> None:
         if self.arquivado:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from estudos.compartilhado.erros import ErroDeAplicacao
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, RevisaoId
 
 
 class CardNaoEncontrado(ErroDeAplicacao):
@@ -41,3 +41,16 @@ class ConceitoComArquivados(ErroDeAplicacao):
             "Este conceito tem cards no Arquivo. Traga a área de volta ou descarte um a um."
         )
         self.conceito_id = conceito_id
+
+
+class RevisaoNaoEncontrada(ErroDeAplicacao):
+    def __init__(self, revisao_id: RevisaoId) -> None:
+        super().__init__(f"Revisão {revisao_id} não encontrada.")
+        self.revisao_id = revisao_id
+
+
+class RespostaNaoEhAUltima(ErroDeAplicacao):
+    """Só a última resposta pode ser desfeita (ADR 0032)."""
+
+    def __init__(self) -> None:
+        super().__init__("Só a última resposta pode ser desfeita.")

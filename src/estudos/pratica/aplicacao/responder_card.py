@@ -22,6 +22,7 @@ from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
 @dataclass(frozen=True)
 class ResultadoDaResposta:
+    revisao_id: RevisaoId
     vence_em: datetime
 
 
@@ -67,4 +68,4 @@ class ResponderCard:
         self._cards.salvar(card)
         self._revisoes.registrar(revisao)
         self._publicador.publicar(card.retirar_eventos())
-        return ResultadoDaResposta(vence_em=nova_agenda.vence_em)
+        return ResultadoDaResposta(revisao_id=revisao.id, vence_em=nova_agenda.vence_em)

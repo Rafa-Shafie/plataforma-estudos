@@ -120,6 +120,15 @@ class RevisaoRegistro(Base):
             "confianca is null or confianca in ('chutando', 'talvez', 'seguro', 'certeza')",
             name="ck_revisao_confianca",
         ),
+        CheckConstraint(
+            "(agenda_anterior_vence_em is null) = (agenda_anterior_por_dia is null)"
+            " and (agenda_anterior_vence_em is null) = (agenda_anterior_dados is null)",
+            name="ck_revisao_agenda_anterior_completa",
+        ),
+        CheckConstraint(
+            "agenda_anterior_vence_em is null or agenda_anterior_guardada",
+            name="ck_revisao_agenda_anterior_guardada",
+        ),
         Index("ix_revisao_dia_de_estudo", "dia_de_estudo"),
         Index("ix_revisao_card", "card_id", "revisada_em"),
     )
@@ -132,3 +141,9 @@ class RevisaoRegistro(Base):
     dia_de_estudo: Mapped[date] = mapped_column(Date)
     era_nova: Mapped[bool] = mapped_column(Boolean)
     confianca: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    agenda_anterior_guardada: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    """Falso nas revisões de antes do desfazer (ADR 0032): elas não se desfazem."""
+    agenda_anterior_vence_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    agenda_anterior_por_dia: Mapped[bool | None] = mapped_column(Boolean)
+    agenda_anterior_dados: Mapped[str | None] = mapped_column(Text)
+    anulada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

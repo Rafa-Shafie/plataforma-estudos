@@ -77,7 +77,7 @@ def test_o_evento_revisao_registrada_e_publicado() -> None:
     conceito_id = cenario.conceito()
     card_id = cenario.card_ativo(conceito_id)
 
-    cenario.responder_card().executar(card_id=card_id, nota=Nota.ERREI)
+    resultado = cenario.responder_card().executar(card_id=card_id, nota=Nota.ERREI)
 
     assert cenario.publicador.eventos == [
         RevisaoRegistrada(
@@ -88,6 +88,7 @@ def test_o_evento_revisao_registrada_e_publicado() -> None:
             dia_de_estudo=MEIO_DIA.date(),
             era_nova=True,
             confianca=None,
+            revisao_id=resultado.revisao_id,
         )
     ]
 

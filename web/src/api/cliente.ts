@@ -12,6 +12,7 @@ export type CardParaRevisar = components["schemas"]["CardParaRevisarOut"];
 export type Nota = components["schemas"]["Nota"];
 export type Confianca = components["schemas"]["Confianca"];
 export type Resposta = components["schemas"]["RespostaOut"];
+export type Previa = components["schemas"]["PreviaOut"];
 export type PropostasDoConceito = components["schemas"]["PropostasDoConceitoOut"];
 export type CardDaProposta = components["schemas"]["CardDaPropostaOut"];
 export type PropostaNova = components["schemas"]["PropostaNovaIn"];
@@ -53,6 +54,8 @@ export interface ApiDeRevisao {
   responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta>;
   /** Tira o card da revisão sem apagar nada (ADR 0031). */
   suspenderCard(cardId: string): Promise<void>;
+  /** Desfaz a última resposta: o card volta como estava, e a revisão fica anulada (ADR 0032). */
+  desfazerResposta(revisaoId: string): Promise<void>;
 }
 
 /** O que a tela de aprovação precisa do servidor (ADR 0024 e ADR 0025). */
@@ -158,6 +161,12 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
       ),
     suspenderCard: (cardId) =>
       semDados(() => cliente.POST("/api/cards/{card_id}/suspender", noCard(cardId))),
+    desfazerResposta: (revisaoId) =>
+      semDados(() =>
+        cliente.POST("/api/revisoes/{revisao_id}/desfazer", {
+          params: { path: { revisao_id: revisaoId } },
+        }),
+      ),
     listarSuspensos: () => comDados(() => cliente.GET("/api/suspensos")),
     corrigirCard: (cardId, frente, verso, tratarComoNovo) =>
       semDados(() =>

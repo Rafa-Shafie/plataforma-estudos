@@ -13,9 +13,9 @@ from estudos.avaliacao.aplicacao.consultar_retrospectiva import (
 from estudos.avaliacao.aplicacao.portas import RevisaoPublicada
 from estudos.avaliacao.dominio.progresso import Recorte
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
-from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.confianca import Confianca
-from estudos.pratica.contratos.eventos import RevisaoRegistrada
+from estudos.pratica.contratos.eventos import RevisaoDesfeita, RevisaoRegistrada
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 from tests.avaliacao.aplicacao.fakes import (
@@ -52,6 +52,7 @@ class Cenario:
         confianca: Confianca | None = None,
         era_nova: bool = False,
         posicao: int | None = None,
+        revisao: int | None = None,
     ) -> None:
         self.posicao = posicao or self.posicao + 1
         card_id = CardId(UUID(int=card))
@@ -68,6 +69,22 @@ class Cenario:
                     dia_de_estudo=dia,
                     era_nova=era_nova,
                     confianca=confianca,
+                    revisao_id=None if revisao is None else RevisaoId(UUID(int=revisao)),
+                ),
+            )
+        )
+
+    def desfazer(self, card: int, revisao: int, *, conceito: ConceitoId = HEAP) -> None:
+        """O Rafael desfez a resposta `revisao` do card (ADR 0032)."""
+        self.posicao += 1
+        self.revisoes.publicadas.append(
+            RevisaoPublicada(
+                posicao=self.posicao,
+                evento=RevisaoDesfeita(
+                    ocorreu_em=datetime.combine(HOJE, time(11), tzinfo=SAO_PAULO),
+                    revisao_id=RevisaoId(UUID(int=revisao)),
+                    card_id=CardId(UUID(int=card)),
+                    conceito_id=conceito,
                 ),
             )
         )

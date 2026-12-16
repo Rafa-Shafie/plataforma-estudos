@@ -2,24 +2,29 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import ConceitoId
-from estudos.pratica.aplicacao.portas import RepositorioDeCards, RepositorioDeRevisoes
+from estudos.pratica.aplicacao.portas import Agendador, RepositorioDeCards, RepositorioDeRevisoes
 from estudos.pratica.contratos.card import CardId
+from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.card import Card
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
 
 @dataclass(frozen=True)
 class CardParaRevisar:
+    """`previa` diz quanto tempo cada nota deixaria o card sem vencer (ADR 0032)."""
+
     card_id: CardId
     conceito_id: ConceitoId
     frente: str
     verso: str
     e_novo: bool
+    previa: Mapping[Nota, timedelta]
 
 
 @dataclass(frozen=True)
@@ -53,11 +58,13 @@ class IniciarSessao:
         *,
         cards: RepositorioDeCards,
         revisoes: RepositorioDeRevisoes,
+        agendador: Agendador,
         relogio: Relogio,
         parametros: ParametrosDeRevisao,
     ) -> None:
         self._cards = cards
         self._revisoes = revisoes
+        self._agendador = agendador
         self._relogio = relogio
         self._parametros = parametros
 
@@ -81,8 +88,8 @@ class IniciarSessao:
 
         return SessaoDeRevisao(
             dia_de_estudo=dia,
-            vencidos=tuple(_para_revisar(card, e_novo=False) for card in vencidos),
-            novos=tuple(_para_revisar(card, e_novo=True) for card in novos),
+            vencidos=tuple(self._para_revisar(card, agora, e_novo=False) for card in vencidos),
+            novos=tuple(self._para_revisar(card, agora, e_novo=True) for card in novos),
             novos_hoje=ja_iniciados_hoje,
             meta_de_novos=self._parametros.meta_de_novos_por_dia,
             ha_mais_novos=len(disponiveis) > len(novos),
@@ -90,12 +97,13 @@ class IniciarSessao:
             proximo_vencimento=aguardando[0] if aguardando else None,
         )
 
-
-def _para_revisar(card: Card, *, e_novo: bool) -> CardParaRevisar:
-    return CardParaRevisar(
-        card_id=card.id,
-        conceito_id=card.conceito_id,
-        frente=card.conteudo.frente,
-        verso=card.conteudo.verso,
-        e_novo=e_novo,
-    )
+    def _para_revisar(self, card: Card, agora: datetime, *, e_novo: bool) -> CardParaRevisar:
+        agendas = self._agendador.previa(card.agenda, agora)
+        return CardParaRevisar(
+            card_id=card.id,
+            conceito_id=card.conceito_id,
+            frente=card.conteudo.frente,
+            verso=card.conteudo.verso,
+            e_novo=e_novo,
+            previa={nota: agenda.vence_em - agora for nota, agenda in agendas.items()},
+        )

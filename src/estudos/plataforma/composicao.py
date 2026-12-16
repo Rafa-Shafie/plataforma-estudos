@@ -86,6 +86,7 @@ from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     DescartarConceitoComCards,
 )
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
+from estudos.pratica.aplicacao.desfazer_resposta import DesfazerResposta
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
@@ -175,8 +176,17 @@ class CasosDeUso:
         return IniciarSessao(
             cards=self._portas.cards,
             revisoes=self._portas.revisoes,
+            agendador=self._portas.agendador,
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
+        )
+
+    def desfazer_resposta(self) -> DesfazerResposta:
+        return DesfazerResposta(
+            cards=self._portas.cards,
+            revisoes=self._portas.revisoes,
+            publicador=self._portas.publicador,
+            relogio=self._portas.relogio,
         )
 
     def responder_card(self) -> ResponderCard:

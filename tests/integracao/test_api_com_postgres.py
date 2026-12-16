@@ -100,7 +100,7 @@ def test_um_dia_de_estudo_pela_api(fabrica: sessionmaker[Session]) -> None:
     # O evento da resposta foi gravado no outbox, na mesma transação da revisão.
     with fabrica() as sessao:
         eventos = sessao.execute(text("select tipo, dados from plataforma.outbox")).all()
-    assert [evento.tipo for evento in eventos] == ["pratica.revisao_registrada.v2"]
+    assert [evento.tipo for evento in eventos] == ["pratica.revisao_registrada.v3"]
     assert eventos[0].dados["nota"] == "bom"
     assert eventos[0].dados["card_id"] == card_ids[0]
     assert eventos[0].dados["confianca"] is None
