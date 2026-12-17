@@ -1,6 +1,6 @@
 # 0056 — Card de múltipla escolha e card de termo
 
-- **Status:** Proposta · **Data:** 2026-12-17 · **Origem:** briefing (F2); adendo v1.2; ADR 0019 e 0036; plano aprovado pelo Rafael em 2026-12-17
+- **Status:** Aceita · **Data:** 2026-12-17 · **Origem:** briefing (F2); adendo v1.2; ADR 0019 e 0036; plano aprovado pelo Rafael em 2026-12-17
 
 ## Contexto
 Hoje todo card é pergunta e resposta. A ADR 0036 prevê, para a F2, `multipla_escolha` e `termo`. Quase tudo no sistema lê o card como frente e verso: conferência, lista de repetidos, aprovação, arquivo, progresso.
