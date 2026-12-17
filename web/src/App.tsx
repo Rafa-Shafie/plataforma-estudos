@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { criarApi, type Api } from "./api/cliente";
 import { Aprender } from "./aprender/Aprender";
 import { Duvidas } from "./aprender/Duvidas";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
+import { Icone, type NomeDoIcone } from "./Icones";
 import { Lembrete } from "./lembrete/Lembrete";
 import { Manual } from "./manual/Manual";
 import { contarPendentes, contarResultados } from "./aprovacao/formulario";
@@ -60,37 +61,51 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
     };
   }, [api, tela, criados]);
 
+  const aba = (
+    destino: string,
+    nome: string,
+    icone: NomeDoIcone,
+    atual: boolean,
+    extra?: ReactNode,
+  ) => (
+    <a href={destino} aria-current={atual ? "page" : undefined}>
+      <span className="icone">
+        <Icone nome={icone} />
+      </span>
+      {nome}
+      {extra}
+    </a>
+  );
+
   return (
     <>
-      <nav className="abas" aria-label="Telas">
-        <a href="#/" aria-current={tela === "revisar" || tela === "lembrete" ? "page" : undefined}>
-          Revisar
-        </a>
-        <a href="#/aprender" aria-current={tela === "aprender" ? "page" : undefined}>
-          Aprender
-        </a>
-        <a href="#/conceitos" aria-current={tela === "conceitos" ? "page" : undefined}>
-          Conceitos
-        </a>
-        <a href="#/aprovar" aria-current={tela === "aprovar" ? "page" : undefined}>
-          Aprovar
-          {pendentes !== null && pendentes > 0 && (
-            <span className="contador" aria-label={`${String(pendentes)} esperando`}>
-              {pendentes}
-            </span>
-          )}
-        </a>
-        <a href="#/progresso" aria-current={tela === "progresso" ? "page" : undefined}>
-          Progresso
-        </a>
+      <div className="topo-do-app">
+        <img src="/passaro.svg" alt="" />
         <a
           href="#/manual"
           className="ajuda"
           aria-label="Manual"
           aria-current={tela === "manual" ? "page" : undefined}
         >
-          ?
+          <Icone nome="ajuda" />
         </a>
+      </div>
+      <nav className="abas" aria-label="Telas">
+        {aba("#/", "Revisar", "revisar", tela === "revisar" || tela === "lembrete")}
+        {aba("#/aprender", "Aprender", "aprender", tela === "aprender")}
+        {aba("#/conceitos", "Conceitos", "conceitos", tela === "conceitos")}
+        {aba(
+          "#/aprovar",
+          "Aprovar",
+          "aprovar",
+          tela === "aprovar",
+          pendentes !== null && pendentes > 0 && (
+            <span className="contador" aria-label={`${String(pendentes)} esperando`}>
+              {pendentes}
+            </span>
+          ),
+        )}
+        {aba("#/progresso", "Progresso", "progresso", tela === "progresso")}
       </nav>
       {tela === "revisar" && <Revisao api={api} />}
       {tela === "lembrete" && <Lembrete api={api} />}
