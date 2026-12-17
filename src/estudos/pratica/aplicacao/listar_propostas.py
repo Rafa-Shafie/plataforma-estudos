@@ -6,8 +6,10 @@ novos para um conceito já aprovado). Serve à tela de aprovação e, na fatia 6
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 from estudos.conhecimento.contratos.conceito import (
     ConceitoId,
@@ -30,6 +32,8 @@ class CardDaProposta:
     retido_por: str | None = None
     """Por que a aprovação automática não o deixou entrar sozinho (ADR 0042)."""
     aguarda_conferencia: bool = False
+    tipo: str = "pergunta_resposta"
+    detalhes: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -86,4 +90,6 @@ def _da_proposta(card: Card) -> CardDaProposta:
         criado_em=card.criado_em,
         retido_por=card.retido_por,
         aguarda_conferencia=card.aguarda_conferencia,
+        tipo=card.tipo.value,
+        detalhes=card.conteudo.detalhes,
     )

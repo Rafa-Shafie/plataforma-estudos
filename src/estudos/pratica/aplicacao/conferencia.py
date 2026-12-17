@@ -7,8 +7,10 @@ MCP chega a estes casos de uso.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Any
 
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
@@ -33,7 +35,7 @@ from estudos.pratica.aplicacao.propor_cards_sem_repetir import (
 from estudos.pratica.contratos.card import CardId, OrigemDoCard, VersaoId
 from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.conferencia import Parecer, Veredito
-from estudos.pratica.dominio.conteudo import ConteudoDoCard, PerguntaResposta
+from estudos.pratica.dominio.conteudo import ConteudoDoCard
 from estudos.pratica.dominio.erros import ParecerInvalido
 from estudos.pratica.dominio.politica_de_aprovacao import VERSAO_DA_POLITICA, motivos_para_segurar
 
@@ -56,6 +58,8 @@ class CardParaConferir:
     """O que o conceito já tem na revisão: para o conferente perceber repetição de sentido."""
     texto_de_origem: str | None
     """O despejo de onde o card saiu, se saiu de um."""
+    tipo: str = "pergunta_resposta"
+    detalhes: Mapping[str, Any] = field(default_factory=dict)
 
 
 class ResultadoDoParecer(StrEnum):
@@ -109,6 +113,8 @@ class ListarParaConferir:
                     modelo_declarado=card.modelo_declarado,
                     outras_frentes=tuple(_frentes_na_revisao(self._cards, card.conceito_id)),
                     texto_de_origem=textos.get(card.id),
+                    tipo=card.tipo.value,
+                    detalhes=card.conteudo.detalhes,
                 )
             )
         return tuple(para_conferir)
@@ -207,10 +213,10 @@ def _frentes_na_revisao(cards: RepositorioDeCards, conceito_id: ConceitoId) -> l
     ]
 
 
-def _corrigido(atual: ConteudoDoCard, *, frente: str | None, verso: str | None) -> PerguntaResposta:
+def _corrigido(atual: ConteudoDoCard, *, frente: str | None, verso: str | None) -> ConteudoDoCard:
     nova_frente, novo_verso = (frente or "").strip(), (verso or "").strip()
     if not nova_frente and not novo_verso:
         raise ParecerInvalido("Corrigir pede a frente ou o verso novo.")
     if len(nova_frente) > TAMANHO_MAXIMO_DA_FRENTE or len(novo_verso) > TAMANHO_MAXIMO_DO_VERSO:
         raise PedidoGrandeDemais("A correção passa do tamanho de um card.")
-    return PerguntaResposta(frente=nova_frente or atual.frente, verso=novo_verso or atual.verso)
+    return atual.com_textos(frente=nova_frente or atual.frente, verso=novo_verso or atual.verso)

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
@@ -20,6 +22,8 @@ class CardListado:
     origem: OrigemDoCard
     situacao: SituacaoDoCard
     criado_em: datetime
+    tipo: str = "pergunta_resposta"
+    detalhes: Mapping[str, Any] = field(default_factory=dict)
 
 
 class ListarCards:
@@ -36,6 +40,8 @@ class ListarCards:
                 origem=card.origem,
                 situacao=card.situacao,
                 criado_em=card.criado_em,
+                tipo=card.tipo.value,
+                detalhes=card.conteudo.detalhes,
             )
             for card in self._cards.listar_por_situacao(situacao=situacao)
         )

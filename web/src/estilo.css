@@ -1004,3 +1004,145 @@ kbd {
   border-radius: var(--raio);
   padding: 0.4rem 0.75rem;
 }
+
+/* Múltipla escolha e termo (ADR 0056) */
+.alternativas {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.alternativa {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  text-align: left;
+  background: var(--superficie);
+  color: var(--texto);
+  border-color: var(--borda);
+  overflow-wrap: anywhere;
+}
+
+.alternativa .letra {
+  font-weight: 700;
+  color: var(--texto-suave);
+}
+
+.alternativa .texto {
+  flex: 1;
+}
+
+.alternativa:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+/* A certa e a errada têm moldura e palavra, para não depender só da cor. */
+.alternativa-certa {
+  border: 2px solid var(--bom);
+}
+
+.alternativa-errada {
+  border: 2px dashed var(--errei);
+}
+
+.marca-da-alternativa {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.alternativa-certa .marca-da-alternativa {
+  color: var(--bom);
+}
+
+.alternativa-errada .marca-da-alternativa {
+  color: var(--errei);
+}
+
+.resultado-da-escolha {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.pedido-de-explicacao {
+  margin: 0 0 0.25rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.camadas {
+  margin: 0;
+}
+
+.camadas dt {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.camadas dt:first-child {
+  margin-top: 0;
+}
+
+.camadas dd {
+  margin: 0.15rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+}
+
+.camadas .verso {
+  font-size: inherit;
+}
+
+.nota-sugerida {
+  border-width: 3px;
+}
+
+.sugestao {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.selo-do-tipo {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.alternativas-lidas {
+  margin: 0.5rem 0 0;
+  padding-left: 1.5rem;
+  list-style: upper-alpha;
+}
+
+.alternativas-lidas .certa {
+  font-weight: 700;
+}
+
+.alternativas-editadas {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 0.75rem;
+}
+
+.alternativa-editada {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}

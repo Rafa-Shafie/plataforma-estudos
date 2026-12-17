@@ -846,6 +846,48 @@
         "$defs": {
           "CardIn": {
             "properties": {
+              "alternativas": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em multipla_escolha: de 3 a 5 alternativas, diferentes entre si.",
+                "title": "Alternativas"
+              },
+              "como_funciona": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em termo: como o mecanismo funciona.",
+                "title": "Como Funciona"
+              },
+              "correta": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em multipla_escolha: a posição da alternativa certa, a partir de 0.",
+                "title": "Correta"
+              },
               "duvidoso": {
                 "default": false,
                 "description": "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. Nunca faz um card entrar.",
@@ -855,6 +897,30 @@
               "frente": {
                 "description": "A pergunta que o Rafael tenta responder de memória.",
                 "title": "Frente",
+                "type": "string"
+              },
+              "onde_aparece": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em termo: onde o Rafael vai encontrá-lo na prática.",
+                "title": "Onde Aparece"
+              },
+              "tipo": {
+                "default": "pergunta_resposta",
+                "description": "pergunta_resposta (o padrão), multipla_escolha ou termo. multipla_escolha: frente é o enunciado, verso explica a alternativa certa, e vão alternativas e correta; escreva a questão você mesmo, nunca copie de lista, simulado ou prova. termo: frente é a palavra, verso é o que é, e vão como_funciona e onde_aparece.",
+                "enum": [
+                  "pergunta_resposta",
+                  "multipla_escolha",
+                  "termo"
+                ],
+                "title": "Tipo",
                 "type": "string"
               },
               "verso": {
@@ -2877,6 +2943,48 @@
         "$defs": {
           "CardDoDespejoIn": {
             "properties": {
+              "alternativas": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em multipla_escolha: de 3 a 5 alternativas, diferentes entre si.",
+                "title": "Alternativas"
+              },
+              "como_funciona": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em termo: como o mecanismo funciona.",
+                "title": "Como Funciona"
+              },
+              "correta": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em multipla_escolha: a posição da alternativa certa, a partir de 0.",
+                "title": "Correta"
+              },
               "duvidoso": {
                 "default": false,
                 "description": "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. Nunca faz um card entrar.",
@@ -2886,6 +2994,30 @@
               "frente": {
                 "description": "A pergunta que o Rafael tenta responder de memória.",
                 "title": "Frente",
+                "type": "string"
+              },
+              "onde_aparece": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Só em termo: onde o Rafael vai encontrá-lo na prática.",
+                "title": "Onde Aparece"
+              },
+              "tipo": {
+                "default": "pergunta_resposta",
+                "description": "pergunta_resposta (o padrão), multipla_escolha ou termo. multipla_escolha: frente é o enunciado, verso explica a alternativa certa, e vão alternativas e correta; escreva a questão você mesmo, nunca copie de lista, simulado ou prova. termo: frente é a palavra, verso é o que é, e vão como_funciona e onde_aparece.",
+                "enum": [
+                  "pergunta_resposta",
+                  "multipla_escolha",
+                  "termo"
+                ],
+                "title": "Tipo",
                 "type": "string"
               },
               "verso": {

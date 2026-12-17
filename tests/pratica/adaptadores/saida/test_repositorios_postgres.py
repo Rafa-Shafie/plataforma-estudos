@@ -19,6 +19,7 @@ from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
 )
 from estudos.pratica.aplicacao.portas import RepositorioDeCards, RepositorioDeRevisoes
 from estudos.pratica.contratos.card import CardId
+from tests.pratica.contrato_dos_tipos_de_card import TERMO, ContratoDosTiposDeCard, card_do_tipo
 from tests.pratica.contrato_repositorios import (
     BASE,
     ContratoDoRepositorioDeCards,
@@ -96,3 +97,23 @@ class TestRepositorioDeRevisoesPostgres(ContratoDoRepositorioDeRevisoes):
         assert linha.revisada_em == BASE
         assert linha.dia_de_estudo == date(2026, 12, 2)
         assert linha.era_nova is True
+
+
+class TestTiposDeCardPostgres(ContratoDosTiposDeCard):
+    @pytest.fixture
+    def cards(self, sessao: Session) -> RepositorioDeCards:
+        return RepositorioDeCardsPostgres(sessao)
+
+    def test_o_json_guarda_os_campos_extras_ao_lado_da_frente_e_do_verso(
+        self, sessao: Session
+    ) -> None:
+        RepositorioDeCardsPostgres(sessao).salvar(card_do_tipo(2, TERMO))
+
+        tipo, conteudo = sessao.execute(
+            text("SELECT tipo, conteudo FROM pratica.card WHERE id = :id"),
+            {"id": UUID(int=2)},
+        ).one()
+
+        assert tipo == "termo"
+        assert conteudo["como_funciona"] == TERMO.como_funciona
+        assert conteudo["onde_aparece"] == TERMO.onde_aparece

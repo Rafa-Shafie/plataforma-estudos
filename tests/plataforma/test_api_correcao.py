@@ -44,6 +44,13 @@ def test_suspender_tira_da_sessao_e_aparece_nos_suspensos(cliente: TestClient) -
         "area": "Árvores",
         "frente": "Torta?",
         "verso": "v",
+        "tipo": "pergunta_resposta",
+        "detalhes": {
+            "alternativas": None,
+            "correta": None,
+            "como_funciona": None,
+            "onde_aparece": None,
+        },
     }
 
 

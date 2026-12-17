@@ -8,6 +8,7 @@ import {
   type CardsDoConceito,
   type Conceito,
 } from "../api/cliente";
+import { CardLegivel } from "../cards/CardLegivel";
 import { contar } from "../texto";
 
 const SEM_AREA = "Sem área";
@@ -209,8 +210,13 @@ function Card({ card }: { card: CardDoConceito }) {
   return (
     <article className="card-proposto" aria-label={card.frente}>
       {card.situacao === "proposto" && <span className="selo">esperando aprovação</span>}
-      <p className="frente">{card.frente}</p>
-      {aberto && <p className="verso">{card.verso}</p>}
+      <CardLegivel
+        tipo={card.tipo}
+        frente={card.frente}
+        verso={card.verso}
+        detalhes={card.detalhes}
+        mostrarResposta={aberto}
+      />
       <button
         type="button"
         className="ver-resposta"

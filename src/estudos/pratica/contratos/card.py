@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import NewType, Protocol
+from typing import Any, NewType, Protocol
 from uuid import UUID
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
@@ -26,10 +26,14 @@ class OrigemDoCard(StrEnum):
 
 @dataclass(frozen=True)
 class CardProposto:
-    """Pedido de um card de pergunta e resposta."""
+    """Pedido de um card. `frente` e `verso` valem para todo tipo (ADR 0056)."""
 
     frente: str
     verso: str
+    tipo: str = "pergunta_resposta"
+    detalhes: Mapping[str, Any] | None = None
+    """Os campos do tipo: `alternativas` e `correta` (múltipla escolha); `como_funciona` e
+    `onde_aparece` (termo)."""
     duvidoso: bool = False
     """O assistente não tem certeza do verso. Só serve para segurar o card na fila (ADR 0042)."""
     modelo: str | None = None

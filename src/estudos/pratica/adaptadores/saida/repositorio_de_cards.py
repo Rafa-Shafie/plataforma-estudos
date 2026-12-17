@@ -22,7 +22,7 @@ from estudos.pratica.dominio.card import (
     VersaoAnterior,
 )
 from estudos.pratica.dominio.conferencia import Parecer, Veredito
-from estudos.pratica.dominio.conteudo import ConteudoDoCard, PerguntaResposta, TipoDeCard
+from estudos.pratica.dominio.conteudo import ConteudoDoCard, TipoDeCard, montar_conteudo
 
 
 class TipoDeCardDesconhecido(ErroDeAplicacao):
@@ -256,11 +256,10 @@ def _agenda_do_registro(registro: CardRegistro) -> EstadoDeAgenda | None:
 
 
 def _conteudo_para_json(conteudo: ConteudoDoCard) -> dict[str, Any]:
-    return {"frente": conteudo.frente, "verso": conteudo.verso}
+    return {"frente": conteudo.frente, "verso": conteudo.verso, **conteudo.detalhes}
 
 
 def _conteudo_do_registro(tipo: str, dados: dict[str, Any]) -> ConteudoDoCard:
-    # Um tipo novo de card ganha o seu ramo aqui, junto com a sua classe de conteúdo.
-    if tipo == TipoDeCard.PERGUNTA_RESPOSTA.value:
-        return PerguntaResposta(frente=dados["frente"], verso=dados["verso"])
-    raise TipoDeCardDesconhecido(f"Tipo de card desconhecido: '{tipo}'.")
+    if tipo not in {t.value for t in TipoDeCard}:
+        raise TipoDeCardDesconhecido(f"Tipo de card desconhecido: '{tipo}'.")
+    return montar_conteudo(tipo, frente=dados["frente"], verso=dados["verso"], detalhes=dados)

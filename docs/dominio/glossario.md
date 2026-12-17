@@ -66,6 +66,8 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Origem do card** | De onde o card veio: manual (o Rafael escreveu), despejo ou assistente (a IA propôs fora de um despejo). | PRA |
 | **Vencido** | Card cuja revisão chegou. Se a agenda é por dia, vence desde a virada do dia de estudo em que cai (como no Anki); se é por hora (passos de minutos), na hora exata. | PRA |
 | **Card novo** | Card aprovado que nunca foi respondido. A meta de novos vale só para ele. | PRA |
+| **Card de múltipla escolha** | Card com enunciado, de 3 a 5 alternativas, uma certa, e a explicação dela. Só com questão escrita pelo Rafael ou pela IA, nunca copiada de lista, simulado ou prova (ADR 0056). | PRA |
+| **Card de termo** | Card de uma palavra de mecanismo, com três camadas: o que é, como funciona e onde aparece. O teste é explicar, nunca reconhecer (ADR 0056). | PRA |
 | **Meta de novos** | Quantos cards novos o Rafael quer ver por dia (10). Não é teto: cumprida, "Continuar com cards novos" traz mais, um por vez (ADR 0048). | PRA |
 | **Aguardando** | Card que ainda vence hoje, mais tarde: em geral um card errado, que volta em minutos (agenda por hora). Quando a fila acaba, a sessão espera por ele, como no Anki. | PRA |
 | **Agendador** | Porta que decide quando revisar de novo (FSRS por trás). | PRA |

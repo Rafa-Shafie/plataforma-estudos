@@ -19,7 +19,7 @@ from estudos.conhecimento.contratos.conceito import (
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
 from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
-from estudos.pratica.dominio.conteudo import PerguntaResposta
+from estudos.pratica.dominio.conteudo import montar_conteudo
 
 
 @dataclass(frozen=True)
@@ -55,7 +55,9 @@ class ProporConceitoComCards:
     ) -> ConceitoComCardsPropostos:
         # Confere os cards antes de criar o conceito: um card inválido não deixa nada pela metade.
         for pedido in cards:
-            PerguntaResposta(frente=pedido.frente, verso=pedido.verso)
+            montar_conteudo(
+                pedido.tipo, frente=pedido.frente, verso=pedido.verso, detalhes=pedido.detalhes
+            )
 
         conceito_id = self._comandos.propor(nome=nome, area=area, nivel=nivel)
         card_ids = ProporCards(

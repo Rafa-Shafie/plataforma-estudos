@@ -93,6 +93,13 @@ def test_do_conceito_proposto_ate_responder_o_card(cliente: TestClient) -> None:
         "frente": "O que é um heap?",
         "verso": "Árvore com a propriedade de heap.",
         "e_novo": True,
+        "tipo": "pergunta_resposta",
+        "detalhes": {
+            "alternativas": None,
+            "correta": None,
+            "como_funciona": None,
+            "onde_aparece": None,
+        },
         # o agendador de teste, em segundos: 10 min, 1 dia, 3 dias e 7 dias
         "previa": {"errei": 600, "dificil": 86_400, "bom": 259_200, "facil": 604_800},
     }

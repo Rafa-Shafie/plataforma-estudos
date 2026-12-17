@@ -5,7 +5,9 @@ Só a PWA chega aqui: nenhuma ferramenta MCP corrige ou suspende. Nada é apagad
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
 
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
@@ -14,7 +16,7 @@ from estudos.pratica.aplicacao.erros import CardNaoEncontrado
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
 from estudos.pratica.contratos.card import CardId, VersaoId
 from estudos.pratica.dominio.card import Card, SituacaoDoCard
-from estudos.pratica.dominio.conteudo import PerguntaResposta
+from estudos.pratica.dominio.conteudo import corrigido
 
 
 class SuspenderCard:
@@ -44,11 +46,17 @@ class CorrigirCard:
         self._relogio = relogio
 
     def executar(
-        self, *, card_id: CardId, frente: str, verso: str, tratar_como_novo: bool = False
+        self,
+        *,
+        card_id: CardId,
+        frente: str,
+        verso: str,
+        detalhes: Mapping[str, Any] | None = None,
+        tratar_como_novo: bool = False,
     ) -> None:
         card = _obter(self._cards, card_id)
         anterior = card.corrigir(
-            conteudo=PerguntaResposta(frente=frente, verso=verso),
+            conteudo=corrigido(card.conteudo, frente=frente, verso=verso, detalhes=detalhes),
             tratar_como_novo=tratar_como_novo,
             versao_id=VersaoId(self._ids.novo()),
             instante=self._relogio.agora(),
@@ -65,6 +73,8 @@ class CardSuspenso:
     area: str | None
     frente: str
     verso: str
+    tipo: str = "pergunta_resposta"
+    detalhes: Mapping[str, Any] = field(default_factory=dict)
 
 
 class ListarSuspensos:
@@ -86,6 +96,8 @@ class ListarSuspensos:
                     area=resumo.area if resumo else None,
                     frente=card.conteudo.frente,
                     verso=card.conteudo.verso,
+                    tipo=card.tipo.value,
+                    detalhes=card.conteudo.detalhes,
                 )
             )
         return linhas

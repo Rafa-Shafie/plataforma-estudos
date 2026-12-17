@@ -385,3 +385,103 @@ def test_com_a_conferencia_o_assistente_sabe_que_o_card_ainda_nao_entrou() -> No
     assert despejo["aguardando_conferencia"] == [card_id]
     [para_conferir] = aplicacao.casos.listar_para_conferir().executar()
     assert para_conferir.modelo_declarado == "GPT Sol"
+
+
+# ------------------------------------------------------------------ tipos de card (ADR 0056)
+
+MULTIPLA = {
+    "frente": "Qual estrutura tem a propriedade de heap?",
+    "verso": "A árvore binária completa.",
+    "tipo": "multipla_escolha",
+    "alternativas": ["Árvore binária", "Fila", "Pilha"],
+    "correta": 0,
+}
+TERMO = {
+    "frente": "Idempotência",
+    "verso": "Repetir a operação não muda o resultado.",
+    "tipo": "termo",
+    "como_funciona": "Uma chave evita aplicar duas vezes.",
+    "onde_aparece": "Pagamentos.",
+}
+
+
+def test_o_assistente_ensina_os_tipos_de_card_no_esquema() -> None:
+    ferramentas = json.loads(esquema_mcp_em_texto())["ferramentas"]
+    propor = next(f for f in ferramentas if f["name"] == "propor_cards")
+    campos = propor["inputSchema"]["$defs"]["CardIn"]["properties"]
+
+    assert set(campos["tipo"]["enum"]) == {"pergunta_resposta", "multipla_escolha", "termo"}
+    assert "nunca copie de lista, simulado ou prova" in campos["tipo"]["description"]
+    assert {"alternativas", "correta", "como_funciona", "onde_aparece"} <= set(campos)
+
+
+def test_propor_cards_aceita_multipla_escolha_e_termo_e_a_aprovacao_os_mostra() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    conceito_id = _despejar(aplicacao)["conceitos_criados"][0]
+
+    propostos = _chamar(aplicacao, "propor_cards", conceito_id=conceito_id, cards=[MULTIPLA, TERMO])
+
+    assert len(propostos["card_ids"]) == 2
+    cards = aplicacao.cliente().get("/api/cards", params={"situacao": "proposto"}).json()
+    por_tipo = {card["tipo"]: card for card in cards}
+    assert por_tipo["multipla_escolha"]["detalhes"]["alternativas"] == MULTIPLA["alternativas"]
+    assert por_tipo["multipla_escolha"]["detalhes"]["correta"] == 0
+    assert por_tipo["termo"]["detalhes"]["onde_aparece"] == "Pagamentos."
+    assert por_tipo["pergunta_resposta"]["detalhes"]["alternativas"] is None
+
+
+def test_registrar_despejo_aceita_card_de_termo() -> None:
+    aplicacao = AplicacaoEmMemoria()
+
+    despejo = _chamar(
+        aplicacao,
+        "registrar_despejo",
+        texto="aula de mensageria",
+        conceitos_novos=[{"nome": "Idempotência", "area": "Mensageria", "cards": [TERMO]}],
+    )
+
+    assert len(despejo["card_ids"]) == 1
+    [card] = aplicacao.cliente().get("/api/cards", params={"situacao": "proposto"}).json()
+    assert card["tipo"] == "termo"
+
+
+def test_multipla_escolha_sem_a_certa_e_recusada_e_nada_e_criado() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    conceito_id = _despejar(aplicacao)["conceitos_criados"][0]
+    sem_certa = {k: v for k, v in MULTIPLA.items() if k != "correta"}
+
+    erro = _erro(aplicacao, "propor_cards", conceito_id=conceito_id, cards=[TERMO, sem_certa])
+
+    assert "posição da alternativa certa" in erro
+    antes = aplicacao.cliente().get("/api/cards", params={"situacao": "proposto"}).json()
+    assert [card["tipo"] for card in antes] == ["pergunta_resposta"]
+
+
+def test_o_rafael_edita_e_corrige_os_campos_do_tipo_pela_api() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    conceito_id = _despejar(aplicacao)["conceitos_criados"][0]
+    [multipla] = _chamar(aplicacao, "propor_cards", conceito_id=conceito_id, cards=[MULTIPLA])[
+        "card_ids"
+    ]
+    cliente = aplicacao.cliente()
+
+    editou = cliente.put(
+        f"/api/cards/{multipla}",
+        json={
+            "frente": "Enunciado novo?",
+            "verso": "Explicação nova.",
+            "detalhes": {"alternativas": ["a", "b", "c", "d"], "correta": 3},
+        },
+    )
+    recusou = cliente.put(
+        f"/api/cards/{multipla}",
+        json={"frente": "p", "verso": "r", "detalhes": {"alternativas": ["a"], "correta": 0}},
+    )
+    so_texto = cliente.put(f"/api/cards/{multipla}", json={"frente": "Só o texto?", "verso": "v"})
+
+    assert (editou.status_code, recusou.status_code, so_texto.status_code) == (204, 422, 204)
+    cards = cliente.get("/api/cards", params={"situacao": "proposto"}).json()
+    card = next(c for c in cards if c["id"] == multipla)
+    assert card["frente"] == "Só o texto?"
+    assert card["detalhes"]["alternativas"] == ["a", "b", "c", "d"]
+    assert card["detalhes"]["correta"] == 3

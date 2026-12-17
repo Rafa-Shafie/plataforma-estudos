@@ -497,3 +497,91 @@ describe("Arquivo", () => {
     expect(api.acoes).toEqual(["trazerDeVolta:Grafos"]);
   });
 });
+
+describe("Aprovacao de múltipla escolha e de termo (ADR 0056)", () => {
+  const MULTIPLA = {
+    ...umCardProposto("m1", "Qual estrutura tem a propriedade de heap?"),
+    tipo: "multipla_escolha" as const,
+    detalhes: { alternativas: ["Árvore binária", "Fila", "Pilha"], correta: 0 },
+  };
+  const TERMO = {
+    ...umCardProposto("t1", "Idempotência"),
+    tipo: "termo" as const,
+    detalhes: { como_funciona: "Uma chave evita repetir.", onde_aparece: "Pagamentos." },
+  };
+  const PROPOSTA = umaProposta("c1", { nome: "Mensageria", cards: [MULTIPLA, TERMO] });
+
+  it("mostra as alternativas com a certa marcada e as camadas do termo", async () => {
+    render(<Aprovacao api={new ApiFalsa([PROPOSTA])} />);
+
+    const multipla = await screen.findByRole("article", {
+      name: "Card: Qual estrutura tem a propriedade de heap?",
+    });
+    expect(within(multipla).getByText("Múltipla escolha")).toBeInTheDocument();
+    expect(within(multipla).getByText("Árvore binária")).toBeInTheDocument();
+    expect(within(multipla).getByText("(certa)")).toBeInTheDocument();
+    const termo = screen.getByRole("article", { name: "Card: Idempotência" });
+    expect(within(termo).getByText("Como funciona")).toBeInTheDocument();
+    expect(within(termo).getByText("Pagamentos.")).toBeInTheDocument();
+  });
+
+  it("edita as alternativas e a certa e manda os campos extras", async () => {
+    const api = new ApiFalsa([PROPOSTA]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const card = await screen.findByRole("article", {
+      name: "Card: Qual estrutura tem a propriedade de heap?",
+    });
+
+    await usuario.click(within(card).getByRole("button", { name: "Editar card" }));
+    const formulario = screen.getByRole("form", { name: "Editar card" });
+    expect(within(formulario).getByLabelText("Enunciado")).toBeInTheDocument();
+    expect(within(formulario).getByLabelText("Explicação da certa")).toBeInTheDocument();
+    await usuario.click(within(formulario).getByRole("button", { name: "Mais uma alternativa" }));
+    await usuario.type(within(formulario).getByLabelText("Alternativa 4"), "Grafo");
+    await usuario.click(within(formulario).getByLabelText("Alternativa 2 é a certa"));
+    await usuario.click(within(formulario).getByRole("button", { name: "Salvar" }));
+
+    expect(api.acoes).toEqual([
+      'editarCard:m1:Qual estrutura tem a propriedade de heap?:verso m1:detalhes={"alternativas":["Árvore binária","Fila","Pilha","Grafo"],"correta":1}',
+    ]);
+  });
+
+  it("avisa antes de enviar quando faltam alternativas preenchidas", async () => {
+    const api = new ApiFalsa([PROPOSTA]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const card = await screen.findByRole("article", {
+      name: "Card: Qual estrutura tem a propriedade de heap?",
+    });
+    await usuario.click(within(card).getByRole("button", { name: "Editar card" }));
+    const formulario = screen.getByRole("form", { name: "Editar card" });
+
+    await usuario.clear(within(formulario).getByLabelText("Alternativa 2"));
+    await usuario.type(within(formulario).getByLabelText("Alternativa 2"), "Árvore binária");
+    await usuario.click(within(formulario).getByRole("button", { name: "Salvar" }));
+
+    expect(await within(formulario).findByRole("alert")).toHaveTextContent("não podem se repetir");
+    expect(api.acoes).toEqual([]);
+  });
+
+  it("edita as camadas de um termo", async () => {
+    const api = new ApiFalsa([PROPOSTA]);
+    const usuario = userEvent.setup();
+    render(<Aprovacao api={api} />);
+    const card = await screen.findByRole("article", { name: "Card: Idempotência" });
+
+    await usuario.click(within(card).getByRole("button", { name: "Editar card" }));
+    const formulario = screen.getByRole("form", { name: "Editar card" });
+    expect(within(formulario).getByLabelText("Termo")).toBeInTheDocument();
+    expect(within(formulario).getByLabelText("O que é")).toBeInTheDocument();
+    const onde = within(formulario).getByLabelText("Onde aparece");
+    await usuario.clear(onde);
+    await usuario.type(onde, "Filas e pagamentos.");
+    await usuario.click(within(formulario).getByRole("button", { name: "Salvar" }));
+
+    expect(api.acoes).toEqual([
+      'editarCard:t1:Idempotência:verso t1:detalhes={"como_funciona":"Uma chave evita repetir.","onde_aparece":"Filas e pagamentos."}',
+    ]);
+  });
+});

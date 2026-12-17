@@ -10,6 +10,7 @@ function umCard(frente: string, eNovo = false): CardParaRevisar {
     frente,
     verso: `verso de ${frente}`,
     e_novo: eNovo,
+    tipo: "pergunta_resposta",
     previa: { errei: 60, dificil: 600, bom: 259_200, facil: 691_200 },
   };
 }

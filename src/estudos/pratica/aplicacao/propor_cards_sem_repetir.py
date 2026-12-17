@@ -7,7 +7,8 @@ Se o Rafael ligou a aprovação automática, ela decide aqui mesmo (ADR 0042).
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
@@ -22,6 +23,8 @@ from estudos.pratica.dominio.card import SituacaoDoCard
 MAXIMO_DE_CARDS_POR_PEDIDO = 40
 TAMANHO_MAXIMO_DA_FRENTE = 1_000
 TAMANHO_MAXIMO_DO_VERSO = 4_000
+TAMANHO_MAXIMO_DA_ALTERNATIVA = 500
+TAMANHO_MAXIMO_DA_CAMADA = 4_000
 
 
 class ProporCardsSemRepetir:
@@ -99,3 +102,15 @@ def _exigir_dentro_do_limite(cards: Sequence[CardProposto]) -> None:
             raise PedidoGrandeDemais(
                 f"O verso do card passa de {TAMANHO_MAXIMO_DO_VERSO} caracteres."
             )
+        _exigir_detalhes_dentro_do_limite(card.detalhes)
+
+
+def _exigir_detalhes_dentro_do_limite(detalhes: Mapping[str, Any] | None) -> None:
+    for nome, valor in (detalhes or {}).items():
+        if nome == "alternativas" and isinstance(valor, (list, tuple)):
+            if any(isinstance(a, str) and len(a) > TAMANHO_MAXIMO_DA_ALTERNATIVA for a in valor):
+                raise PedidoGrandeDemais(
+                    f"Uma alternativa passa de {TAMANHO_MAXIMO_DA_ALTERNATIVA} caracteres."
+                )
+        elif isinstance(valor, str) and len(valor) > TAMANHO_MAXIMO_DA_CAMADA:
+            raise PedidoGrandeDemais(f"'{nome}' passa de {TAMANHO_MAXIMO_DA_CAMADA} caracteres.")

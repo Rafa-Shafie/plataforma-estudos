@@ -7,6 +7,7 @@ import {
   type Confianca,
   type Nota,
 } from "../api/cliente";
+import { alternativasDe, embaralhar } from "../cards/detalhes";
 import { contar } from "../texto";
 import { descreverEspera, estadoInicial, reduzir, type Novos } from "./fila";
 import { formatarIntervalo } from "./previa";
@@ -275,6 +276,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
         <CardDaVez
           key={card.card_id}
           card={card}
+          dia={relogio().toDateString()}
           revelado={revelado}
           confianca={confianca}
           enviando={enviando}
@@ -313,6 +315,8 @@ function ContinuarComNovos({ novos, aoContinuar }: { novos: Novos; aoContinuar: 
 
 interface PropsDoCard {
   card: CardParaRevisar;
+  /** Muda a ordem das alternativas de um dia para o outro. */
+  dia: string;
   revelado: boolean;
   confianca: Confianca | null;
   enviando: boolean;
@@ -327,15 +331,72 @@ function CardDaVez(props: PropsDoCard) {
   const { card, revelado, confianca, enviando, erro } = props;
   const { aoMarcar, aoRevelar, aoResponder, aoSuspender } = props;
   const [confirmando, setConfirmando] = useState(false);
+  const alternativas = alternativasDe(card.detalhes);
+  const [ordem] = useState(() => embaralhar(alternativas.length, `${card.card_id}|${props.dia}`));
+  // A posição (na ordem escrita) da alternativa tocada; vazio se ele só pediu a resposta.
+  const [escolhida, setEscolhida] = useState<number | null>(null);
+  const eMultipla = card.tipo === "multipla_escolha";
+  const acertou = escolhida !== null && escolhida === card.detalhes?.correta;
+  // Só uma sugestão: quem escolhe a nota é o Rafael.
+  const sugerida: Nota | null = eMultipla && revelado && !acertou ? "errei" : null;
 
   return (
     <section className="card" aria-label="Card">
       {card.e_novo && <span className="selo">novo</span>}
+      {card.tipo === "termo" && (
+        <p className="pedido-de-explicacao">Explique com as suas palavras:</p>
+      )}
       <p className="frente">{card.frente}</p>
+      {eMultipla && (
+        <ol className="alternativas" aria-label="Alternativas">
+          {ordem.map((posicao, lugar) => {
+            const certa = revelado && posicao === card.detalhes?.correta;
+            const suaErrada = revelado && posicao === escolhida && !certa;
+            return (
+              <li key={posicao}>
+                <button
+                  type="button"
+                  className={`alternativa${certa ? " alternativa-certa" : ""}${suaErrada ? " alternativa-errada" : ""}`}
+                  disabled={revelado}
+                  onClick={() => {
+                    setEscolhida(posicao);
+                    aoRevelar();
+                  }}
+                >
+                  <span className="letra">{"ABCDE"[lugar]}</span>
+                  <span className="texto">{alternativas[posicao]}</span>
+                  {certa && <span className="marca-da-alternativa">certa</span>}
+                  {suaErrada && <span className="marca-da-alternativa">a sua</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       {revelado && (
         <>
           <hr />
-          <p className="verso">{card.verso}</p>
+          {eMultipla && (
+            <p className="resultado-da-escolha" role="status">
+              {escolhida === null
+                ? "Você não escolheu uma alternativa."
+                : acertou
+                  ? "Você acertou."
+                  : "Você errou."}
+            </p>
+          )}
+          {card.tipo === "termo" ? (
+            <dl className="camadas">
+              <dt>O que é</dt>
+              <dd className="verso">{card.verso}</dd>
+              <dt>Como funciona</dt>
+              <dd>{card.detalhes?.como_funciona}</dd>
+              <dt>Onde aparece</dt>
+              <dd>{card.detalhes?.onde_aparece}</dd>
+            </dl>
+          ) : (
+            <p className="verso">{card.verso}</p>
+          )}
           {confianca !== null && (
             <p className="marca-de-confianca">
               Você marcou: {CONFIANCAS.find((c) => c.confianca === confianca)?.rotulo}
@@ -356,7 +417,7 @@ function CardDaVez(props: PropsDoCard) {
             <button
               key={nota}
               type="button"
-              className={`nota nota-${nota}`}
+              className={`nota nota-${nota}${sugerida === nota ? " nota-sugerida" : ""}`}
               disabled={enviando}
               aria-keyshortcuts={tecla}
               onClick={() => {
@@ -365,6 +426,7 @@ function CardDaVez(props: PropsDoCard) {
             >
               {rotulo}
               <span className="previa">{formatarIntervalo(card.previa[nota])}</span>
+              {sugerida === nota && <span className="sugestao">sugerido</span>}
               <kbd>{tecla}</kbd>
             </button>
           ))}

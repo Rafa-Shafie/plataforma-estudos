@@ -36,6 +36,12 @@ e tamanho.
 - "reter": você não tem certeza; o card depende de algo que só o Rafael sabe; cobra mais de uma \
 ideia (não divida você mesmo); repete o sentido de outro card do conceito (veja outras_frentes e \
 os demais cards); ou parece conter enunciado de prova ou dado pessoal.
+Há três tipos de card. Em "pergunta_resposta", frente é a pergunta e verso a resposta. Em \
+"multipla_escolha", frente é o enunciado, verso explica a alternativa certa, e "detalhes" traz \
+as "alternativas" e a posição "correta" (a partir de 0): confira se a indicada é a única certa e \
+se as outras estão erradas; se o problema está nas alternativas ou na posição, retenha. Em \
+"termo", frente é a palavra, verso é "o que é", e "detalhes" traz "como_funciona" e \
+"onde_aparece". Ao corrigir, só frente e verso mudam; o resto do card fica como está.
 Na dúvida, "reter". Não corrija por gosto: estilo diferente do seu não é erro.
 Quando o card aponta um texto, ele é o que o Rafael lembrou da aula e pode ter erro: o card \
 precisa estar certo, e não repetir um engano. Se o card segue um engano do texto, retenha e \
@@ -94,10 +100,8 @@ def montar_pedido(cards: Sequence[Mapping[str, Any]]) -> str:
     textos: dict[str, str] = {}
     pedidos = []
     for card in cards:
-        pedido = {
-            campo: card.get(campo)
-            for campo in ("card_id", "conceito", "area", "nivel", "frente", "verso")
-        }
+        campos = ("card_id", "conceito", "area", "nivel", "tipo", "frente", "verso", "detalhes")
+        pedido = {campo: card.get(campo) for campo in campos}
         pedido["outras_frentes"] = card.get("outras_frentes") or []
         texto = card.get("texto_de_origem")
         if texto is not None:
