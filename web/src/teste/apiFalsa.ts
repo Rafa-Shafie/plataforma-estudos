@@ -11,6 +11,7 @@ import {
   type CardsDoConceito,
   type CardSuspenso,
   type Conceito,
+  type DetalhesDoCard,
   type Duvida,
   type DuvidaRegistrada,
   type AparelhoDoLembrete,
@@ -89,6 +90,11 @@ export function umaDuvida(id: string, parcial: Partial<Duvida> = {}): Duvida {
   };
 }
 
+/** Para o teste ver o que seguiu para a API: nada se o card não tem campos extras. */
+function sufixoDeDetalhes(detalhes: DetalhesDoCard | undefined): string {
+  return detalhes === undefined ? "" : `:detalhes=${JSON.stringify(detalhes)}`;
+}
+
 export function umCardProposto(id: string, frente = `frente ${id}`): CardDaProposta {
   return {
     id,
@@ -97,6 +103,7 @@ export function umCardProposto(id: string, frente = `frente ${id}`): CardDaPropo
     origem: "manual",
     criado_em: "2026-12-02T12:00:00-03:00",
     aguarda_conferencia: false,
+    tipo: "pergunta_resposta",
   };
 }
 
@@ -123,6 +130,7 @@ export function umSuspenso(id: string, frente = `frente ${id}`): CardSuspenso {
     area: null,
     frente,
     verso: `verso ${id}`,
+    tipo: "pergunta_resposta",
   };
 }
 
@@ -453,8 +461,9 @@ export class ApiFalsa implements Api {
     frente: string,
     verso: string,
     tratarComoNovo: boolean,
+    detalhes?: DetalhesDoCard,
   ): Promise<void> {
-    const sufixo = tratarComoNovo ? ":novo" : "";
+    const sufixo = (tratarComoNovo ? ":novo" : "") + sufixoDeDetalhes(detalhes);
     return this.acao(`corrigirCard:${cardId}:${frente}:${verso}${sufixo}`);
   }
 
@@ -485,8 +494,13 @@ export class ApiFalsa implements Api {
     return this.acao(`editarConceito:${conceitoId}:${nome}:${String(area)}${sufixo}`);
   }
 
-  editarCard(cardId: string, frente: string, verso: string): Promise<void> {
-    return this.acao(`editarCard:${cardId}:${frente}:${verso}`);
+  editarCard(
+    cardId: string,
+    frente: string,
+    verso: string,
+    detalhes?: DetalhesDoCard,
+  ): Promise<void> {
+    return this.acao(`editarCard:${cardId}:${frente}:${verso}${sufixoDeDetalhes(detalhes)}`);
   }
 
   aprovarConceito(conceitoId: string): Promise<void> {

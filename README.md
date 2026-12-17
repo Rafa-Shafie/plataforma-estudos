@@ -148,7 +148,7 @@ O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta ap
 | `consultar_conceitos` | busca o que já existe, com as frentes dos cards |
 | `listar_propostas` | o que espera a sua decisão |
 | `registrar_despejo` | guarda o que você lembrou de uma aula e propõe conceitos e cards |
-| `propor_cards` | propõe cards para um conceito que já existe |
+| `propor_cards` | propõe cards para um conceito que já existe (pergunta e resposta, múltipla escolha ou termo) |
 | `consultar_revisoes` | só leitura: vencidos, novos de hoje e o que está agendado, por conceito |
 | `consultar_historico` | só leitura: as revisões feitas num período, com id e instante |
 | `resumo_de_estudo` | só leitura: contagens por dia, nota e área, onde houve mais erro e quantos cards entraram na revisão |

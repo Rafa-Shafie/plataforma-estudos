@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import ConceitoId
@@ -25,6 +26,8 @@ class CardParaRevisar:
     verso: str
     e_novo: bool
     previa: Mapping[Nota, timedelta]
+    tipo: str = "pergunta_resposta"
+    detalhes: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -105,5 +108,7 @@ class IniciarSessao:
             frente=card.conteudo.frente,
             verso=card.conteudo.verso,
             e_novo=e_novo,
+            tipo=card.tipo.value,
+            detalhes=card.conteudo.detalhes,
             previa={nota: agenda.vence_em - agora for nota, agenda in agendas.items()},
         )

@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from estudos.plataforma.conferidor import (
+    INSTRUCOES,
     MODELO,
     Balanco,
     ConferenciaFalhou,
@@ -69,6 +70,24 @@ def test_o_pedido_manda_cada_texto_uma_vez_so() -> None:
     assert pedido["textos"] == {"texto-1": "aula"}
     assert [c.get("texto") for c in pedido["cards"]] == ["texto-1", "texto-1", None]
     assert "modelo_declarado" not in pedido["cards"][0]
+
+
+def test_o_conferente_ve_o_tipo_e_os_campos_extras_do_card() -> None:
+    multipla = {
+        **_card("m"),
+        "tipo": "multipla_escolha",
+        "detalhes": {"alternativas": ["a", "b", "c"], "correta": 1},
+    }
+
+    [enviado] = json.loads(montar_pedido([multipla]))["cards"]
+
+    assert enviado["tipo"] == "multipla_escolha"
+    assert enviado["detalhes"] == {"alternativas": ["a", "b", "c"], "correta": 1}
+
+
+def test_as_instrucoes_explicam_os_tres_tipos_de_card() -> None:
+    for tipo in ("pergunta_resposta", "multipla_escolha", "termo"):
+        assert tipo in INSTRUCOES
 
 
 def test_o_claude_vai_sem_ferramentas_sem_conectores_e_preso_ao_modelo() -> None:

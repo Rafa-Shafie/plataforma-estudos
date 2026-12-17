@@ -305,6 +305,9 @@
             "title": "Criado Em",
             "type": "string"
           },
+          "detalhes": {
+            "$ref": "#/components/schemas/DetalhesDoCard"
+          },
           "frente": {
             "title": "Frente",
             "type": "string"
@@ -328,6 +331,10 @@
             ],
             "title": "Retido Por"
           },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeCard",
+            "default": "pergunta_resposta"
+          },
           "verso": {
             "title": "Verso",
             "type": "string"
@@ -345,6 +352,9 @@
       },
       "CardDoConceitoOut": {
         "properties": {
+          "detalhes": {
+            "$ref": "#/components/schemas/DetalhesDoCard"
+          },
           "frente": {
             "title": "Frente",
             "type": "string"
@@ -356,6 +366,10 @@
           },
           "situacao": {
             "$ref": "#/components/schemas/SituacaoDoCard"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeCard",
+            "default": "pergunta_resposta"
           },
           "verso": {
             "title": "Verso",
@@ -373,6 +387,16 @@
       },
       "CardEditadoIn": {
         "properties": {
+          "detalhes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DetalhesDoCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "frente": {
             "title": "Frente",
             "type": "string"
@@ -419,6 +443,9 @@
             "title": "Criado Em",
             "type": "string"
           },
+          "detalhes": {
+            "$ref": "#/components/schemas/DetalhesDoCard"
+          },
           "frente": {
             "title": "Frente",
             "type": "string"
@@ -433,6 +460,10 @@
           },
           "situacao": {
             "$ref": "#/components/schemas/SituacaoDoCard"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeCard",
+            "default": "pergunta_resposta"
           },
           "verso": {
             "title": "Verso",
@@ -477,6 +508,9 @@
             "format": "uuid",
             "title": "Conceito Id",
             "type": "string"
+          },
+          "detalhes": {
+            "$ref": "#/components/schemas/DetalhesDoCard"
           },
           "frente": {
             "title": "Frente",
@@ -524,6 +558,10 @@
             ],
             "title": "Texto De Origem"
           },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeCard",
+            "default": "pergunta_resposta"
+          },
           "verso": {
             "title": "Verso",
             "type": "string"
@@ -557,6 +595,9 @@
             "title": "Conceito Id",
             "type": "string"
           },
+          "detalhes": {
+            "$ref": "#/components/schemas/DetalhesDoCard"
+          },
           "e_novo": {
             "title": "E Novo",
             "type": "boolean"
@@ -567,6 +608,10 @@
           },
           "previa": {
             "$ref": "#/components/schemas/PreviaOut"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeCard",
+            "default": "pergunta_resposta"
           },
           "verso": {
             "title": "Verso",
@@ -611,9 +656,16 @@
             "title": "Conceito Id",
             "type": "string"
           },
+          "detalhes": {
+            "$ref": "#/components/schemas/DetalhesDoCard"
+          },
           "frente": {
             "title": "Frente",
             "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeCard",
+            "default": "pergunta_resposta"
           },
           "verso": {
             "title": "Verso",
@@ -1053,6 +1105,16 @@
       },
       "CorrecaoIn": {
         "properties": {
+          "detalhes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DetalhesDoCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "frente": {
             "title": "Frente",
             "type": "string"
@@ -1082,6 +1144,60 @@
         ],
         "title": "DesfechoDaDuvida",
         "type": "string"
+      },
+      "DetalhesDoCard": {
+        "description": "Os campos de cada tipo de card (ADR 0056). Os que o tipo não usa ficam vazios.",
+        "properties": {
+          "alternativas": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternativas"
+          },
+          "como_funciona": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Como Funciona"
+          },
+          "correta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correta"
+          },
+          "onde_aparece": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Onde Aparece"
+          }
+        },
+        "title": "DetalhesDoCard",
+        "type": "object"
       },
       "DiaDeRevisaoOut": {
         "properties": {
@@ -2538,6 +2654,16 @@
         ],
         "title": "TesteOut",
         "type": "object"
+      },
+      "TipoDeCard": {
+        "description": "Lacuna e os tipos da F4 entram quando forem usados (ADR 0036).",
+        "enum": [
+          "pergunta_resposta",
+          "multipla_escolha",
+          "termo"
+        ],
+        "title": "TipoDeCard",
+        "type": "string"
       },
       "TipoDeErro": {
         "enum": [

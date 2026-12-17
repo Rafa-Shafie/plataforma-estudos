@@ -8,6 +8,8 @@ export type Sessao = components["schemas"]["SessaoOut"];
 export type Conceito = components["schemas"]["ConceitoOut"];
 export type CardsDoConceito = components["schemas"]["CardsDoConceitoOut"];
 export type CardDoConceito = components["schemas"]["CardDoConceitoOut"];
+export type TipoDeCard = components["schemas"]["TipoDeCard"];
+export type DetalhesDoCard = components["schemas"]["DetalhesDoCard"];
 export type CardParaRevisar = components["schemas"]["CardParaRevisarOut"];
 export type Nota = components["schemas"]["Nota"];
 export type Confianca = components["schemas"]["Confianca"];
@@ -77,7 +79,13 @@ export interface ApiDeAprovacao {
     area: string | null,
     nivel: NivelDoConceito | null,
   ): Promise<void>;
-  editarCard(cardId: string, frente: string, verso: string): Promise<void>;
+  /** Sem `detalhes`, os campos do tipo (alternativas, camadas) ficam como estão (ADR 0056). */
+  editarCard(
+    cardId: string,
+    frente: string,
+    verso: string,
+    detalhes?: DetalhesDoCard,
+  ): Promise<void>;
   aprovarConceito(conceitoId: string): Promise<void>;
   aprovarConceitoComCards(conceitoId: string): Promise<void>;
   descartarConceito(conceitoId: string): Promise<void>;
@@ -89,6 +97,7 @@ export interface ApiDeAprovacao {
     frente: string,
     verso: string,
     tratarComoNovo: boolean,
+    detalhes?: DetalhesDoCard,
   ): Promise<void>;
   reativarCard(cardId: string): Promise<void>;
   suspenderCard(cardId: string): Promise<void>;
@@ -282,11 +291,11 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         }),
       ),
     listarSuspensos: () => comDados(() => cliente.GET("/api/suspensos")),
-    corrigirCard: (cardId, frente, verso, tratarComoNovo) =>
+    corrigirCard: (cardId, frente, verso, tratarComoNovo, detalhes) =>
       semDados(() =>
         cliente.PUT("/api/cards/{card_id}/correcao", {
           ...noCard(cardId),
-          body: { frente, verso, tratar_como_novo: tratarComoNovo },
+          body: { frente, verso, tratar_como_novo: tratarComoNovo, detalhes },
         }),
       ),
     reativarCard: (cardId) =>
@@ -328,9 +337,12 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
           body: { nome, area, nivel },
         }),
       ),
-    editarCard: (cardId, frente, verso) =>
+    editarCard: (cardId, frente, verso, detalhes) =>
       semDados(() =>
-        cliente.PUT("/api/cards/{card_id}", { ...noCard(cardId), body: { frente, verso } }),
+        cliente.PUT("/api/cards/{card_id}", {
+          ...noCard(cardId),
+          body: { frente, verso, detalhes },
+        }),
       ),
     aprovarConceito: (conceitoId) =>
       semDados(() => cliente.POST("/api/conceitos/{conceito_id}/aprovar", noConceito(conceitoId))),

@@ -15,7 +15,7 @@ from estudos.pratica.aplicacao.erros import ConceitoDescartado, ConceitoInexiste
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard
 from estudos.pratica.dominio.card import Card
-from estudos.pratica.dominio.conteudo import PerguntaResposta
+from estudos.pratica.dominio.conteudo import montar_conteudo
 
 TAMANHO_MAXIMO_DO_MODELO = 100
 
@@ -53,7 +53,9 @@ class ProporCards:
             Card.propor(
                 id=CardId(self._ids.novo()),
                 conceito_id=conceito_id,
-                conteudo=PerguntaResposta(frente=pedido.frente, verso=pedido.verso),
+                conteudo=montar_conteudo(
+                    pedido.tipo, frente=pedido.frente, verso=pedido.verso, detalhes=pedido.detalhes
+                ),
                 origem=origem,
                 criado_em=agora,
                 modelo_declarado=(pedido.modelo or "").strip()[:TAMANHO_MAXIMO_DO_MODELO] or None,

@@ -62,8 +62,20 @@ describe("página do conceito", () => {
     const api = umaApi();
     api.cardsDoConceito = cards({
       cards: [
-        { id: "k1", frente: "O que é um heap?", verso: "Uma árvore.", situacao: "ativo" },
-        { id: "k2", frente: "Custo de inserir?", verso: "O(log n).", situacao: "proposto" },
+        {
+          id: "k1",
+          frente: "O que é um heap?",
+          verso: "Uma árvore.",
+          situacao: "ativo",
+          tipo: "pergunta_resposta",
+        },
+        {
+          id: "k2",
+          frente: "Custo de inserir?",
+          verso: "O(log n).",
+          situacao: "proposto",
+          tipo: "pergunta_resposta",
+        },
       ],
       suspensos: 1,
       arquivados: 2,
@@ -148,5 +160,37 @@ describe("página do conceito", () => {
     await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
 
     expect(await screen.findByRole("link", { name: "Heap" })).toBeInTheDocument();
+  });
+});
+
+describe("página do conceito com múltipla escolha (ADR 0056)", () => {
+  it("mostra as alternativas e só diz qual é a certa depois de pedir a resposta", async () => {
+    const api = umaApi();
+    api.cardsDoConceito = cards({
+      cards: [
+        {
+          id: "m1",
+          frente: "Qual estrutura tem a propriedade de heap?",
+          verso: "A árvore binária completa.",
+          situacao: "ativo",
+          tipo: "multipla_escolha",
+          detalhes: { alternativas: ["Árvore binária", "Fila", "Pilha"], correta: 0 },
+        },
+      ],
+    });
+    const usuario = userEvent.setup();
+    render(<Conceitos api={api} conceitoId="c1" />);
+
+    const card = await screen.findByRole("article", {
+      name: "Qual estrutura tem a propriedade de heap?",
+    });
+    expect(within(card).getByText("Fila")).toBeInTheDocument();
+    expect(within(card).queryByText("(certa)")).not.toBeInTheDocument();
+    expect(within(card).queryByText("A árvore binária completa.")).not.toBeInTheDocument();
+
+    await usuario.click(within(card).getByRole("button", { name: "Ver resposta" }));
+
+    expect(within(card).getByText("(certa)")).toBeInTheDocument();
+    expect(within(card).getByText("A árvore binária completa.")).toBeInTheDocument();
   });
 });

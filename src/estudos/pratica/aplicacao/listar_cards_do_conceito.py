@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, ConsultaDeConceitos
 from estudos.pratica.aplicacao.erros import ConceitoInexistente
@@ -17,6 +19,8 @@ class CardDoConceito:
     frente: str
     verso: str
     situacao: SituacaoDoCard
+    tipo: str = "pergunta_resposta"
+    detalhes: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -62,6 +66,8 @@ class ListarCardsDoConceito:
                     frente=card.conteudo.frente,
                     verso=card.conteudo.verso,
                     situacao=card.situacao,
+                    tipo=card.tipo.value,
+                    detalhes=card.conteudo.detalhes,
                 )
                 for card in a_vista
             ),

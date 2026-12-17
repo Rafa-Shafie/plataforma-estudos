@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +20,7 @@ function umCard(frente: string, eNovo = false): CardParaRevisar {
     frente,
     verso: `verso de ${frente}`,
     e_novo: eNovo,
+    tipo: "pergunta_resposta",
     // 1 min, 10 min, 3 dias, 8 dias
     previa: { errei: 60, dificil: 600, bom: 259_200, facil: 691_200 },
   };
@@ -632,5 +633,87 @@ describe("prévia do intervalo e desfazer (ADR 0032)", () => {
     );
     expect(screen.queryByRole("button", { name: /desfazer/i })).not.toBeInTheDocument();
     expect(screen.getByText("b")).toBeInTheDocument();
+  });
+});
+
+function umaMultipla(frente: string): CardParaRevisar {
+  return {
+    ...umCard(frente),
+    tipo: "multipla_escolha",
+    detalhes: { alternativas: ["Árvore binária", "Fila", "Pilha", "Grafo"], correta: 0 },
+  };
+}
+
+function umTermo(frente: string): CardParaRevisar {
+  return {
+    ...umCard(frente),
+    tipo: "termo",
+    detalhes: { como_funciona: "Uma chave evita aplicar duas vezes.", onde_aparece: "Pagamentos." },
+  };
+}
+
+describe("Revisao de múltipla escolha e de termo (ADR 0056)", () => {
+  it("mostra as alternativas, e tocar numa delas revela a resposta e marca a certa", async () => {
+    const api = new ApiFalsa(umaSessao({ novos: [umaMultipla("Qual é o heap?")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+
+    await screen.findByText("Qual é o heap?");
+    const alternativas = within(screen.getByRole("list", { name: "Alternativas" }));
+    expect(alternativas.getAllByRole("button")).toHaveLength(4);
+    expect(screen.queryByText("verso de Qual é o heap?")).not.toBeInTheDocument();
+
+    await usuario.click(alternativas.getByRole("button", { name: /Árvore binária/ }));
+
+    expect(screen.getByText("verso de Qual é o heap?")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Você acertou.");
+    expect(alternativas.getByRole("button", { name: /Árvore binária.*certa/ })).toBeDisabled();
+    expect(screen.queryByText("sugerido")).not.toBeInTheDocument();
+  });
+
+  it("errar uma alternativa sugere Errei, mas quem escolhe a nota é ele", async () => {
+    const api = new ApiFalsa(umaSessao({ novos: [umaMultipla("Qual é o heap?")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("Qual é o heap?");
+
+    await usuario.click(screen.getByRole("button", { name: /Fila/ }));
+
+    expect(screen.getByRole("status")).toHaveTextContent("Você errou.");
+    expect(screen.getByRole("button", { name: /Fila.*a sua/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Árvore binária.*certa/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Errei.*sugerido/ })).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /Difícil/ }));
+    expect(api.respostas).toEqual([
+      { cardId: "id-Qual é o heap?", nota: "dificil", confianca: undefined },
+    ]);
+  });
+
+  it("pedir a resposta sem escolher também sugere Errei", async () => {
+    const api = new ApiFalsa(umaSessao({ novos: [umaMultipla("Qual é o heap?")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("Qual é o heap?");
+
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+
+    expect(screen.getByRole("status")).toHaveTextContent("Você não escolheu uma alternativa.");
+    expect(screen.getByRole("button", { name: /Errei.*sugerido/ })).toBeInTheDocument();
+  });
+
+  it("termo pede para explicar e revela as três camadas de uma vez", async () => {
+    const api = new ApiFalsa(umaSessao({ novos: [umTermo("Idempotência")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+
+    expect(await screen.findByText("Explique com as suas palavras:")).toBeInTheDocument();
+    expect(screen.queryByText("Como funciona")).not.toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+
+    expect(screen.getByText("verso de Idempotência")).toBeInTheDocument();
+    expect(screen.getByText("Uma chave evita aplicar duas vezes.")).toBeInTheDocument();
+    expect(screen.getByText("Pagamentos.")).toBeInTheDocument();
+    expect(screen.queryByText("sugerido")).not.toBeInTheDocument();
   });
 });

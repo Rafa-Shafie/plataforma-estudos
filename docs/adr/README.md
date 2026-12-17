@@ -63,3 +63,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0053](0053-diario-de-duvidas.md) | Diário de dúvidas | Aceita |
 | [0054](0054-caderno-de-erros.md) | Caderno de erros | Aceita |
 | [0055](0055-lembrete-de-revisao.md) | Lembrete de revisão no iPhone | Aceita |
+| [0056](0056-card-de-multipla-escolha-e-de-termo.md) | Card de múltipla escolha e card de termo | Aceita |

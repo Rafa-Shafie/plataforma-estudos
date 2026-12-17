@@ -26,8 +26,13 @@ export const GRUPOS_DE_FERRAMENTAS: { titulo: string; ferramentas: Ferramenta[] 
       {
         nome: "propor_cards",
         titulo: "Pedir mais cards de um conceito",
-        peca: ["Faça mais três cards sobre idempotência no Sabiá."],
-        acontece: "Propõe cards para um conceito que já existe, sem repetir as perguntas.",
+        peca: [
+          "Faça mais três cards sobre idempotência no Sabiá.",
+          "Faça uma questão de múltipla escolha sobre heap, escrita por você.",
+          "Crie um card de termo para idempotência.",
+        ],
+        acontece:
+          "Propõe cards para um conceito que já existe, sem repetir as perguntas. Pode ser pergunta e resposta, múltipla escolha (de 3 a 5 alternativas, nunca copiada de lista, simulado ou prova) ou termo (o que é, como funciona e onde aparece).",
       },
       {
         nome: "consultar_conceitos",
@@ -149,6 +154,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
     faz: [
       "Antes de ver a resposta, marque a confiança (opcional); depois dê a nota. Cada botão diz em quanto tempo o card volta.",
       "Desfazer anula a última resposta.",
+      "Múltipla escolha: toque numa alternativa para ver a resposta; o app sugere “Errei” se você errou ou pulou, mas a nota é sua. Termo: explique com as suas palavras e depois veja as três camadas.",
       "“Está errado” tira o card da revisão sem apagar.",
       "Cumprida a meta de cards novos do dia, dá para continuar.",
       "No teclado: espaço mostra a resposta, 1 a 4 dão a nota, Z desfaz.",

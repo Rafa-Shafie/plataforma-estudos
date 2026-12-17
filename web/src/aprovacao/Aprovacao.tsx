@@ -10,10 +10,15 @@ import {
   type Automacao,
   type CardDaProposta,
   type CardSuspenso,
+  type DetalhesDoCard,
   type NivelDoConceito,
   type PropostaNova,
   type PropostasDoConceito,
+  type TipoDeCard,
 } from "../api/cliente";
+import { CamposDoTipo } from "../cards/CamposDoTipo";
+import { CardLegivel } from "../cards/CardLegivel";
+import { montarDetalhes, rascunhoDe, ROTULOS_DO_TIPO } from "../cards/detalhes";
 import { contar } from "../texto";
 import { SecaoDoArquivo } from "./Arquivo";
 import { AprovarTudo, EntrouSozinho, Interruptor, UltimoLote } from "./Automacao";
@@ -402,11 +407,15 @@ function CardProposto({ card, conceitoAprovado, api, ocupado, executar }: PropsD
   if (editando) {
     return (
       <FormularioDeCard
+        tipo={card.tipo}
         frente={card.frente}
         verso={card.verso}
+        detalhes={card.detalhes}
         ocupado={ocupado}
-        aoSalvar={async (frente, verso) => {
-          if (await executar(() => api.editarCard(card.id, frente, verso))) setEditando(false);
+        aoSalvar={async (frente, verso, detalhes) => {
+          if (await executar(() => api.editarCard(card.id, frente, verso, detalhes))) {
+            setEditando(false);
+          }
         }}
         aoCancelar={() => {
           setEditando(false);
@@ -417,8 +426,12 @@ function CardProposto({ card, conceitoAprovado, api, ocupado, executar }: PropsD
 
   return (
     <article className="card-proposto" aria-label={`Card: ${card.frente}`}>
-      <p className="frente">{card.frente}</p>
-      <p className="verso">{card.verso}</p>
+      <CardLegivel
+        tipo={card.tipo}
+        frente={card.frente}
+        verso={card.verso}
+        detalhes={card.detalhes}
+      />
       {card.retido_por != null && <p className="retido">Ficou aqui: {card.retido_por}</p>}
       {card.aguarda_conferencia && (
         <p className="dica">Esperando a conferência do Claude. Se quiser, decida você.</p>
@@ -500,9 +513,9 @@ function CardSuspensoNaLista({
       <FormularioDeCorrecao
         card={card}
         ocupado={ocupado}
-        aoSalvar={async (frente, verso, tratarComoNovo) => {
+        aoSalvar={async (frente, verso, tratarComoNovo, detalhes) => {
           const deuCerto = await executar(async () => {
-            await api.corrigirCard(card.card_id, frente, verso, tratarComoNovo);
+            await api.corrigirCard(card.card_id, frente, verso, tratarComoNovo, detalhes);
             await api.reativarCard(card.card_id);
           });
           if (deuCerto) setCorrigindo(false);
@@ -517,8 +530,12 @@ function CardSuspensoNaLista({
   return (
     <article className="card-proposto" aria-label={`Fora da revisão: ${card.frente}`}>
       <p className="area">{card.conceito}</p>
-      <p className="frente">{card.frente}</p>
-      <p className="verso">{card.verso}</p>
+      <CardLegivel
+        tipo={card.tipo}
+        frente={card.frente}
+        verso={card.verso}
+        detalhes={card.detalhes}
+      />
       <div className="acoes">
         <button
           type="button"
@@ -550,21 +567,35 @@ function FormularioDeCorrecao({
 }: {
   card: CardSuspenso;
   ocupado: boolean;
-  aoSalvar: (frente: string, verso: string, tratarComoNovo: boolean) => Promise<void>;
+  aoSalvar: (
+    frente: string,
+    verso: string,
+    tratarComoNovo: boolean,
+    detalhes: DetalhesDoCard | undefined,
+  ) => Promise<void>;
   aoCancelar: () => void;
 }) {
   const [frente, setFrente] = useState(card.frente);
   const [verso, setVerso] = useState(card.verso);
+  const [rascunho, setRascunho] = useState(() => rascunhoDe(card.detalhes));
+  const [aviso, setAviso] = useState<string | null>(null);
   const [tratarComoNovo, setTratarComoNovo] = useState(false);
+  const rotulos = ROTULOS_DO_TIPO[card.tipo];
+
+  function salvar() {
+    const montagem = montarDetalhes(card.tipo, rascunho);
+    if (!montagem.ok) {
+      setAviso(montagem.erro);
+      return;
+    }
+    setAviso(null);
+    void aoSalvar(frente, verso, tratarComoNovo, montagem.detalhes);
+  }
 
   return (
-    <form
-      className="formulario"
-      aria-label="Corrigir card"
-      onSubmit={aoEnviarFormulario(() => void aoSalvar(frente, verso, tratarComoNovo))}
-    >
+    <form className="formulario" aria-label="Corrigir card" onSubmit={aoEnviarFormulario(salvar)}>
       <label>
-        Frente
+        {rotulos.frente}
         <textarea
           value={frente}
           required
@@ -575,7 +606,7 @@ function FormularioDeCorrecao({
         />
       </label>
       <label>
-        Verso
+        {rotulos.verso}
         <textarea
           value={verso}
           required
@@ -585,6 +616,12 @@ function FormularioDeCorrecao({
           }}
         />
       </label>
+      <CamposDoTipo tipo={card.tipo} valor={rascunho} aoMudar={setRascunho} />
+      {aviso !== null && (
+        <p role="alert" className="erro">
+          {aviso}
+        </p>
+      )}
       <label className="marcar">
         <input
           type="checkbox"
@@ -680,25 +717,36 @@ function FormularioDeConceito(props: PropsDoFormularioDeConceito) {
 }
 
 interface PropsDoFormularioDeCard {
+  tipo: TipoDeCard;
   frente: string;
   verso: string;
+  detalhes: DetalhesDoCard | undefined;
   ocupado: boolean;
-  aoSalvar: (frente: string, verso: string) => Promise<void>;
+  aoSalvar: (frente: string, verso: string, detalhes: DetalhesDoCard | undefined) => Promise<void>;
   aoCancelar: () => void;
 }
 
 function FormularioDeCard(props: PropsDoFormularioDeCard) {
   const [frente, setFrente] = useState(props.frente);
   const [verso, setVerso] = useState(props.verso);
+  const [rascunho, setRascunho] = useState(() => rascunhoDe(props.detalhes));
+  const [aviso, setAviso] = useState<string | null>(null);
+  const rotulos = ROTULOS_DO_TIPO[props.tipo];
+
+  function salvar() {
+    const montagem = montarDetalhes(props.tipo, rascunho);
+    if (!montagem.ok) {
+      setAviso(montagem.erro);
+      return;
+    }
+    setAviso(null);
+    void props.aoSalvar(frente, verso, montagem.detalhes);
+  }
 
   return (
-    <form
-      className="formulario"
-      aria-label="Editar card"
-      onSubmit={aoEnviarFormulario(() => void props.aoSalvar(frente, verso))}
-    >
+    <form className="formulario" aria-label="Editar card" onSubmit={aoEnviarFormulario(salvar)}>
       <label>
-        Frente
+        {rotulos.frente}
         <textarea
           value={frente}
           required
@@ -709,7 +757,7 @@ function FormularioDeCard(props: PropsDoFormularioDeCard) {
         />
       </label>
       <label>
-        Verso
+        {rotulos.verso}
         <textarea
           value={verso}
           required
@@ -719,6 +767,12 @@ function FormularioDeCard(props: PropsDoFormularioDeCard) {
           }}
         />
       </label>
+      <CamposDoTipo tipo={props.tipo} valor={rascunho} aoMudar={setRascunho} />
+      {aviso !== null && (
+        <p role="alert" className="erro">
+          {aviso}
+        </p>
+      )}
       <BotoesDoFormulario rotulo="Salvar" ocupado={props.ocupado} aoCancelar={props.aoCancelar} />
     </form>
   );

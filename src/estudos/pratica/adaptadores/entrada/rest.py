@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from datetime import date, datetime, timedelta
-from typing import Protocol
+from typing import Any, Protocol
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -73,6 +73,7 @@ from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.dominio.card import SituacaoDoCard
 from estudos.pratica.dominio.conferencia import Veredito
+from estudos.pratica.dominio.conteudo import TipoDeCard
 from estudos.pratica.dominio.erros import (
     CardNaoEstaAtivo,
     ConteudoDeCardInvalido,
@@ -176,6 +177,23 @@ class CasosDeUsoDePratica(Protocol):
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDePratica]]
 
 
+class DetalhesDoCard(BaseModel):
+    """Os campos de cada tipo de card (ADR 0056). Os que o tipo não usa ficam vazios."""
+
+    alternativas: list[str] | None = None
+    """Múltipla escolha: de 3 a 5 alternativas."""
+    correta: int | None = None
+    """Múltipla escolha: a posição (a partir de 0) da alternativa certa."""
+    como_funciona: str | None = None
+    """Termo: a segunda camada ("o que é" é o verso)."""
+    onde_aparece: str | None = None
+    """Termo: a terceira camada."""
+
+
+def _detalhes_de_entrada(detalhes: DetalhesDoCard | None) -> dict[str, Any] | None:
+    return None if detalhes is None else detalhes.model_dump(exclude_none=True)
+
+
 class PreviaOut(BaseModel):
     """Quanto tempo cada nota deixaria o card sem vencer, em segundos (ADR 0032)."""
 
@@ -192,6 +210,8 @@ class CardParaRevisarOut(BaseModel):
     verso: str
     e_novo: bool
     previa: PreviaOut
+    tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
+    detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
 
 
 class SessaoOut(BaseModel):
@@ -234,6 +254,8 @@ class CardOut(BaseModel):
     origem: OrigemDoCard
     situacao: SituacaoDoCard
     criado_em: datetime
+    tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
+    detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
 
 
 class CardDoConceitoOut(BaseModel):
@@ -241,6 +263,8 @@ class CardDoConceitoOut(BaseModel):
     frente: str
     verso: str
     situacao: SituacaoDoCard
+    tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
+    detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
 
 
 class CardsDoConceitoOut(BaseModel):
@@ -267,6 +291,8 @@ class CardsCriadosOut(BaseModel):
 class CardEditadoIn(BaseModel):
     frente: str
     verso: str
+    detalhes: DetalhesDoCard | None = None
+    """Vazio: os campos do tipo ficam como estão."""
 
 
 class AutomacaoIn(BaseModel):
@@ -320,6 +346,8 @@ class CardParaConferirOut(BaseModel):
     modelo_declarado: str | None
     outras_frentes: list[str]
     texto_de_origem: str | None
+    tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
+    detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
 
 
 class ParecerIn(BaseModel):
@@ -347,6 +375,8 @@ class CardsDevolvidosOut(BaseModel):
 class CorrecaoIn(BaseModel):
     frente: str
     verso: str
+    detalhes: DetalhesDoCard | None = None
+    """Vazio: os campos do tipo ficam como estão."""
     tratar_como_novo: bool = False
 
 
@@ -357,6 +387,8 @@ class CardSuspensoOut(BaseModel):
     area: str | None
     frente: str
     verso: str
+    tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
+    detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
 
 
 class CardsAprovadosOut(BaseModel):
@@ -404,6 +436,8 @@ class CardDaPropostaOut(BaseModel):
     retido_por: str | None = None
     """Por que a aprovação automática o deixou na fila."""
     aguarda_conferencia: bool = False
+    tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
+    detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
 
 
 class PropostasDoConceitoOut(BaseModel):
@@ -424,6 +458,8 @@ def _para_revisar(card: CardParaRevisar) -> CardParaRevisarOut:
         frente=card.frente,
         verso=card.verso,
         e_novo=card.e_novo,
+        tipo=TipoDeCard(card.tipo),
+        detalhes=DetalhesDoCard.model_validate(card.detalhes),
         previa=PreviaOut(
             errei=_segundos(card.previa[Nota.ERREI]),
             dificil=_segundos(card.previa[Nota.DIFICIL]),
@@ -453,6 +489,8 @@ def _propostas(propostas: PropostasDoConceito) -> PropostasDoConceitoOut:
                 criado_em=card.criado_em,
                 retido_por=card.retido_por,
                 aguarda_conferencia=card.aguarda_conferencia,
+                tipo=TipoDeCard(card.tipo),
+                detalhes=DetalhesDoCard.model_validate(card.detalhes),
             )
             for card in propostas.cards
         ],
@@ -513,6 +551,8 @@ def criar_router(transacao: Transacao) -> APIRouter:
                 origem=card.origem,
                 situacao=card.situacao,
                 criado_em=card.criado_em,
+                tipo=TipoDeCard(card.tipo),
+                detalhes=DetalhesDoCard.model_validate(card.detalhes),
             )
             for card in cards
         ]
@@ -537,7 +577,12 @@ def criar_router(transacao: Transacao) -> APIRouter:
         return CardsDoConceitoOut(
             cards=[
                 CardDoConceitoOut(
-                    id=card.card_id, frente=card.frente, verso=card.verso, situacao=card.situacao
+                    id=card.card_id,
+                    frente=card.frente,
+                    verso=card.verso,
+                    situacao=card.situacao,
+                    tipo=TipoDeCard(card.tipo),
+                    detalhes=DetalhesDoCard.model_validate(card.detalhes),
                 )
                 for card in lista.cards
             ],
@@ -561,7 +606,10 @@ def criar_router(transacao: Transacao) -> APIRouter:
         """Corrige frente e verso. Só enquanto o card está proposto (ADR 0024)."""
         with transacao() as casos:
             casos.editar_card().executar(
-                card_id=CardId(card_id), frente=pedido.frente, verso=pedido.verso
+                card_id=CardId(card_id),
+                frente=pedido.frente,
+                verso=pedido.verso,
+                detalhes=_detalhes_de_entrada(pedido.detalhes),
             )
 
     # --- aprovação automática (ADR 0042) ---
@@ -643,6 +691,7 @@ def criar_router(transacao: Transacao) -> APIRouter:
                 card_id=CardId(card_id),
                 frente=pedido.frente,
                 verso=pedido.verso,
+                detalhes=_detalhes_de_entrada(pedido.detalhes),
                 tratar_como_novo=pedido.tratar_como_novo,
             )
 

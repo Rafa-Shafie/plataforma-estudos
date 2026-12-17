@@ -1053,6 +1053,7 @@ export interface components {
              * Format: date-time
              */
             criado_em: string;
+            detalhes?: components["schemas"]["DetalhesDoCard"];
             /** Frente */
             frente: string;
             /**
@@ -1063,11 +1064,14 @@ export interface components {
             origem: components["schemas"]["OrigemDoCard"];
             /** Retido Por */
             retido_por?: string | null;
+            /** @default pergunta_resposta */
+            tipo: components["schemas"]["TipoDeCard"];
             /** Verso */
             verso: string;
         };
         /** CardDoConceitoOut */
         CardDoConceitoOut: {
+            detalhes?: components["schemas"]["DetalhesDoCard"];
             /** Frente */
             frente: string;
             /**
@@ -1076,11 +1080,14 @@ export interface components {
              */
             id: string;
             situacao: components["schemas"]["SituacaoDoCard"];
+            /** @default pergunta_resposta */
+            tipo: components["schemas"]["TipoDeCard"];
             /** Verso */
             verso: string;
         };
         /** CardEditadoIn */
         CardEditadoIn: {
+            detalhes?: components["schemas"]["DetalhesDoCard"] | null;
             /** Frente */
             frente: string;
             /** Verso */
@@ -1105,6 +1112,7 @@ export interface components {
              * Format: date-time
              */
             criado_em: string;
+            detalhes?: components["schemas"]["DetalhesDoCard"];
             /** Frente */
             frente: string;
             /**
@@ -1114,6 +1122,8 @@ export interface components {
             id: string;
             origem: components["schemas"]["OrigemDoCard"];
             situacao: components["schemas"]["SituacaoDoCard"];
+            /** @default pergunta_resposta */
+            tipo: components["schemas"]["TipoDeCard"];
             /** Verso */
             verso: string;
         };
@@ -1133,6 +1143,7 @@ export interface components {
              * Format: uuid
              */
             conceito_id: string;
+            detalhes?: components["schemas"]["DetalhesDoCard"];
             /** Frente */
             frente: string;
             /** Modelo Declarado */
@@ -1143,6 +1154,8 @@ export interface components {
             outras_frentes: string[];
             /** Texto De Origem */
             texto_de_origem: string | null;
+            /** @default pergunta_resposta */
+            tipo: components["schemas"]["TipoDeCard"];
             /** Verso */
             verso: string;
         };
@@ -1158,11 +1171,14 @@ export interface components {
              * Format: uuid
              */
             conceito_id: string;
+            detalhes?: components["schemas"]["DetalhesDoCard"];
             /** E Novo */
             e_novo: boolean;
             /** Frente */
             frente: string;
             previa: components["schemas"]["PreviaOut"];
+            /** @default pergunta_resposta */
+            tipo: components["schemas"]["TipoDeCard"];
             /** Verso */
             verso: string;
         };
@@ -1182,8 +1198,11 @@ export interface components {
              * Format: uuid
              */
             conceito_id: string;
+            detalhes?: components["schemas"]["DetalhesDoCard"];
             /** Frente */
             frente: string;
+            /** @default pergunta_resposta */
+            tipo: components["schemas"]["TipoDeCard"];
             /** Verso */
             verso: string;
         };
@@ -1323,6 +1342,7 @@ export interface components {
         };
         /** CorrecaoIn */
         CorrecaoIn: {
+            detalhes?: components["schemas"]["DetalhesDoCard"] | null;
             /** Frente */
             frente: string;
             /**
@@ -1338,6 +1358,20 @@ export interface components {
          * @enum {string}
          */
         DesfechoDaDuvida: "criada" | "ja_registrada" | "descartada";
+        /**
+         * DetalhesDoCard
+         * @description Os campos de cada tipo de card (ADR 0056). Os que o tipo não usa ficam vazios.
+         */
+        DetalhesDoCard: {
+            /** Alternativas */
+            alternativas?: string[] | null;
+            /** Como Funciona */
+            como_funciona?: string | null;
+            /** Correta */
+            correta?: number | null;
+            /** Onde Aparece */
+            onde_aparece?: string | null;
+        };
         /** DiaDeRevisaoOut */
         DiaDeRevisaoOut: {
             /** Cards */
@@ -1916,6 +1950,12 @@ export interface components {
             /** Entregue */
             entregue: boolean;
         };
+        /**
+         * TipoDeCard
+         * @description Lacuna e os tipos da F4 entram quando forem usados (ADR 0036).
+         * @enum {string}
+         */
+        TipoDeCard: "pergunta_resposta" | "multipla_escolha" | "termo";
         /**
          * TipoDeErro
          * @enum {string}

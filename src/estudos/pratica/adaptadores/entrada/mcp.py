@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from typing import Annotated, Any, Protocol
+from typing import Annotated, Any, Literal, Protocol
 from uuid import UUID
 
 from mcp.server.mcpserver import MCPServer
@@ -53,6 +53,12 @@ DESCRICAO_DE_PROPOR = (
 DESCRICAO_DE_MODELO = (
     "O nome do modelo que escreveu os cards, como você se identifica. Fica registrado."
 )
+DESCRICAO_DO_TIPO = (
+    "pergunta_resposta (o padrão), multipla_escolha ou termo. "
+    "multipla_escolha: frente é o enunciado, verso explica a alternativa certa, e vão "
+    "alternativas e correta; escreva a questão você mesmo, nunca copie de lista, simulado ou "
+    "prova. termo: frente é a palavra, verso é o que é, e vão como_funciona e onde_aparece."
+)
 DESCRICAO_DE_DUVIDOSO = (
     "Marque quando não tiver certeza do verso: o card espera o Rafael conferir. "
     "Nunca faz um card entrar."
@@ -74,6 +80,32 @@ class CardIn(BaseModel):
     frente: str = Field(description="A pergunta que o Rafael tenta responder de memória.")
     verso: str = Field(description="A resposta.")
     duvidoso: bool = Field(default=False, description=DESCRICAO_DE_DUVIDOSO)
+    tipo: Literal["pergunta_resposta", "multipla_escolha", "termo"] = Field(
+        default="pergunta_resposta", description=DESCRICAO_DO_TIPO
+    )
+    alternativas: list[str] | None = Field(
+        default=None,
+        description="Só em multipla_escolha: de 3 a 5 alternativas, diferentes entre si.",
+    )
+    correta: int | None = Field(
+        default=None,
+        description="Só em multipla_escolha: a posição da alternativa certa, a partir de 0.",
+    )
+    como_funciona: str | None = Field(
+        default=None, description="Só em termo: como o mecanismo funciona."
+    )
+    onde_aparece: str | None = Field(
+        default=None, description="Só em termo: onde o Rafael vai encontrá-lo na prática."
+    )
+
+    def detalhes(self) -> dict[str, Any]:
+        campos = {
+            "alternativas": self.alternativas,
+            "correta": self.correta,
+            "como_funciona": self.como_funciona,
+            "onde_aparece": self.onde_aparece,
+        }
+        return {nome: valor for nome, valor in campos.items() if valor is not None}
 
 
 class ConceitoEncontradoOut(BaseModel):
@@ -201,7 +233,14 @@ def registrar_ferramentas(servidor: MCPServer[Any], transacao: Transacao) -> Non
             propostos = casos.propor_cards_sem_repetir().executar(
                 conceito_id=ConceitoId(conceito_id),
                 cards=[
-                    CardProposto(frente=c.frente, verso=c.verso, duvidoso=c.duvidoso, modelo=modelo)
+                    CardProposto(
+                        frente=c.frente,
+                        verso=c.verso,
+                        tipo=c.tipo,
+                        detalhes=c.detalhes(),
+                        duvidoso=c.duvidoso,
+                        modelo=modelo,
+                    )
                     for c in cards
                 ],
                 origem=OrigemDoCard.ASSISTENTE,
