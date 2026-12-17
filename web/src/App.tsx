@@ -107,6 +107,14 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
         )}
         {aba("#/progresso", "Progresso", "progresso", tela === "progresso")}
       </nav>
+      {pendentes !== null && pendentes > 0 && (
+        <aside className="esperando" aria-label="Esperando você">
+          <h2>Esperando você</h2>
+          <p>
+            <a href="#/aprovar">{descreverPendentes(pendentes)}</a>
+          </p>
+        </aside>
+      )}
       {tela === "revisar" && <Revisao api={api} />}
       {tela === "lembrete" && <Lembrete api={api} />}
       {tela === "aprender" &&
@@ -130,3 +138,6 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
     </>
   );
 }
+
+const descreverPendentes = (n: number): string =>
+  n === 1 ? "1 card para aprovar" : `${String(n)} cards para aprovar`;

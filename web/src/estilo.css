@@ -13,6 +13,10 @@
   --dificil: #b35400;
   --bom: #1f7a3a;
   --facil: #2f5bd3;
+  --errei-fundo: #fdecea;
+  --dificil-fundo: #fff1e5;
+  --bom-fundo: #e7f5ec;
+  --facil-fundo: #e8eefc;
   --raio: 18px;
   --fonte-titulo: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
   font-family:
@@ -42,6 +46,10 @@
     --dificil: #f5b54a;
     --bom: #6fdb98;
     --facil: #9db5ff;
+    --errei-fundo: #3a1a1f;
+    --dificil-fundo: #3a2a14;
+    --bom-fundo: #12301f;
+    --facil-fundo: #22305a;
   }
 }
 
@@ -1183,4 +1191,185 @@ kbd {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* Novo visual (ADR 0057): revisão */
+.nota {
+  background: var(--fundo-da-nota);
+  border-radius: 14px;
+}
+
+.nota-errei {
+  --fundo-da-nota: var(--errei-fundo);
+}
+
+.nota-dificil {
+  --fundo-da-nota: var(--dificil-fundo);
+}
+
+.nota-bom {
+  --fundo-da-nota: var(--bom-fundo);
+}
+
+.nota-facil {
+  --fundo-da-nota: var(--facil-fundo);
+}
+
+.desfazer {
+  border-left: 4px solid var(--cor-da-nota, var(--borda));
+  background: var(--fundo-da-nota, var(--superficie));
+}
+
+.desfazer strong {
+  color: var(--cor-da-nota, inherit);
+}
+
+.alternativa-certa {
+  background: var(--bom-fundo);
+}
+
+.alternativa-errada {
+  background: var(--errei-fundo);
+}
+
+.fim-do-dia {
+  display: block;
+  width: 4.5rem;
+  height: auto;
+  margin-bottom: 0.75rem;
+}
+
+.atalhos,
+.esperando {
+  display: none;
+}
+
+/* Notebook: menu lateral, quadro de atalhos e "Esperando você" */
+@media (min-width: 64rem) {
+  #raiz {
+    padding-bottom: 0;
+    padding-left: 15rem;
+    padding-right: 15rem;
+  }
+
+  .topo-do-app {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 15rem;
+    max-width: none;
+    padding: 1.25rem 1rem 0.5rem 1.25rem;
+    z-index: 11;
+    background: var(--superficie);
+    border-right: 1px solid var(--borda);
+    height: 4.5rem;
+  }
+
+  .topo-do-app img {
+    width: 2.4rem;
+  }
+
+  .abas {
+    inset: 4.5rem auto auto 0;
+    bottom: 0;
+    width: 15rem;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 0;
+    border-right: 1px solid var(--borda);
+  }
+
+  .abas a {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    min-height: 2.9rem;
+    padding: 0 0.5rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
+
+  .abas a .icone {
+    width: 2rem;
+  }
+
+  .abas a[aria-current="page"] {
+    background: var(--destaque-fundo);
+  }
+
+  .abas a[aria-current="page"] .icone {
+    background: transparent;
+  }
+
+  .contador {
+    position: static;
+    margin-left: auto;
+  }
+
+  .esperando {
+    display: block;
+    position: fixed;
+    left: 0.75rem;
+    bottom: 1rem;
+    width: 13.5rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    background: var(--fundo);
+    z-index: 12;
+    font-size: 0.9rem;
+  }
+
+  .esperando h2 {
+    margin: 0 0 0.25rem;
+    font-size: 0.95rem;
+  }
+
+  .esperando p {
+    margin: 0;
+    color: var(--texto-suave);
+  }
+
+  .atalhos {
+    display: block;
+    position: fixed;
+    top: 5rem;
+    right: 1.25rem;
+    width: 12.5rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    background: var(--superficie);
+    font-size: 0.85rem;
+  }
+
+  .atalhos h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .atalhos ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .atalhos li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .atalhos kbd {
+    display: inline;
+    opacity: 1;
+    padding: 0 0.4rem;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+  }
 }

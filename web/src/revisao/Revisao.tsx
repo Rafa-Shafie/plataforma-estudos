@@ -199,6 +199,23 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
 
   return (
     <main className="revisao">
+      <aside className="atalhos" aria-label="Atalhos">
+        <h2>Atalhos</h2>
+        <ul>
+          <li>
+            Mostrar resposta <kbd>espaço</kbd>
+          </li>
+          <li>
+            Notas <kbd>1–4</kbd>
+          </li>
+          <li>
+            Confiança <kbd>Q–R</kbd>
+          </li>
+          <li>
+            Desfazer <kbd>Z</kbd>
+          </li>
+        </ul>
+      </aside>
       <header className="topo">
         <h1>Revisão</h1>
         <p className="placar" aria-live="polite">
@@ -210,7 +227,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
       </header>
 
       {ultima !== null && (
-        <div className="desfazer" role="status">
+        <div className={`desfazer nota-${ultima.nota}`} role="status">
           <p>
             Você respondeu <strong>{NOTAS.find((n) => n.nota === ultima.nota)?.rotulo}</strong>. O
             card volta em {formatarIntervalo(ultima.card.previa[ultima.nota])}.
@@ -248,6 +265,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
 
       {estado.fase === "fim" && (
         <section className="aviso">
+          <img className="fim-do-dia" src="/passaro.svg" alt="" />
           <h2>Terminou por hoje</h2>
           <p>
             {estado.feitos === 0
