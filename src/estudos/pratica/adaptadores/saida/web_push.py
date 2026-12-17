@@ -11,6 +11,7 @@ import base64
 import json
 import logging
 import os
+import ssl
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
@@ -18,6 +19,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import jwt
+import truststore
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -49,11 +51,27 @@ class _SemRedirecionar(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def contexto_de_confianca() -> ssl.SSLContext:
+    """Quem vale como autoridade é o sistema operacional, não a lista que o Python lê do disco.
+
+    No Windows essa lista não traz toda autoridade (a da Apple falta): o Python recusava o
+    serviço de avisos com "unable to get local issuer certificate". O sistema completa a
+    lista sozinho, como faz para o navegador.
+    """
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+
+def _abridor() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(
+        _SemRedirecionar, urllib.request.HTTPSHandler(context=contexto_de_confianca())
+    )
+
+
 def abrir_endereco(endereco: str, cabecalhos: Mapping[str, str], corpo: bytes) -> int:
     if not endereco.startswith("https://"):
         raise OSError("o serviço de avisos precisa ser https")
     pedido = urllib.request.Request(endereco, data=corpo, headers=dict(cabecalhos), method="POST")
-    abridor = urllib.request.build_opener(_SemRedirecionar)
+    abridor = _abridor()
     try:
         with abridor.open(pedido, timeout=SEGUNDOS_DE_ESPERA) as resposta:
             return int(resposta.status)

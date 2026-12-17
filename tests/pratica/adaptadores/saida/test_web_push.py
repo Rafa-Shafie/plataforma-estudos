@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import base64
 import json
+import urllib.request
 from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import jwt
 import pytest
+import truststore
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -17,6 +19,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from estudos.pratica.adaptadores.saida.web_push import (
     ChaveDoLembreteInvalida,
     EnviadorWebPush,
+    _abridor,
     cifrar,
     gerar_chave_privada,
     ler_chave_privada,
@@ -172,3 +175,16 @@ def test_chave_errada_e_recusada_sem_repetir_o_valor() -> None:
         ler_chave_privada("valor-que-nao-e-chave")
 
     assert "valor-que-nao-e-chave" not in str(erro.value)
+
+
+def test_o_envio_confia_nas_autoridades_do_sistema_operacional() -> None:
+    # Sem isso, no Windows o certificado da Apple era recusado ("unable to get local issuer
+    # certificate") e nenhum aviso saía.
+    https = [
+        gerenciador
+        for gerenciador in getattr(_abridor(), "handlers", [])
+        if isinstance(gerenciador, urllib.request.HTTPSHandler)
+    ]
+
+    assert len(https) == 1
+    assert isinstance(getattr(https[0], "_context", None), truststore.SSLContext)
