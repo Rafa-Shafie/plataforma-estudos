@@ -3,14 +3,14 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-const COR_DO_TEMA = "#0a6a85";
+const COR_DO_TEMA = "#2f5bd3";
 
 export default defineConfig({
   plugins: [
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "apple-touch-icon.png"],
+      includeAssets: ["favicon.svg", "passaro.svg", "apple-touch-icon.png"],
       manifest: {
         name: "Plataforma de Estudos",
         short_name: "Estudos",
@@ -18,12 +18,17 @@ export default defineConfig({
         lang: "pt-BR",
         start_url: "/",
         display: "standalone",
-        background_color: "#ffffff",
+        background_color: "#f6f5f1",
         theme_color: COR_DO_TEMA,
         icons: [
           { src: "icone-192.png", sizes: "192x192", type: "image/png" },
           { src: "icone-512.png", sizes: "512x512", type: "image/png" },
-          { src: "icone-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          {
+            src: "icone-maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
         ],
       },
       // O service worker guarda só o app. Os dados vêm sempre da API, nunca do cache.
