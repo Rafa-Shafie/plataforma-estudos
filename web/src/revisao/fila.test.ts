@@ -7,6 +7,7 @@ function umCard(frente: string, eNovo = false): CardParaRevisar {
   return {
     card_id: `id-${frente}`,
     conceito_id: "conceito",
+    conceito: "Heap",
     frente,
     verso: `verso de ${frente}`,
     e_novo: eNovo,

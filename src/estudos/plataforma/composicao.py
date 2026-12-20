@@ -91,6 +91,7 @@ from estudos.pratica.aplicacao.consulta_de_cards import ConsultaDeCardsPeloRepos
 from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
 from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
 from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
+from estudos.pratica.aplicacao.contar_cards_por_conceito import ContarCardsPorConceito
 from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
@@ -325,6 +326,7 @@ class CasosDeUso:
     def iniciar_sessao(self) -> IniciarSessao:
         return IniciarSessao(
             cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
             revisoes=self._portas.revisoes,
             agendador=self._portas.agendador,
             relogio=self._portas.relogio,
@@ -414,6 +416,9 @@ class CasosDeUso:
 
     def listar_cards(self) -> ListarCards:
         return ListarCards(cards=self._portas.cards)
+
+    def contar_cards_por_conceito(self) -> ContarCardsPorConceito:
+        return ContarCardsPorConceito(cards=self._portas.cards)
 
     def listar_cards_do_conceito(self) -> ListarCardsDoConceito:
         return ListarCardsDoConceito(

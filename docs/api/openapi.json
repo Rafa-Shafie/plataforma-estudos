@@ -590,6 +590,10 @@
             "title": "Card Id",
             "type": "string"
           },
+          "conceito": {
+            "title": "Conceito",
+            "type": "string"
+          },
           "conceito_id": {
             "format": "uuid",
             "title": "Conceito Id",
@@ -624,7 +628,8 @@
           "frente",
           "verso",
           "e_novo",
-          "previa"
+          "previa",
+          "conceito"
         ],
         "title": "CardParaRevisarOut",
         "type": "object"
@@ -818,6 +823,26 @@
           "cards"
         ],
         "title": "CardsNovosIn",
+        "type": "object"
+      },
+      "CardsPorConceitoOut": {
+        "description": "Quantos cards ativos um conceito tem. Conceito sem card ativo não aparece.",
+        "properties": {
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "total"
+        ],
+        "title": "CardsPorConceitoOut",
         "type": "object"
       },
       "ConceitoCriadoOut": {
@@ -3092,6 +3117,62 @@
           }
         },
         "summary": "Listar Cards",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/cards-por-conceito": {
+      "get": {
+        "description": "O total de cards ativos de cada conceito, para a lista de Conceitos.",
+        "operationId": "contar_cards_por_conceito",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CardsPorConceitoOut"
+                  },
+                  "title": "Response Contar Cards Por Conceito",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Contar Cards Por Conceito",
         "tags": [
           "Prática"
         ]

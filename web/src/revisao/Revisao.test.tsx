@@ -17,6 +17,7 @@ function umCard(frente: string, eNovo = false): CardParaRevisar {
   return {
     card_id: `id-${frente}`,
     conceito_id: "conceito",
+    conceito: "Heap",
     frente,
     verso: `verso de ${frente}`,
     e_novo: eNovo,
@@ -114,6 +115,13 @@ describe("Revisao", () => {
     expect(await screen.findByText("B-tree")).toBeInTheDocument();
     expect(api.respostas).toEqual([{ cardId: "id-O que é um heap?", nota: "bom" }]);
     expect(screen.getByText("1 feito · 1 na fila")).toBeInTheDocument();
+  });
+
+  it("diz de que conceito é o card", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("O que é um heap?")] }));
+    render(<Revisao api={api} />);
+
+    expect(await screen.findByText("Heap")).toBeInTheDocument();
   });
 
   it("funciona pelo teclado: espaço revela e 1 a 4 dão a nota", async () => {

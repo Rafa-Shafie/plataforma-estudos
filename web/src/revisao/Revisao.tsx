@@ -364,6 +364,7 @@ function CardDaVez(props: PropsDoCard) {
       {card.tipo === "termo" && (
         <p className="pedido-de-explicacao">Explique com as suas palavras:</p>
       )}
+      <p className="nome-do-conceito">{card.conceito}</p>
       <p className="frente">{card.frente}</p>
       {eMultipla && (
         <ol className="alternativas" aria-label="Alternativas">
