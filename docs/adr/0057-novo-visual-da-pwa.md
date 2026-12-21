@@ -1,6 +1,6 @@
 # 0057 — Novo visual da PWA
 
-- **Status:** Proposta · **Data:** 2026-12-17 · **Origem:** pedido do Rafael de refazer o template do front; canvas "Sabiá — novo visual", aprovado por ele em 2026-12-17
+- **Status:** Aceita · **Data:** 2026-12-17 · **Origem:** pedido do Rafael de refazer o template do front; canvas "Sabiá — novo visual", aprovado por ele em 2026-12-17
 
 ## Contexto
 
