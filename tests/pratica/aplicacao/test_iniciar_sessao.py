@@ -32,6 +32,15 @@ def test_card_ativo_nunca_respondido_aparece_como_novo() -> None:
     assert sessao.vencidos == ()
 
 
+def test_o_card_traz_o_nome_do_conceito() -> None:
+    cenario = Cenario()
+    cenario.card_ativo(cenario.conceito(nome="Heap"))
+
+    [card] = cenario.iniciar_sessao().executar().novos
+
+    assert card.conceito == "Heap"
+
+
 def test_novos_respeitam_o_limite_diario() -> None:
     cenario = Cenario(meta_de_novos=3)
     conceito_id = cenario.conceito()

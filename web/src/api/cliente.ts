@@ -6,6 +6,7 @@ import type { components, paths } from "./esquema";
 
 export type Sessao = components["schemas"]["SessaoOut"];
 export type Conceito = components["schemas"]["ConceitoOut"];
+export type CardsPorConceito = components["schemas"]["CardsPorConceitoOut"];
 export type CardsDoConceito = components["schemas"]["CardsDoConceitoOut"];
 export type CardDoConceito = components["schemas"]["CardDoConceitoOut"];
 export type TipoDeCard = components["schemas"]["TipoDeCard"];
@@ -169,6 +170,8 @@ export interface ApiDeConceitos {
   /** Os conceitos aprovados. */
   listarConceitos(): Promise<Conceito[]>;
   buscarCardsDoConceito(conceitoId: string): Promise<CardsDoConceito>;
+  /** Quantos cards ativos cada conceito tem; sem card ativo, o conceito não aparece. */
+  contarCardsPorConceito(): Promise<CardsPorConceito[]>;
   /** O card nasce proposto e espera na aba Aprovar. */
   criarCard(conceitoId: string, frente: string, verso: string): Promise<void>;
 }
@@ -318,6 +321,7 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
       comDados(() =>
         cliente.GET("/api/conceitos", { params: { query: { situacao: "aprovado" } } }),
       ),
+    contarCardsPorConceito: () => comDados(() => cliente.GET("/api/cards-por-conceito")),
     buscarCardsDoConceito: (conceitoId) =>
       comDados(() => cliente.GET("/api/conceitos/{conceito_id}/cards", noConceito(conceitoId))),
     criarCard: (conceitoId, frente, verso) =>

@@ -1,18 +1,26 @@
 :root {
   color-scheme: light dark;
-  --fundo: #f6f7f9;
+  --fundo: #f6f5f1;
   --superficie: #ffffff;
-  --texto: #1b1f24;
-  --texto-suave: #5b6470;
-  --borda: #d9dee4;
-  --destaque: #0a6a85;
+  --texto: #14213d;
+  --texto-suave: #5b6475;
+  --borda: #e4e2dc;
+  --destaque: #2f5bd3;
   --destaque-texto: #ffffff;
+  --destaque-fundo: #e8eefc;
+  --aviso: #b35400;
   --errei: #b42318;
-  --dificil: #9a5b00;
+  --dificil: #b35400;
   --bom: #1f7a3a;
-  --facil: #1d5fbf;
-  --raio: 14px;
+  --facil: #2f5bd3;
+  --errei-fundo: #fdecea;
+  --dificil-fundo: #fff1e5;
+  --bom-fundo: #e7f5ec;
+  --facil-fundo: #e8eefc;
+  --raio: 18px;
+  --fonte-titulo: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
   font-family:
+    "Inter Variable",
     system-ui,
     -apple-system,
     "Segoe UI",
@@ -25,18 +33,30 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #121417;
-    --superficie: #1c1f24;
-    --texto: #e8eaed;
-    --texto-suave: #a0a8b3;
-    --borda: #343a42;
-    --destaque: #4fb3d1;
-    --destaque-texto: #0b1a20;
-    --errei: #f97066;
+    --fundo: #0e1422;
+    --superficie: #172036;
+    --texto: #e8ecf5;
+    --texto-suave: #a3aec6;
+    --borda: #26314a;
+    --destaque: #9db5ff;
+    --destaque-texto: #0e1422;
+    --destaque-fundo: #22305a;
+    --aviso: #f5b54a;
+    --errei: #ff9b92;
     --dificil: #f5b54a;
-    --bom: #5fd38a;
-    --facil: #7cb4ff;
+    --bom: #6fdb98;
+    --facil: #9db5ff;
+    --errei-fundo: #3a1a1f;
+    --dificil-fundo: #3a2a14;
+    --bom-fundo: #12301f;
+    --facil-fundo: #22305a;
   }
+}
+
+h1,
+h2 {
+  font-family: var(--fonte-titulo);
+  letter-spacing: -0.01em;
 }
 
 * {
@@ -214,44 +234,100 @@ kbd {
 
 /* Abas e tela de aprovação (fatia 5b) */
 
-.abas {
+.topo-do-app {
   display: flex;
-  gap: 0.25rem;
+  align-items: center;
+  justify-content: space-between;
   max-width: 44rem;
   margin: 0 auto;
-  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0;
+  padding: max(0.5rem, env(safe-area-inset-top)) 0.5rem 0 1rem;
+}
+
+.topo-do-app img {
+  display: block;
+  width: 1.9rem;
+  height: auto;
+}
+
+.topo-do-app a.ajuda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--texto-suave);
+}
+
+.abas {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 10;
+  display: flex;
+  padding: 0.35rem 0.25rem max(0.6rem, env(safe-area-inset-bottom));
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
 }
 
 .abas a {
-  display: inline-flex;
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.9rem;
-  border-radius: 999px;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: 3.4rem;
   color: var(--texto-suave);
   text-decoration: none;
-  font-weight: 600;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.abas a .icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.3rem;
+  height: 1.9rem;
+  border-radius: 999px;
 }
 
 .abas a[aria-current="page"] {
-  background: var(--superficie);
-  color: var(--texto);
-  border: 1px solid var(--borda);
+  color: var(--destaque);
+  font-weight: 600;
 }
 
-.abas a:focus-visible {
+.abas a[aria-current="page"] .icone {
+  background: var(--destaque-fundo);
+}
+
+.abas a:focus-visible,
+.topo-do-app a:focus-visible {
   outline: 3px solid var(--destaque);
   outline-offset: 2px;
+  border-radius: 12px;
 }
 
 .contador {
-  min-width: 1.4rem;
-  padding: 0 0.4rem;
+  position: absolute;
+  top: 0;
+  left: calc(50% + 0.3rem);
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
   border-radius: 999px;
-  background: var(--destaque);
-  color: var(--destaque-texto);
-  font-size: 0.8rem;
+  background: var(--aviso);
+  color: var(--superficie);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15rem;
   text-align: center;
+}
+
+/* O conteúdo não fica por baixo da barra de abas. */
+#raiz {
+  padding-bottom: calc(4.6rem + env(safe-area-inset-bottom));
 }
 
 .aprovacao {
@@ -662,32 +738,6 @@ kbd {
   margin-top: 1.5rem;
 }
 
-/* Cinco abas numa linha só no iPhone: o contador fica por cima, sem ocupar largura. */
-@media (max-width: 30rem) {
-  .abas {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0;
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-  }
-
-  .abas a {
-    position: relative;
-    padding: 0.5rem 0.35rem;
-    font-size: 0.85rem;
-  }
-
-  .abas .contador {
-    position: absolute;
-    top: -0.35rem;
-    right: -0.25rem;
-    min-width: 1.1rem;
-    padding: 0 0.25rem;
-    font-size: 0.7rem;
-  }
-}
-
 .desfazer {
   display: flex;
   align-items: center;
@@ -963,10 +1013,6 @@ kbd {
 }
 
 /* Manual */
-.abas a.ajuda {
-  margin-left: auto;
-}
-
 .manual details {
   border-top: 1px solid var(--borda);
   padding: 0.25rem 0;
@@ -1145,4 +1191,208 @@ kbd {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* Novo visual (ADR 0057): revisão */
+.nota {
+  background: var(--fundo-da-nota);
+  border-radius: 14px;
+}
+
+.nota-errei {
+  --fundo-da-nota: var(--errei-fundo);
+}
+
+.nota-dificil {
+  --fundo-da-nota: var(--dificil-fundo);
+}
+
+.nota-bom {
+  --fundo-da-nota: var(--bom-fundo);
+}
+
+.nota-facil {
+  --fundo-da-nota: var(--facil-fundo);
+}
+
+.desfazer {
+  border-left: 4px solid var(--cor-da-nota, var(--borda));
+  background: var(--fundo-da-nota, var(--superficie));
+}
+
+.desfazer strong {
+  color: var(--cor-da-nota, inherit);
+}
+
+.alternativa-certa {
+  background: var(--bom-fundo);
+}
+
+.alternativa-errada {
+  background: var(--errei-fundo);
+}
+
+.fim-do-dia {
+  display: block;
+  width: 4.5rem;
+  height: auto;
+  margin-bottom: 0.75rem;
+}
+
+.atalhos,
+.esperando {
+  display: none;
+}
+
+/* Notebook: menu lateral, quadro de atalhos e "Esperando você" */
+@media (min-width: 64rem) {
+  #raiz {
+    padding-bottom: 0;
+    padding-left: 15rem;
+    padding-right: 15rem;
+  }
+
+  .topo-do-app {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 15rem;
+    max-width: none;
+    padding: 1.25rem 1rem 0.5rem 1.25rem;
+    z-index: 11;
+    background: var(--superficie);
+    border-right: 1px solid var(--borda);
+    height: 4.5rem;
+  }
+
+  .topo-do-app img {
+    width: 2.4rem;
+  }
+
+  .abas {
+    inset: 4.5rem auto auto 0;
+    bottom: 0;
+    width: 15rem;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-top: 0;
+    border-right: 1px solid var(--borda);
+  }
+
+  .abas a {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    min-height: 2.9rem;
+    padding: 0 0.5rem;
+    border-radius: 12px;
+    font-size: 0.95rem;
+  }
+
+  .abas a .icone {
+    width: 2rem;
+  }
+
+  .abas a[aria-current="page"] {
+    background: var(--destaque-fundo);
+  }
+
+  .abas a[aria-current="page"] .icone {
+    background: transparent;
+  }
+
+  .contador {
+    position: static;
+    margin-left: auto;
+  }
+
+  .esperando {
+    display: block;
+    position: fixed;
+    left: 0.75rem;
+    bottom: 1rem;
+    width: 13.5rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    background: var(--fundo);
+    z-index: 12;
+    font-size: 0.9rem;
+  }
+
+  .esperando h2 {
+    margin: 0 0 0.25rem;
+    font-size: 0.95rem;
+  }
+
+  .esperando p {
+    margin: 0;
+    color: var(--texto-suave);
+  }
+
+  .atalhos {
+    display: block;
+    position: fixed;
+    top: 5rem;
+    right: 1.25rem;
+    width: 12.5rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    background: var(--superficie);
+    font-size: 0.85rem;
+  }
+
+  .atalhos h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .atalhos ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .atalhos li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .atalhos kbd {
+    display: inline;
+    opacity: 1;
+    padding: 0 0.4rem;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+  }
+}
+
+.nome-do-conceito {
+  margin: 0 0 0.35rem;
+  color: var(--destaque);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.conceitos-da-area li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.total-de-cards {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

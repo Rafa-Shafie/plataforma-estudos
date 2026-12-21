@@ -9,6 +9,7 @@ import {
   type Tentativa,
   type CardDaProposta,
   type CardsDoConceito,
+  type CardsPorConceito,
   type CardSuspenso,
   type Conceito,
   type DetalhesDoCard,
@@ -404,6 +405,12 @@ export class ApiFalsa implements Api {
   listarConceitos(): Promise<Conceito[]> {
     if (this.falhaAoListarConceitos !== null) return Promise.reject(this.falhaAoListarConceitos);
     return Promise.resolve(this.conceitos);
+  }
+
+  cardsPorConceito: CardsPorConceito[] = [];
+
+  contarCardsPorConceito(): Promise<CardsPorConceito[]> {
+    return Promise.resolve(this.cardsPorConceito);
   }
 
   buscarCardsDoConceito(): Promise<CardsDoConceito> {

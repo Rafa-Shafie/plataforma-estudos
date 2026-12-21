@@ -85,6 +85,7 @@ class Sistema:
     def iniciar_sessao(self) -> SessaoDeRevisao:
         return IniciarSessao(
             cards=self.cards,
+            conceitos=self.consulta,
             revisoes=self.revisoes,
             agendador=self.agendador,
             relogio=self.relogio,

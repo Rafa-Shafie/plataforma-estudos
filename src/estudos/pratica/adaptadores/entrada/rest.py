@@ -32,6 +32,7 @@ from estudos.pratica.aplicacao.conferencia import (
     ListarParaConferir,
     ResultadoDoParecer,
 )
+from estudos.pratica.aplicacao.contar_cards_por_conceito import ContarCardsPorConceito
 from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
@@ -137,6 +138,8 @@ class CasosDeUsoDePratica(Protocol):
 
     def listar_cards_do_conceito(self) -> ListarCardsDoConceito: ...
 
+    def contar_cards_por_conceito(self) -> ContarCardsPorConceito: ...
+
     def editar_card(self) -> EditarCard: ...
 
     def aprovar_conceito_com_cards(self) -> AprovarConceitoComCards: ...
@@ -210,6 +213,7 @@ class CardParaRevisarOut(BaseModel):
     verso: str
     e_novo: bool
     previa: PreviaOut
+    conceito: str
     tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
     detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
 
@@ -265,6 +269,13 @@ class CardDoConceitoOut(BaseModel):
     situacao: SituacaoDoCard
     tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
     detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
+
+
+class CardsPorConceitoOut(BaseModel):
+    """Quantos cards ativos um conceito tem. Conceito sem card ativo não aparece."""
+
+    conceito_id: UUID
+    total: int
 
 
 class CardsDoConceitoOut(BaseModel):
@@ -458,6 +469,7 @@ def _para_revisar(card: CardParaRevisar) -> CardParaRevisarOut:
         frente=card.frente,
         verso=card.verso,
         e_novo=card.e_novo,
+        conceito=card.conceito,
         tipo=TipoDeCard(card.tipo),
         detalhes=DetalhesDoCard.model_validate(card.detalhes),
         previa=PreviaOut(
@@ -568,6 +580,13 @@ def criar_router(transacao: Transacao) -> APIRouter:
         """Só um card proposto pode ser descartado."""
         with transacao() as casos:
             casos.descartar_card().executar(card_id=CardId(card_id))
+
+    @router.get("/cards-por-conceito")
+    def contar_cards_por_conceito() -> list[CardsPorConceitoOut]:
+        """O total de cards ativos de cada conceito, para a lista de Conceitos."""
+        with transacao() as casos:
+            totais = casos.contar_cards_por_conceito().executar()
+        return [CardsPorConceitoOut(conceito_id=c, total=n) for c, n in totais.items()]
 
     @router.get("/conceitos/{conceito_id}/cards")
     def listar_cards_do_conceito(conceito_id: UUID) -> CardsDoConceitoOut:

@@ -36,6 +36,16 @@ describe("lista de conceitos", () => {
     expect(screen.getByRole("region", { name: "Sem área" })).toBeInTheDocument();
   });
 
+  it("mostra quantos cards cada conceito tem", async () => {
+    const api = umaApi();
+    api.cardsPorConceito = [{ conceito_id: "c1", total: 3 }];
+    render(<Conceitos api={api} conceitoId={null} />);
+
+    const arvores = await screen.findByRole("region", { name: "Árvores" });
+    await within(arvores).findByText("3 cards");
+    expect(screen.getAllByText("0 cards")).toHaveLength(2);
+  });
+
   it("busca por nome e área, sem ligar para acento nem maiúscula", async () => {
     const usuario = userEvent.setup();
     render(<Conceitos api={umaApi()} conceitoId={null} />);

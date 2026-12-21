@@ -92,6 +92,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cards-por-conceito": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contar Cards Por Conceito
+         * @description O total de cards ativos de cada conceito, para a lista de Conceitos.
+         */
+        get: operations["contar_cards_por_conceito"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cards/{card_id}": {
         parameters: {
             query?: never;
@@ -1166,6 +1186,8 @@ export interface components {
              * Format: uuid
              */
             card_id: string;
+            /** Conceito */
+            conceito: string;
             /**
              * Conceito Id
              * Format: uuid
@@ -1249,6 +1271,19 @@ export interface components {
         CardsNovosIn: {
             /** Cards */
             cards: components["schemas"]["CardNovoIn"][];
+        };
+        /**
+         * CardsPorConceitoOut
+         * @description Quantos cards ativos um conceito tem. Conceito sem card ativo não aparece.
+         */
+        CardsPorConceitoOut: {
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Total */
+            total: number;
         };
         /** ConceitoCriadoOut */
         ConceitoCriadoOut: {
@@ -2259,6 +2294,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CardOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    contar_cards_por_conceito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsPorConceitoOut"][];
                 };
             };
             /** @description Not Found */

@@ -63,6 +63,15 @@ def test_saude(cliente: TestClient) -> None:
     assert resposta.json() == {"status": "ok"}
 
 
+def test_o_total_de_cards_ativos_por_conceito(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    ids = _cards_ativos(cliente, conceito_id)
+
+    assert cliente.get("/api/cards-por-conceito").json() == [
+        {"conceito_id": conceito_id, "total": len(ids)}
+    ]
+
+
 # --- o caminho feliz: do conceito proposto à revisão ---------------------------------------------
 
 
@@ -93,6 +102,7 @@ def test_do_conceito_proposto_ate_responder_o_card(cliente: TestClient) -> None:
         "frente": "O que é um heap?",
         "verso": "Árvore com a propriedade de heap.",
         "e_novo": True,
+        "conceito": "Heap",
         "tipo": "pergunta_resposta",
         "detalhes": {
             "alternativas": None,

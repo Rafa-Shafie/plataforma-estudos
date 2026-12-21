@@ -173,6 +173,7 @@ class Cenario:
     def iniciar_sessao(self) -> IniciarSessao:
         return IniciarSessao(
             cards=self.cards,
+            conceitos=self.conceitos,
             revisoes=self.revisoes,
             agendador=self.agendador,
             relogio=self.relogio,

@@ -47,8 +47,27 @@ function useCarga<T>(buscar: () => Promise<T>): [Carga<T>, () => void] {
   return [carga, repetir];
 }
 
+/** O total de cards de cada conceito é enfeite: se não vier, a lista funciona sem ele. */
+function useTotais(api: ApiDeConceitos): Map<string, number> {
+  const [totais, setTotais] = useState(new Map<string, number>());
+  useEffect(() => {
+    let ignorar = false;
+    api.contarCardsPorConceito().then(
+      (lista) => {
+        if (!ignorar) setTotais(new Map(lista.map((item) => [item.conceito_id, item.total])));
+      },
+      () => undefined,
+    );
+    return () => {
+      ignorar = true;
+    };
+  }, [api]);
+  return totais;
+}
+
 export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
   const [conceitos, recarregar] = useCarga(useCallback(() => api.listarConceitos(), [api]));
+  const totais = useTotais(api);
 
   return (
     <main className="aprovacao">
@@ -65,7 +84,9 @@ export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
 
       {conceitos.fase === "carregando" && <p role="status">Carregando…</p>}
       {conceitos.fase === "falha" && <Falha mensagem={conceitos.mensagem} aoTentar={recarregar} />}
-      {conceitos.fase === "pronta" && conceitoId === null && <Lista conceitos={conceitos.dados} />}
+      {conceitos.fase === "pronta" && conceitoId === null && (
+        <Lista conceitos={conceitos.dados} totais={totais} />
+      )}
       {conceitos.fase === "pronta" && conceitoId !== null && (
         <Pagina
           key={conceitoId}
@@ -97,7 +118,7 @@ function simplificar(texto: string): string {
     .toLowerCase();
 }
 
-function Lista({ conceitos }: { conceitos: Conceito[] }) {
+function Lista({ conceitos, totais }: { conceitos: Conceito[]; totais: Map<string, number> }) {
   const [busca, setBusca] = useState("");
 
   if (conceitos.length === 0) {
@@ -137,6 +158,9 @@ function Lista({ conceitos }: { conceitos: Conceito[] }) {
               .map((conceito) => (
                 <li key={conceito.id}>
                   <a href={`#/conceitos/${conceito.id}`}>{conceito.nome}</a>
+                  <span className="total-de-cards">
+                    {contar(totais.get(conceito.id) ?? 0, "card", "cards")}
+                  </span>
                 </li>
               ))}
           </ul>
