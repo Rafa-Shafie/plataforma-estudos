@@ -84,6 +84,15 @@ class ApiFalsa implements ApiDeRevisao {
     });
   }
 
+  readonly assuntosTirados: string[] = [];
+
+  suspenderConceito(conceitoId: string): Promise<void> {
+    const falha = this.falhasAoResponder.shift();
+    if (falha !== undefined) return Promise.reject(new ErroDaApi(falha));
+    this.assuntosTirados.push(conceitoId);
+    return Promise.resolve();
+  }
+
   desfazerResposta(revisaoId: string): Promise<void> {
     if (this.falhaAoDesfazer !== null) return Promise.reject(new ErroDaApi(this.falhaAoDesfazer));
     this.desfeitas.push(revisaoId);
@@ -457,6 +466,39 @@ describe("Está errado", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sem servidor.");
     expect(screen.getByText("verso de a")).toBeInTheDocument();
+  });
+});
+
+describe("Não quero este assunto (ADR 0060)", () => {
+  const deOutro = (frente: string) => ({ ...umCard(frente), conceito_id: "outro" });
+
+  it("pede confirmação e tira todos os cards do assunto, sem contar como feito", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a"), deOutro("b"), umCard("c")] }));
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.click(screen.getByRole("button", { name: "Não quero este assunto" }));
+    expect(api.assuntosTirados).toEqual([]);
+    await usuario.click(screen.getByRole("button", { name: "Sim, tirar o assunto" }));
+
+    expect(await screen.findByText("b")).toBeInTheDocument();
+    expect(api.assuntosTirados).toEqual(["conceito"]);
+    expect(screen.getByText("0 feitos · 1 na fila")).toBeInTheDocument();
+  });
+
+  it("se o servidor falhar, o card fica", async () => {
+    const api = new ApiFalsa(umaSessao({ vencidos: [umCard("a")] }));
+    api.falhasAoResponder = ["Sem servidor."];
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("a");
+
+    await usuario.click(screen.getByRole("button", { name: "Não quero este assunto" }));
+    await usuario.click(screen.getByRole("button", { name: "Sim, tirar o assunto" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sem servidor.");
+    expect(screen.getByText("a")).toBeInTheDocument();
   });
 });
 

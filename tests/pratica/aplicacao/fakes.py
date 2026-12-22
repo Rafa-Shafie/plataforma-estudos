@@ -21,6 +21,7 @@ from estudos.pratica.contratos.tentativa import TentativaId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.duvida import Duvida, DuvidaId
+from estudos.pratica.dominio.foco import Foco
 from estudos.pratica.dominio.lembrete import Aviso, InscricaoDeAviso, Lembrete
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
@@ -320,6 +321,20 @@ class RepositorioDeTentativasEmMemoria:
             key=lambda t: (t.questao.feita_em, t.questao.atividade, t.questao.numero, t.id),
         )
         return [copy(t) for t in ordenadas]
+
+
+class RepositorioDoFocoEmMemoria:
+    def __init__(self) -> None:
+        self._foco = Foco()
+
+    def obter(self) -> Foco:
+        return self._foco
+
+    def incluir(self, area: str) -> None:
+        self._foco = Foco(areas=self._foco.areas | {area})
+
+    def retirar(self, area: str) -> None:
+        self._foco = Foco(areas=self._foco.areas - {area})
 
 
 class RepositorioDeLembreteEmMemoria:

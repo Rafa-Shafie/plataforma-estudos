@@ -34,6 +34,7 @@ from tests.pratica.aplicacao.fakes import (
     RepositorioDeLembreteEmMemoria,
     RepositorioDeRevisoesEmMemoria,
     RepositorioDeTentativasEmMemoria,
+    RepositorioDoFocoEmMemoria,
 )
 
 
@@ -61,6 +62,7 @@ class AplicacaoEmMemoria:
                 cards=RepositorioDeCardsEmMemoria(),
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),
+                foco=RepositorioDoFocoEmMemoria(),
                 duvidas=RepositorioDeDuvidasEmMemoria(),
                 lembretes=RepositorioDeLembreteEmMemoria(),
                 enviador=self.enviador,

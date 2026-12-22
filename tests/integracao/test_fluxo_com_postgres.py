@@ -23,6 +23,7 @@ from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDe
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
+from estudos.pratica.adaptadores.saida.repositorio_do_foco import RepositorioDoFocoPostgres
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao, SessaoDeRevisao
 from estudos.pratica.aplicacao.propor_cards import ProporCards
@@ -57,6 +58,7 @@ class Sistema:
         self.conceitos = RepositorioDeConceitosPostgres(sessao)
         self.cards = RepositorioDeCardsPostgres(sessao)
         self.revisoes = RepositorioDeRevisoesPostgres(sessao)
+        self.foco = RepositorioDoFocoPostgres(sessao)
         self.consulta = ConsultaDeConceitosPeloRepositorio(conceitos=self.conceitos)
         self.publicador: PublicadorDeEventos = publicador or PublicadorNoOutbox(sessao)
         self.relogio = relogio
@@ -87,6 +89,7 @@ class Sistema:
             cards=self.cards,
             conceitos=self.consulta,
             revisoes=self.revisoes,
+            foco=self.foco,
             agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,

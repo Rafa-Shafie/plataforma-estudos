@@ -14,6 +14,7 @@ from estudos.pratica.contratos.tentativa import TentativaId
 from estudos.pratica.dominio.agenda import EstadoDeAgenda
 from estudos.pratica.dominio.card import Card, SituacaoDoCard, VersaoAnterior
 from estudos.pratica.dominio.duvida import Duvida, DuvidaId
+from estudos.pratica.dominio.foco import Foco
 from estudos.pratica.dominio.lembrete import Aviso, InscricaoDeAviso, Lembrete
 from estudos.pratica.dominio.politica_de_aprovacao import PoliticaDeAprovacao
 from estudos.pratica.dominio.revisao import Revisao
@@ -101,6 +102,22 @@ class RepositorioDaPolitica(Protocol):
         ...
 
     def salvar(self, politica: PoliticaDeAprovacao) -> None: ...
+
+
+class RepositorioDoFoco(Protocol):
+    """As áreas em foco (ADR 0059)."""
+
+    def obter(self) -> Foco:
+        """Sem nada guardado, o foco está vazio."""
+        ...
+
+    def incluir(self, area: str) -> None:
+        """Incluir de novo a mesma área não duplica."""
+        ...
+
+    def retirar(self, area: str) -> None:
+        """Retirar uma área que não está no foco não muda nada."""
+        ...
 
 
 class FontesDosCards(Protocol):

@@ -51,12 +51,17 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "suspender_card",
         "reativar_card",
         "corrigir_card",
+        "suspender_conceito",
+        "reativar_conceito",
         "listar_suspensos",
         # Aprovação automática (ADR 0042)
         "consultar_automacao",
         "mudar_automacao",
         "aprovar_tudo",
         "desfazer_lote",
+        # Foco (ADR 0059)
+        "consultar_foco",
+        "mudar_foco",
         # Arquivo (ADR 0045)
         "consultar_arquivo",
         "arquivar",

@@ -37,7 +37,9 @@ from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
     ReativarCard,
+    ReativarConceito,
     SuspenderCard,
+    SuspenderConceito,
 )
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
@@ -47,6 +49,7 @@ from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, Desc
 from estudos.pratica.aplicacao.desfazer_resposta import DesfazerResposta
 from estudos.pratica.aplicacao.editar_card import EditarCard
 from estudos.pratica.aplicacao.erros import (
+    AreaInexistente,
     CardNaoEncontrado,
     ConceitoComArquivados,
     ConceitoDescartado,
@@ -62,6 +65,7 @@ from estudos.pratica.aplicacao.erros import (
     TentativaNaoEncontrada,
     TentativasDemais,
 )
+from estudos.pratica.aplicacao.foco import ConsultarFoco, PorAreaEmFoco, TirarAreaDoFoco
 from estudos.pratica.aplicacao.iniciar_sessao import CardParaRevisar, IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_cards_do_conceito import ListarCardsDoConceito
@@ -92,6 +96,7 @@ from estudos.pratica.dominio.erros import (
 # Erro de regra → status HTTP. A plataforma monta a resposta (ADR 0023). Erro novo entra aqui.
 ERROS_HTTP: Mapping[type[Exception], int] = {
     CardNaoEncontrado: 404,
+    AreaInexistente: 404,
     RevisaoNaoEncontrada: 404,
     RespostaNaoEhAUltima: 409,
     RespostaNaoPodeSerDesfeita: 409,
@@ -153,6 +158,16 @@ class CasosDeUsoDePratica(Protocol):
     def suspender_card(self) -> SuspenderCard: ...
 
     def reativar_card(self) -> ReativarCard: ...
+
+    def suspender_conceito(self) -> SuspenderConceito: ...
+
+    def reativar_conceito(self) -> ReativarConceito: ...
+
+    def consultar_foco(self) -> ConsultarFoco: ...
+
+    def por_area_em_foco(self) -> PorAreaEmFoco: ...
+
+    def tirar_area_do_foco(self) -> TirarAreaDoFoco: ...
 
     def corrigir_card(self) -> CorrigirCard: ...
 
@@ -418,6 +433,17 @@ class ArquivoOut(BaseModel):
 
 class AreasIn(BaseModel):
     areas: list[str | None] = Field(min_length=1)
+
+
+class FocoOut(BaseModel):
+    """As áreas em foco, por nome. Vazio: os cards novos vêm de todas."""
+
+    areas: list[str]
+
+
+class AreaDoFocoIn(BaseModel):
+    area: str
+    em_foco: bool
 
 
 class CardsMovidosOut(BaseModel):
@@ -702,6 +728,20 @@ def criar_router(transacao: Transacao) -> APIRouter:
         with transacao() as casos:
             casos.reativar_card().executar(card_id=CardId(card_id))
 
+    @router.post("/conceitos/{conceito_id}/suspender")
+    def suspender_conceito(conceito_id: UUID) -> CardsMovidosOut:
+        """Tira da revisão todos os cards ativos do conceito, com volta (ADR 0060)."""
+        with transacao() as casos:
+            ids = casos.suspender_conceito().executar(conceito_id=ConceitoId(conceito_id))
+        return CardsMovidosOut(ids=list(ids))
+
+    @router.post("/conceitos/{conceito_id}/reativar")
+    def reativar_conceito(conceito_id: UUID) -> CardsMovidosOut:
+        """Devolve à revisão todos os cards suspensos do conceito, com a agenda que tinham."""
+        with transacao() as casos:
+            ids = casos.reativar_conceito().executar(conceito_id=ConceitoId(conceito_id))
+        return CardsMovidosOut(ids=list(ids))
+
     @router.put("/cards/{card_id}/correcao", status_code=204)
     def corrigir_card(card_id: UUID, pedido: CorrecaoIn) -> None:
         """Corrige um card aprovado, guardando a versão anterior. A agenda é mantida."""
@@ -720,6 +760,24 @@ def criar_router(transacao: Transacao) -> APIRouter:
         with transacao() as casos:
             suspensos = casos.listar_suspensos().executar()
         return [CardSuspensoOut.model_validate(c, from_attributes=True) for c in suspensos]
+
+    # --- foco (ADR 0059) ---
+
+    @router.get("/foco")
+    def consultar_foco() -> FocoOut:
+        """As áreas de onde saem os cards novos."""
+        with transacao() as casos:
+            areas = casos.consultar_foco().executar()
+        return FocoOut(areas=list(areas))
+
+    @router.put("/foco", status_code=204)
+    def mudar_foco(pedido: AreaDoFocoIn) -> None:
+        """Põe uma área em foco ou a tira dele."""
+        with transacao() as casos:
+            if pedido.em_foco:
+                casos.por_area_em_foco().executar(area=pedido.area)
+            else:
+                casos.tirar_area_do_foco().executar(area=pedido.area)
 
     # --- o que está guardado (ADR 0045) ---
 

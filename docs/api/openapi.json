@@ -94,6 +94,24 @@
         "title": "AproveitamentoOut",
         "type": "object"
       },
+      "AreaDoFocoIn": {
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "em_foco": {
+            "title": "Em Foco",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "area",
+          "em_foco"
+        ],
+        "title": "AreaDoFocoIn",
+        "type": "object"
+      },
       "AreaOut": {
         "properties": {
           "aproveitamento": {
@@ -1613,6 +1631,23 @@
         ],
         "title": "Faixa",
         "type": "string"
+      },
+      "FocoOut": {
+        "description": "As áreas em foco, por nome. Vazio: os cards novos vêm de todas.",
+        "properties": {
+          "areas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Areas",
+            "type": "array"
+          }
+        },
+        "required": [
+          "areas"
+        ],
+        "title": "FocoOut",
+        "type": "object"
       },
       "Fonte": {
         "description": "De onde veio a questão, da evidência mais fraca à mais forte.",
@@ -4121,6 +4156,134 @@
         ]
       }
     },
+    "/api/conceitos/{conceito_id}/reativar": {
+      "post": {
+        "description": "Devolve à revisão todos os cards suspensos do conceito, com a agenda que tinham.",
+        "operationId": "reativar_conceito",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsMovidosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Reativar Conceito",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/conceitos/{conceito_id}/suspender": {
+      "post": {
+        "description": "Tira da revisão todos os cards ativos do conceito, com volta (ADR 0060).",
+        "operationId": "suspender_conceito",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conceito_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conceito Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardsMovidosOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Suspender Conceito",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
     "/api/conferencia": {
       "get": {
         "description": "O que espera o parecer, com o contexto que o conferente precisa.",
@@ -4874,6 +5037,111 @@
         "summary": "Restaurar Item Da Fila",
         "tags": [
           "Conhecimento"
+        ]
+      }
+    },
+    "/api/foco": {
+      "get": {
+        "description": "As áreas de onde saem os cards novos.",
+        "operationId": "consultar_foco",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FocoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Foco",
+        "tags": [
+          "Prática"
+        ]
+      },
+      "put": {
+        "description": "Põe uma área em foco ou a tira dele.",
+        "operationId": "mudar_foco",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaDoFocoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Mudar Foco",
+        "tags": [
+          "Prática"
         ]
       }
     },

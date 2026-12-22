@@ -218,6 +218,14 @@ class LembreteRegistro(Base):
     ultimo_dia: Mapped[date | None] = mapped_column(Date)
 
 
+class AreaEmFocoRegistro(Base):
+    """Uma área em foco (ADR 0059). Sem linhas, não há foco."""
+
+    __tablename__ = "area_em_foco"
+
+    area: Mapped[str] = mapped_column(Text, primary_key=True)
+
+
 class InscricaoDeAvisoRegistro(Base):
     """Um aparelho que recebe o lembrete. O endereço é secreto: não vai para registro."""
 

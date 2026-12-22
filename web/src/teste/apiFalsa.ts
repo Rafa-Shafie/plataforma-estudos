@@ -463,6 +463,27 @@ export class ApiFalsa implements Api {
     return this.acao(`suspenderCard:${cardId}`);
   }
 
+  suspenderConceito(conceitoId: string): Promise<void> {
+    return this.acao(`suspenderConceito:${conceitoId}`);
+  }
+
+  reativarConceito(conceitoId: string): Promise<void> {
+    return this.acao(`reativarConceito:${conceitoId}`);
+  }
+
+  foco: string[] = [];
+
+  buscarFoco(): Promise<string[]> {
+    return Promise.resolve(this.foco);
+  }
+
+  mudarFoco(area: string, emFoco: boolean): Promise<void> {
+    return this.acao(`mudarFoco:${area}:${String(emFoco)}`).then(() => {
+      const outras = this.foco.filter((a) => a !== area);
+      this.foco = emFoco ? [...outras, area] : outras;
+    });
+  }
+
   corrigirCard(
     cardId: string,
     frente: string,

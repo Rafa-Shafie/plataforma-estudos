@@ -37,8 +37,8 @@ describe("contarPendentes", () => {
   it("conta cada conceito proposto e cada card proposto", () => {
     expect(
       contarPendentes([
-        { situacao: "proposto", cards: [1, 2] },
-        { situacao: "aprovado", cards: [3] },
+        { situacao: "proposto", cards: [{}, {}] },
+        { situacao: "aprovado", cards: [{}] },
         { situacao: "proposto", cards: [] },
       ]),
     ).toBe(5);

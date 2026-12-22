@@ -43,6 +43,12 @@ class ConceitoComArquivados(ErroDeAplicacao):
         self.conceito_id = conceito_id
 
 
+class AreaInexistente(ErroDeAplicacao):
+    def __init__(self, area: str) -> None:
+        super().__init__("Nenhum conceito está nessa área.")
+        self.area = area
+
+
 class RevisaoNaoEncontrada(ErroDeAplicacao):
     def __init__(self, revisao_id: RevisaoId) -> None:
         super().__init__(f"Revisão {revisao_id} não encontrada.")

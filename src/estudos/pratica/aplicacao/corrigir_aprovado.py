@@ -12,7 +12,7 @@ from typing import Any
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import ConceitoId, ConsultaDeConceitos
-from estudos.pratica.aplicacao.erros import CardNaoEncontrado
+from estudos.pratica.aplicacao.erros import CardNaoEncontrado, ConceitoInexistente
 from estudos.pratica.aplicacao.portas import RepositorioDeCards
 from estudos.pratica.contratos.card import CardId, VersaoId
 from estudos.pratica.dominio.card import Card, SituacaoDoCard
@@ -37,6 +37,36 @@ class ReativarCard:
         card = _obter(self._cards, card_id)
         card.reativar()
         self._cards.salvar(card)
+
+
+class SuspenderConceito:
+    """ "Não quero este assunto": tira da revisão todos os cards ativos do conceito (ADR 0060)."""
+
+    def __init__(self, *, cards: RepositorioDeCards, conceitos: ConsultaDeConceitos) -> None:
+        self._cards = cards
+        self._conceitos = conceitos
+
+    def executar(self, *, conceito_id: ConceitoId) -> list[CardId]:
+        """Devolve quais saíram. A agenda fica guardada."""
+        ativos = _do_conceito(self._cards, self._conceitos, conceito_id, SituacaoDoCard.ATIVO)
+        for card in ativos:
+            card.suspender()
+            self._cards.salvar(card)
+        return [card.id for card in ativos]
+
+
+class ReativarConceito:
+    def __init__(self, *, cards: RepositorioDeCards, conceitos: ConsultaDeConceitos) -> None:
+        self._cards = cards
+        self._conceitos = conceitos
+
+    def executar(self, *, conceito_id: ConceitoId) -> list[CardId]:
+        """Devolve à revisão todos os cards suspensos do conceito, com a agenda que tinham."""
+        suspensos = _do_conceito(self._cards, self._conceitos, conceito_id, SituacaoDoCard.SUSPENSO)
+        for card in suspensos:
+            card.reativar()
+            self._cards.salvar(card)
+        return [card.id for card in suspensos]
 
 
 class CorrigirCard:
@@ -101,6 +131,19 @@ class ListarSuspensos:
                 )
             )
         return linhas
+
+
+def _do_conceito(
+    cards: RepositorioDeCards,
+    conceitos: ConsultaDeConceitos,
+    conceito_id: ConceitoId,
+    situacao: SituacaoDoCard,
+) -> list[Card]:
+    if conceitos.situacao_do(conceito_id) is None:
+        raise ConceitoInexistente(conceito_id)
+    # O que está no Arquivo não se mexe por aqui (ADR 0045).
+    achados = cards.listar_do_conceito(conceito_id=conceito_id, situacao=situacao)
+    return [card for card in achados if not card.arquivado]
 
 
 def _obter(cards: RepositorioDeCards, card_id: CardId) -> Card:

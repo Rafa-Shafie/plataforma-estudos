@@ -65,9 +65,50 @@ function useTotais(api: ApiDeConceitos): Map<string, number> {
   return totais;
 }
 
+interface Foco {
+  areas: string[];
+  erro: string | null;
+  mudar: (area: string, emFoco: boolean) => void;
+}
+
+/** As áreas em foco (ADR 0059). Se não vierem, a lista funciona sem os botões. */
+function useFoco(api: ApiDeConceitos): Foco | null {
+  const [areas, setAreas] = useState<string[] | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [versao, setVersao] = useState(0);
+  useEffect(() => {
+    let ignorar = false;
+    api.buscarFoco().then(
+      (dados) => {
+        if (!ignorar) setAreas(dados);
+      },
+      () => undefined,
+    );
+    return () => {
+      ignorar = true;
+    };
+  }, [api, versao]);
+  const mudar = useCallback(
+    (area: string, emFoco: boolean) => {
+      setErro(null);
+      api.mudarFoco(area, emFoco).then(
+        () => {
+          setVersao((anterior) => anterior + 1);
+        },
+        (falha: unknown) => {
+          setErro(mensagemDe(falha));
+        },
+      );
+    },
+    [api],
+  );
+  return areas === null ? null : { areas, erro, mudar };
+}
+
 export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
   const [conceitos, recarregar] = useCarga(useCallback(() => api.listarConceitos(), [api]));
   const totais = useTotais(api);
+  const foco = useFoco(api);
 
   return (
     <main className="aprovacao">
@@ -85,7 +126,7 @@ export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
       {conceitos.fase === "carregando" && <p role="status">Carregando…</p>}
       {conceitos.fase === "falha" && <Falha mensagem={conceitos.mensagem} aoTentar={recarregar} />}
       {conceitos.fase === "pronta" && conceitoId === null && (
-        <Lista conceitos={conceitos.dados} totais={totais} />
+        <Lista conceitos={conceitos.dados} totais={totais} foco={foco} />
       )}
       {conceitos.fase === "pronta" && conceitoId !== null && (
         <Pagina
@@ -118,7 +159,13 @@ function simplificar(texto: string): string {
     .toLowerCase();
 }
 
-function Lista({ conceitos, totais }: { conceitos: Conceito[]; totais: Map<string, number> }) {
+interface PropsDaLista {
+  conceitos: Conceito[];
+  totais: Map<string, number>;
+  foco: Foco | null;
+}
+
+function Lista({ conceitos, totais, foco }: PropsDaLista) {
   const [busca, setBusca] = useState("");
 
   if (conceitos.length === 0) {
@@ -149,10 +196,26 @@ function Lista({ conceitos, totais }: { conceitos: Conceito[]; totais: Map<strin
           }}
         />
       </label>
+      {foco !== null && <ResumoDoFoco foco={foco} />}
       {achados.length === 0 && <p className="dica">Nenhum conceito com essa busca.</p>}
       {areas.map((area, indice) => (
         <section key={area} className="grupo" aria-labelledby={`area-${String(indice)}`}>
-          <h2 id={`area-${String(indice)}`}>{area}</h2>
+          <div className="cabeca-da-area">
+            <h2 id={`area-${String(indice)}`}>{area}</h2>
+            {foco !== null && area !== SEM_AREA && (
+              <button
+                type="button"
+                className="focar"
+                aria-pressed={foco.areas.includes(area)}
+                aria-label={`Foco em ${area}`}
+                onClick={() => {
+                  foco.mudar(area, !foco.areas.includes(area));
+                }}
+              >
+                {foco.areas.includes(area) ? "Em foco" : "Focar"}
+              </button>
+            )}
+          </div>
           <ul className="conceitos-da-area">
             {achados
               .filter((conceito) => (conceito.area ?? SEM_AREA) === area)
@@ -167,6 +230,41 @@ function Lista({ conceitos, totais }: { conceitos: Conceito[]; totais: Map<strin
           </ul>
         </section>
       ))}
+    </>
+  );
+}
+
+/** O que está em foco, com saída para uma área que já não aparece na lista. */
+function ResumoDoFoco({ foco }: { foco: Foco }) {
+  return (
+    <>
+      {foco.areas.length === 0 ? (
+        <p className="dica">Toque em “Focar” para os cards novos virem só das áreas do momento.</p>
+      ) : (
+        <div className="em-foco">
+          <p>Os cards novos vêm só de:</p>
+          <ul>
+            {foco.areas.map((area) => (
+              <li key={area}>
+                <button
+                  type="button"
+                  aria-label={`Tirar do foco: ${area}`}
+                  onClick={() => {
+                    foco.mudar(area, false);
+                  }}
+                >
+                  {area} ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {foco.erro !== null && (
+        <p role="alert" className="erro">
+          {foco.erro}
+        </p>
+      )}
     </>
   );
 }
@@ -196,6 +294,9 @@ function CardsDaPagina({ api, conceito, aoCriarCard }: PropsDaPagina & { conceit
       {cards.fase === "carregando" && <p role="status">Carregando…</p>}
       {cards.fase === "falha" && <Falha mensagem={cards.mensagem} aoTentar={recarregar} />}
       {cards.fase === "pronta" && <ListaDeCards lista={cards.dados} />}
+      {cards.fase === "pronta" && (
+        <Assunto api={api} conceitoId={conceito.id} lista={cards.dados} aoMudar={recarregar} />
+      )}
 
       <NovoCard
         criar={async (frente, verso) => {
@@ -226,6 +327,92 @@ function ListaDeCards({ lista }: { lista: CardsDoConceito }) {
       </ul>
       {fora.length > 0 && <p className="dica">Fora desta lista: {fora.join(" e ")}.</p>}
     </>
+  );
+}
+
+interface PropsDoAssunto {
+  api: ApiDeConceitos;
+  conceitoId: string;
+  lista: CardsDoConceito;
+  aoMudar: () => void;
+}
+
+/** Tirar o assunto inteiro da revisão, e trazer de volta (ADR 0060). */
+function Assunto({ api, conceitoId, lista, aoMudar }: PropsDoAssunto) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const temAtivo = lista.cards.some((card) => card.situacao === "ativo");
+  if (!temAtivo && lista.suspensos === 0) return null;
+
+  async function mandar(acao: () => Promise<void>) {
+    if (enviando) return;
+    setEnviando(true);
+    setErro(null);
+    try {
+      await acao();
+      setConfirmando(false);
+      aoMudar();
+    } catch (falha) {
+      setErro(mensagemDe(falha));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="assunto">
+      {temAtivo &&
+        (confirmando ? (
+          <div className="confirmacao">
+            <p>Saem da revisão todos os cards deste assunto. Nada é apagado.</p>
+            <div className="acoes">
+              <button
+                type="button"
+                className="perigo"
+                disabled={enviando}
+                onClick={() => void mandar(() => api.suspenderConceito(conceitoId))}
+              >
+                Sim, tirar o assunto
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmando(false);
+                }}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmando(true);
+            }}
+          >
+            Não quero este assunto
+          </button>
+        ))}
+      {lista.suspensos > 0 && (
+        <>
+          <button
+            type="button"
+            disabled={enviando}
+            onClick={() => void mandar(() => api.reativarConceito(conceitoId))}
+          >
+            Trazer de volta os suspensos ({lista.suspensos})
+          </button>
+          <p className="dica">Volta também o que você marcou como “está errado”.</p>
+        </>
+      )}
+      {erro !== null && (
+        <p role="alert" className="erro">
+          {erro}
+        </p>
+      )}
+    </div>
   );
 }
 

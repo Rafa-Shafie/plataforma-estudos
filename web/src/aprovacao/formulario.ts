@@ -30,14 +30,41 @@ export function montarProposta(
   return { ok: true, proposta };
 }
 
-/** Quantas decisões esperam o Rafael: cada conceito proposto e cada card proposto. */
-export function contarPendentes(
-  propostas: readonly { situacao: string; cards: readonly unknown[] }[],
-): number {
-  return propostas.reduce(
-    (total, proposta) => total + (proposta.situacao === "proposto" ? 1 : 0) + proposta.cards.length,
-    0,
-  );
+interface CardQueEspera {
+  retido_por?: string | null;
+  aguarda_conferencia?: boolean;
+}
+
+interface Proposta {
+  situacao: string;
+  cards: readonly CardQueEspera[];
+}
+
+/**
+ * Quantas decisões esperam o Rafael: cada conceito proposto e cada card proposto. Com a
+ * aprovação automática ligada, o retido e o que espera a conferência não cobram (ADR 0060).
+ */
+export function contarPendentes(propostas: readonly Proposta[], automatica = false): number {
+  return propostas.reduce((total, { situacao, cards }) => {
+    const cobram = automatica
+      ? cards.filter((card) => card.retido_por == null && card.aguarda_conferencia !== true)
+      : cards;
+    const conceito = situacao === "proposto" && (cards.length === 0 || cobram.length > 0);
+    return total + (conceito ? 1 : 0) + cobram.length;
+  }, 0);
+}
+
+/** Separa o que a aprovação automática deixou de fora: nada ali espera o Rafael (ADR 0060). */
+export function separarRetidas<P extends Proposta>(
+  propostas: readonly P[],
+  automatica: boolean,
+): { esperando: P[]; retidas: P[] } {
+  const retida = ({ cards }: P) =>
+    automatica && cards.length > 0 && cards.every((card) => card.retido_por != null);
+  return {
+    esperando: propostas.filter((proposta) => !retida(proposta)),
+    retidas: propostas.filter(retida),
+  };
 }
 
 /** Os resultados de lista e simulado que esperam confirmação. */
