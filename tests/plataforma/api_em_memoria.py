@@ -22,6 +22,7 @@ from tests.conhecimento.aplicacao.fakes import (
     RepositorioDaFilaEmMemoria,
     RepositorioDeConceitosEmMemoria,
 )
+from tests.curriculo.aplicacao.fakes import RepositorioDeCursosEmMemoria
 from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, RelogioFixo
 from tests.ingestao.aplicacao.fakes import RepositorioDeDespejosEmMemoria
 from tests.pratica.aplicacao.cenario import MEIO_DIA, SAO_PAULO
@@ -63,6 +64,7 @@ class AplicacaoEmMemoria:
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),
                 foco=RepositorioDoFocoEmMemoria(),
+                cursos=RepositorioDeCursosEmMemoria(),
                 duvidas=RepositorioDeDuvidasEmMemoria(),
                 lembretes=RepositorioDeLembreteEmMemoria(),
                 enviador=self.enviador,

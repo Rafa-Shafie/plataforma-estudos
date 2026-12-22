@@ -1,6 +1,6 @@
 # Mapa de contextos
 
-Fonte: briefing seção 5.2, adendo v1.2 e ADRs 0003, 0005 e 0039. Há código em Conhecimento, Prática, Ingestão e Avaliação (o Progresso, ADR 0049, e o caderno de erros, ADR 0054); o Currículo começa na F3a.
+Fonte: briefing seção 5.2, adendo v1.2 e ADRs 0003, 0005 e 0039. Há código nos cinco; o Currículo começou pelo curso e módulo (ADR 0061).
 
 ## Os cinco contextos
 
@@ -10,7 +10,7 @@ Fonte: briefing seção 5.2, adendo v1.2 e ADRs 0003, 0005 e 0039. Há código e
 | **Prática** | Cards, agenda, sessões, tentativas, dúvidas, plano da semana | DDD tático: agregados `Card`, `Sessao`, `Tentativa` | `RevisaoRegistrada`, `RevisaoDesfeita`, `TentativaConfirmada`, `TentativaAnulada`, `ComandosDeCards` (propor; ADR 0029) | identificador e situação do conceito; comandos de conceito, para decidir conceito e cards juntos (ADR 0025) |
 | **Avaliação** | Domínio e nível de evidência por conceito, calibração, padrões de erro, gargalos, metas, prontidão, previsão, relatórios, política de avaliação | Lado de leitura (CQRS leve), sem agregados | consultas de fraqueza, prontidão e plano | eventos de Prática, Conhecimento e Currículo, para manter modelos de leitura próprios |
 | **Ingestão** | Processos de entrada: despejo, importação de PDF, leitura de artigo, decomposição de projeto, deduplicação | Pipeline com aprovação humana | nada por enquanto | consulta e comandos de conceito (Conhecimento) e comandos de card (Prática) |
-| **Currículo** (F3a) | Cursos, ementa, tema e módulo, nível-alvo, grade e semestres, prazos e notas, projetos e artigos como fontes, ligação módulo ↔ conceito | A definir na F3a | consulta de cursos e estrutura; eventos de nota e prazo | identificador e consulta de conceito (Conhecimento) |
+| **Currículo** | Cursos, ementa, tema e módulo, nível-alvo, grade e semestres, prazos e notas, projetos e artigos como fontes, ligação módulo ↔ conceito | A definir na F3a | consulta de cursos e estrutura; eventos de nota e prazo | identificador e consulta de conceito (Conhecimento) |
 
 ## Regras de fronteira
 
@@ -20,7 +20,7 @@ Fonte: briefing seção 5.2, adendo v1.2 e ADRs 0003, 0005 e 0039. Há código e
 4. Ligação em tempo de execução (quem implementa um contrato de consulta ou comando de outro contexto) acontece só em `plataforma`.
 5. Eventos de domínio viajam em processo; a projeção para o Neo4j sai por outbox, que também guarda o histórico (ADR 0038).
 
-Tudo isso é verificado por `.importlinter` (ver ADR 0004). O Currículo entra nele quando o pacote for criado, na F3a.
+Tudo isso é verificado por `.importlinter` (ver ADR 0004).
 
 ## Quem fala com quem
 

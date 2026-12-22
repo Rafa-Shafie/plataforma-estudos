@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { criarApi, type Api } from "./api/cliente";
 import { Aprender } from "./aprender/Aprender";
+import { Cursos } from "./aprender/Cursos";
 import { Duvidas } from "./aprender/Duvidas";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
@@ -134,7 +135,13 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
       {tela === "revisar" && <Revisao api={api} />}
       {tela === "lembrete" && <Lembrete api={api} />}
       {tela === "aprender" &&
-        (conceitoId === "duvidas" ? <Duvidas api={api} /> : <Aprender api={api} />)}
+        (conceitoId === "duvidas" ? (
+          <Duvidas api={api} />
+        ) : conceitoId === "cursos" ? (
+          <Cursos api={api} />
+        ) : (
+          <Aprender api={api} />
+        ))}
       {tela === "conceitos" && (
         <Conceitos
           api={api}

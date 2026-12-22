@@ -15,6 +15,7 @@ containers =
     estudos.pratica
     estudos.avaliacao
     estudos.ingestao
+    estudos.curriculo
 layers =
     adaptadores
     aplicacao
@@ -36,6 +37,9 @@ forbidden_modules =
     estudos.ingestao.dominio
     estudos.ingestao.aplicacao
     estudos.ingestao.adaptadores
+    estudos.curriculo.dominio
+    estudos.curriculo.aplicacao
+    estudos.curriculo.adaptadores
 
 [importlinter:contract:isolamento-pratica]
 name = Pratica so enxerga os contratos dos outros contextos
@@ -52,6 +56,9 @@ forbidden_modules =
     estudos.ingestao.dominio
     estudos.ingestao.aplicacao
     estudos.ingestao.adaptadores
+    estudos.curriculo.dominio
+    estudos.curriculo.aplicacao
+    estudos.curriculo.adaptadores
 
 [importlinter:contract:isolamento-avaliacao]
 name = Avaliacao so enxerga os contratos dos outros contextos
@@ -68,6 +75,9 @@ forbidden_modules =
     estudos.ingestao.dominio
     estudos.ingestao.aplicacao
     estudos.ingestao.adaptadores
+    estudos.curriculo.dominio
+    estudos.curriculo.aplicacao
+    estudos.curriculo.adaptadores
 
 [importlinter:contract:isolamento-ingestao]
 name = Ingestao so enxerga os contratos dos outros contextos
@@ -84,28 +94,15 @@ forbidden_modules =
     estudos.avaliacao.dominio
     estudos.avaliacao.aplicacao
     estudos.avaliacao.adaptadores
+    estudos.curriculo.dominio
+    estudos.curriculo.aplicacao
+    estudos.curriculo.adaptadores
 
-# c) O nucleo compartilhado e os contratos nao dependem de nenhum contexto.
-[importlinter:contract:compartilhado-puro]
-name = Compartilhado nao importa contexto nem plataforma
+[importlinter:contract:isolamento-curriculo]
+name = Curriculo so enxerga os contratos dos outros contextos
 type = forbidden
 source_modules =
-    estudos.compartilhado
-forbidden_modules =
-    estudos.conhecimento
-    estudos.pratica
-    estudos.avaliacao
-    estudos.ingestao
-    estudos.plataforma
-
-[importlinter:contract:contratos-puros]
-name = Contratos nao importam dominio, aplicacao nem adaptadores
-type = forbidden
-source_modules =
-    estudos.conhecimento.contratos
-    estudos.pratica.contratos
-    estudos.avaliacao.contratos
-    estudos.ingestao.contratos
+    estudos.curriculo
 forbidden_modules =
     estudos.conhecimento.dominio
     estudos.conhecimento.aplicacao
@@ -119,6 +116,46 @@ forbidden_modules =
     estudos.ingestao.dominio
     estudos.ingestao.aplicacao
     estudos.ingestao.adaptadores
+
+# c) O nucleo compartilhado e os contratos nao dependem de nenhum contexto.
+[importlinter:contract:compartilhado-puro]
+name = Compartilhado nao importa contexto nem plataforma
+type = forbidden
+source_modules =
+    estudos.compartilhado
+forbidden_modules =
+    estudos.conhecimento
+    estudos.pratica
+    estudos.avaliacao
+    estudos.ingestao
+    estudos.curriculo
+    estudos.plataforma
+
+[importlinter:contract:contratos-puros]
+name = Contratos nao importam dominio, aplicacao nem adaptadores
+type = forbidden
+source_modules =
+    estudos.conhecimento.contratos
+    estudos.pratica.contratos
+    estudos.avaliacao.contratos
+    estudos.ingestao.contratos
+    estudos.curriculo.contratos
+forbidden_modules =
+    estudos.conhecimento.dominio
+    estudos.conhecimento.aplicacao
+    estudos.conhecimento.adaptadores
+    estudos.pratica.dominio
+    estudos.pratica.aplicacao
+    estudos.pratica.adaptadores
+    estudos.avaliacao.dominio
+    estudos.avaliacao.aplicacao
+    estudos.avaliacao.adaptadores
+    estudos.ingestao.dominio
+    estudos.ingestao.aplicacao
+    estudos.ingestao.adaptadores
+    estudos.curriculo.dominio
+    estudos.curriculo.aplicacao
+    estudos.curriculo.adaptadores
     estudos.plataforma
 
 # d) A raiz de composicao e a unica que enxerga tudo; ninguem a importa.
@@ -131,6 +168,7 @@ source_modules =
     estudos.pratica
     estudos.avaliacao
     estudos.ingestao
+    estudos.curriculo
 forbidden_modules =
     estudos.plataforma
 
@@ -152,6 +190,9 @@ source_modules =
     estudos.ingestao.dominio
     estudos.ingestao.aplicacao
     estudos.ingestao.contratos
+    estudos.curriculo.dominio
+    estudos.curriculo.aplicacao
+    estudos.curriculo.contratos
 forbidden_modules =
     sqlalchemy
     alembic
@@ -188,6 +229,7 @@ source_modules =
     estudos.avaliacao.contratos
     estudos.pratica
     estudos.ingestao
+    estudos.curriculo
 forbidden_modules =
     neo4j
 

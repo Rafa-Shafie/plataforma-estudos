@@ -9,6 +9,7 @@ from sqlalchemy import Engine, MetaData, inspect
 
 from estudos.avaliacao.adaptadores.saida.modelos import Base as BaseDeAvaliacao
 from estudos.conhecimento.adaptadores.saida.modelos import Base as BaseDeConhecimento
+from estudos.curriculo.adaptadores.saida.modelos import Base as BaseDeCurriculo
 from estudos.ingestao.adaptadores.saida.modelos import Base as BaseDeIngestao
 from estudos.plataforma.persistencia.outbox import Base as BaseDaPlataforma
 from estudos.pratica.adaptadores.saida.modelos import Base as BaseDePratica
@@ -16,7 +17,7 @@ from tests.banco import desmigrar, limpar_tabelas, migrar
 
 pytestmark = pytest.mark.integracao
 
-ESQUEMAS = {"conhecimento", "pratica", "ingestao", "avaliacao", "plataforma"}
+ESQUEMAS = {"conhecimento", "pratica", "ingestao", "avaliacao", "plataforma", "curriculo"}
 
 
 def _todos_os_modelos() -> MetaData:
@@ -26,6 +27,7 @@ def _todos_os_modelos() -> MetaData:
         BaseDePratica,
         BaseDeIngestao,
         BaseDeAvaliacao,
+        BaseDeCurriculo,
         BaseDaPlataforma,
     ):
         for tabela in base.metadata.tables.values():

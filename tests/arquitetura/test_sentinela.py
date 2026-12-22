@@ -47,6 +47,24 @@ VIOLACOES = [
         id="aplicacao-importa-adaptador-de-outro-contexto",
     ),
     pytest.param(
+        "curriculo/dominio/violacao.py",
+        "import estudos.conhecimento.dominio\n",
+        "Curriculo so enxerga os contratos",
+        id="curriculo-importa-dominio-de-outro",
+    ),
+    pytest.param(
+        "pratica/aplicacao/violacao.py",
+        "import estudos.curriculo.dominio\n",
+        "Pratica so enxerga os contratos",
+        id="outro-contexto-importa-dominio-do-curriculo",
+    ),
+    pytest.param(
+        "curriculo/aplicacao/violacao.py",
+        "import sqlalchemy\n",
+        "Dominio, aplicacao e contratos nao importam framework",
+        id="curriculo-importa-banco",
+    ),
+    pytest.param(
         "compartilhado/violacao.py",
         "import estudos.conhecimento.contratos\n",
         "Compartilhado nao importa contexto",

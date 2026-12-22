@@ -13,6 +13,8 @@ import {
   type CardSuspenso,
   type Conceito,
   type DetalhesDoCard,
+  type Curso,
+  type DadosDoCurso,
   type Duvida,
   type DuvidaRegistrada,
   type AparelhoDoLembrete,
@@ -71,6 +73,20 @@ export function umCadernoDeErros(parcial: Partial<CadernoDeErros> = {}): Caderno
     tipos: [],
     padroes: [],
     conceitos: [],
+    ...parcial,
+  };
+}
+
+export function umCurso(id: string, parcial: Partial<Curso> = {}): Curso {
+  return {
+    id,
+    nome: `Curso ${id}`,
+    origem: "faculdade",
+    codigo: null,
+    nivel_alvo: null,
+    so_acompanhar: false,
+    removido: false,
+    modulos: [],
     ...parcial,
   };
 }
@@ -282,6 +298,46 @@ export class ApiFalsa implements Api {
     this.fila = this.fila.map((item) =>
       item.item_id === itemId ? { ...item, descartado_em } : item,
     );
+  }
+
+  cursos: Curso[] = [];
+
+  buscarCursos(): Promise<Curso[]> {
+    return Promise.resolve(this.cursos);
+  }
+
+  criarCurso(d: DadosDoCurso): Promise<void> {
+    return this.acao(
+      `criarCurso:${d.nome}:${d.origem}:${String(d.nivel_alvo)}:${String(d.so_acompanhar)}`,
+    );
+  }
+
+  editarCurso(cursoId: string, d: DadosDoCurso): Promise<void> {
+    return this.acao(`editarCurso:${cursoId}:${d.nome}`);
+  }
+
+  removerCurso(cursoId: string): Promise<void> {
+    return this.acao(`removerCurso:${cursoId}`);
+  }
+
+  restaurarCurso(cursoId: string): Promise<void> {
+    return this.acao(`restaurarCurso:${cursoId}`);
+  }
+
+  adicionarModulo(cursoId: string, nome: string): Promise<void> {
+    return this.acao(`adicionarModulo:${cursoId}:${nome}`);
+  }
+
+  renomearModulo(cursoId: string, moduloId: string, nome: string): Promise<void> {
+    return this.acao(`renomearModulo:${cursoId}:${moduloId}:${nome}`);
+  }
+
+  removerModulo(cursoId: string, moduloId: string): Promise<void> {
+    return this.acao(`removerModulo:${cursoId}:${moduloId}`);
+  }
+
+  restaurarModulo(cursoId: string, moduloId: string): Promise<void> {
+    return this.acao(`restaurarModulo:${cursoId}:${moduloId}`);
   }
 
   duvidas: Duvida[] | ErroDaApi = [];

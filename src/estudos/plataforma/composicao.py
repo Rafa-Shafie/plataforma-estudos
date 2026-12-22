@@ -50,6 +50,19 @@ from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.portas import RepositorioDaFila, RepositorioDeConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
+from estudos.curriculo.adaptadores.saida.repositorio_de_cursos import RepositorioDeCursosPostgres
+from estudos.curriculo.aplicacao.cursos import (
+    AdicionarModulo,
+    CriarCurso,
+    EditarCurso,
+    ListarCursos,
+    RemoverCurso,
+    RemoverModulo,
+    RenomearModulo,
+    RestaurarCurso,
+    RestaurarModulo,
+)
+from estudos.curriculo.aplicacao.portas import RepositorioDeCursos
 from estudos.ingestao.adaptadores.saida.repositorio_de_despejos import (
     RepositorioDeDespejosPostgres,
 )
@@ -166,6 +179,7 @@ class Portas:
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
     foco: RepositorioDoFoco
+    cursos: RepositorioDeCursos
     duvidas: RepositorioDeDuvidas
     lembretes: RepositorioDeLembrete
     enviador: EnviadorDeAvisos
@@ -578,6 +592,36 @@ class CasosDeUso:
             calendario=self._portas.parametros,
         )
 
+    # Currículo (ADR 0061)
+    def listar_cursos(self) -> ListarCursos:
+        return ListarCursos(cursos=self._portas.cursos)
+
+    def criar_curso(self) -> CriarCurso:
+        return CriarCurso(
+            cursos=self._portas.cursos, ids=self._portas.ids, relogio=self._portas.relogio
+        )
+
+    def editar_curso(self) -> EditarCurso:
+        return EditarCurso(cursos=self._portas.cursos)
+
+    def remover_curso(self) -> RemoverCurso:
+        return RemoverCurso(cursos=self._portas.cursos, relogio=self._portas.relogio)
+
+    def restaurar_curso(self) -> RestaurarCurso:
+        return RestaurarCurso(cursos=self._portas.cursos)
+
+    def adicionar_modulo(self) -> AdicionarModulo:
+        return AdicionarModulo(cursos=self._portas.cursos, ids=self._portas.ids)
+
+    def renomear_modulo(self) -> RenomearModulo:
+        return RenomearModulo(cursos=self._portas.cursos)
+
+    def remover_modulo(self) -> RemoverModulo:
+        return RemoverModulo(cursos=self._portas.cursos, relogio=self._portas.relogio)
+
+    def restaurar_modulo(self) -> RestaurarModulo:
+        return RestaurarModulo(cursos=self._portas.cursos)
+
     # Ingestão
     def listar_despejos(self) -> ListarDespejos:
         return ListarDespejos(
@@ -635,6 +679,7 @@ class Aplicacao:
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),
                     foco=RepositorioDoFocoPostgres(sessao),
+                    cursos=RepositorioDeCursosPostgres(sessao),
                     duvidas=RepositorioDeDuvidasPostgres(sessao),
                     lembretes=RepositorioDeLembretePostgres(sessao),
                     enviador=self._enviador,

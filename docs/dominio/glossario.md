@@ -2,7 +2,7 @@
 
 Linguagem ubíqua da plataforma. Em conversa, em documentação e no código, cada termo tem **um** sentido. No código os identificadores usam o termo em português sem acento (`Conceito`, `EstimadorDeDominio`). Termo novo entra aqui antes de entrar no código.
 
-Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **ING** Ingestão · **CUR** Currículo (nasce na F3a) · **TRA** transversal.
+Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **ING** Ingestão · **CUR** Currículo · **TRA** transversal.
 
 > Cuidado com a palavra "domínio": é a camada do DDD (`dominio/`) **e** o quanto se sabe de um conceito. No código, o segundo sentido sempre aparece qualificado: `DominioDoConceito`, `EstimadorDeDominio`.
 >
@@ -121,11 +121,12 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **AVS** | Segunda chamada e substitutiva: substitui a AV se for maior. | AVA |
 | **Prazo** | Janela dentro da qual a AV pode ser feita (a prova tem prazo, não data). | AVA |
 
-## Currículo (F3a)
+## Currículo
 
 | Termo | Definição | Ctx |
 |---|---|---|
-| **Curso** | Fonte organizada de estudo, de origem faculdade, autoral (ementa montada com IA e aprovada pelo Rafael) ou externo. Tem nível-alvo. | CUR |
+| **Curso** | Fonte organizada de estudo, de origem faculdade, autoral (o que o Rafael estuda por conta própria) ou externo. Tem nível-alvo. O que sai é marcado como removido e pode voltar (ADR 0061). | CUR |
+| **Módulo** | Parte ordenada de um curso (ADR 0061). | CUR |
 | **Disciplina** | Curso da faculdade, com política de avaliação. | CUR |
 | **Material** | Vídeo, texto, podcast, lista, simulado ou artigo de um curso. | CUR |
 | **Ementa** | Lista oficial de assuntos de uma disciplina, organizada em tema → módulo; ponto de partida dos conceitos propostos. | CUR |

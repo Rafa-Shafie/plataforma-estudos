@@ -100,6 +100,20 @@ def test_por_e_tirar_uma_area_do_foco(cliente: TestClient) -> None:
     )
 
 
+def test_cadastrar_um_curso_com_modulo_e_remover(cliente: TestClient) -> None:
+    pedido = {"nome": "Redes", "origem": "autoral", "nivel_alvo": "avancado"}
+    curso_id = cliente.post("/api/cursos", json=pedido).json()["id"]
+    cliente.post(f"/api/cursos/{curso_id}/modulos", json={"nome": "Transporte"})
+
+    [curso] = cliente.get("/api/cursos").json()
+    assert curso["nivel_alvo"] == "avancado"
+    assert [m["nome"] for m in curso["modulos"]] == ["Transporte"]
+    _erro(cliente.post("/api/cursos", json=pedido), 409, "curso_repetido")
+
+    cliente.post(f"/api/cursos/{curso_id}/remover")
+    assert cliente.get("/api/cursos").json()[0]["removido"]
+
+
 # --- o caminho feliz: do conceito proposto à revisão ---------------------------------------------
 
 

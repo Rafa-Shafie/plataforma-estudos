@@ -10,7 +10,7 @@ import estudos
 
 RAIZ_DO_PACOTE = Path(estudos.__file__).resolve().parent
 
-CONTEXTOS = ("conhecimento", "pratica", "avaliacao", "ingestao")
+CONTEXTOS = ("conhecimento", "pratica", "avaliacao", "ingestao", "curriculo")
 PACOTES_DE_CADA_CONTEXTO = (
     "dominio",
     "aplicacao",

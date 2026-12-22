@@ -1179,6 +1179,127 @@
         "title": "CorrecaoIn",
         "type": "object"
       },
+      "CriadoOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CriadoOut",
+        "type": "object"
+      },
+      "CursoIn": {
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "nivel_alvo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoCurso"
+          },
+          "so_acompanhar": {
+            "default": false,
+            "title": "So Acompanhar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nome",
+          "origem"
+        ],
+        "title": "CursoIn",
+        "type": "object"
+      },
+      "CursoOut": {
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "modulos": {
+            "items": {
+              "$ref": "#/components/schemas/ModuloOut"
+            },
+            "title": "Modulos",
+            "type": "array"
+          },
+          "nivel_alvo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDoCurso"
+          },
+          "removido": {
+            "title": "Removido",
+            "type": "boolean"
+          },
+          "so_acompanhar": {
+            "title": "So Acompanhar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "origem",
+          "codigo",
+          "nivel_alvo",
+          "so_acompanhar",
+          "removido",
+          "modulos"
+        ],
+        "title": "CursoOut",
+        "type": "object"
+      },
       "DesfechoDaDuvida": {
         "enum": [
           "criada",
@@ -1847,6 +1968,43 @@
         "title": "MesDeRevisaoOut",
         "type": "object"
       },
+      "ModuloIn": {
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "ModuloIn",
+        "type": "object"
+      },
+      "ModuloOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "removido": {
+            "title": "Removido",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "removido"
+        ],
+        "title": "ModuloOut",
+        "type": "object"
+      },
       "MudancaNaFilaIn": {
         "description": "O que não vier fica como está.",
         "properties": {
@@ -1943,6 +2101,15 @@
           "assistente"
         ],
         "title": "OrigemDoCard",
+        "type": "string"
+      },
+      "OrigemDoCurso": {
+        "enum": [
+          "faculdade",
+          "autoral",
+          "externo"
+        ],
+        "title": "OrigemDoCurso",
         "type": "string"
       },
       "PadraoDeErroOut": {
@@ -4397,6 +4564,579 @@
         "summary": "Dar Parecer",
         "tags": [
           "Prática"
+        ]
+      }
+    },
+    "/api/cursos": {
+      "get": {
+        "operationId": "listar_cursos",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CursoOut"
+                  },
+                  "title": "Response Listar Cursos",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Cursos",
+        "tags": [
+          "Currículo"
+        ]
+      },
+      "post": {
+        "operationId": "criar_curso",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CursoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriadoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Criar Curso",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}": {
+      "put": {
+        "operationId": "editar_curso",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CursoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Editar Curso",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos": {
+      "post": {
+        "operationId": "adicionar_modulo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuloIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriadoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Adicionar Modulo",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}": {
+      "put": {
+        "operationId": "renomear_modulo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuloIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Renomear Modulo",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/remover": {
+      "post": {
+        "operationId": "remover_modulo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Remover Modulo",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/restaurar": {
+      "post": {
+        "operationId": "restaurar_modulo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Restaurar Modulo",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/remover": {
+      "post": {
+        "operationId": "remover_curso",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Remover Curso",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/restaurar": {
+      "post": {
+        "operationId": "restaurar_curso",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Restaurar Curso",
+        "tags": [
+          "Currículo"
         ]
       }
     },

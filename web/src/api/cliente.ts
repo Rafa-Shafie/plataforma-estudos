@@ -37,6 +37,10 @@ export type Faixa = components["schemas"]["Faixa"];
 export type Enganos = components["schemas"]["EnganosOut"];
 export type Retrospectiva = components["schemas"]["RetrospectivaOut"];
 export type AreaMedida = components["schemas"]["AreaOut"];
+export type Curso = components["schemas"]["CursoOut"];
+export type Modulo = components["schemas"]["ModuloOut"];
+export type DadosDoCurso = components["schemas"]["CursoIn"];
+export type OrigemDoCurso = components["schemas"]["OrigemDoCurso"];
 export type Duvida = components["schemas"]["DuvidaOut"];
 export type Tentativa = components["schemas"]["TentativaOut"];
 export type CorrecaoDeTentativa = components["schemas"]["CorrecaoDeTentativaIn"];
@@ -123,6 +127,20 @@ export interface ApiDaFila {
   restaurarItemDaFila(itemId: string): Promise<void>;
 }
 
+/** Curso e módulo (ADR 0061). Nada aqui cria conceito nem card. */
+export interface ApiDeCursos {
+  /** Inclusive os removidos. */
+  buscarCursos(): Promise<Curso[]>;
+  criarCurso(dados: DadosDoCurso): Promise<void>;
+  editarCurso(cursoId: string, dados: DadosDoCurso): Promise<void>;
+  removerCurso(cursoId: string): Promise<void>;
+  restaurarCurso(cursoId: string): Promise<void>;
+  adicionarModulo(cursoId: string, nome: string): Promise<void>;
+  renomearModulo(cursoId: string, moduloId: string, nome: string): Promise<void>;
+  removerModulo(cursoId: string, moduloId: string): Promise<void>;
+  restaurarModulo(cursoId: string, moduloId: string): Promise<void>;
+}
+
 /** O diário de dúvidas (ADR 0053). Nada aqui vira card. */
 export interface ApiDeDuvidas {
   buscarDuvidas(): Promise<Duvida[]>;
@@ -194,6 +212,7 @@ export interface ApiDeProgresso {
 export type Api = ApiDeRevisao &
   ApiDeAprovacao &
   ApiDaFila &
+  ApiDeCursos &
   ApiDeDuvidas &
   ApiDeTentativas &
   ApiDeErros &
@@ -206,6 +225,10 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const noConceito = (conceitoId: string) => ({ params: { path: { conceito_id: conceitoId } } });
   const noCard = (cardId: string) => ({ params: { path: { card_id: cardId } } });
   const naDuvida = (duvidaId: string) => ({ params: { path: { duvida_id: duvidaId } } });
+  const noCurso = (cursoId: string) => ({ params: { path: { curso_id: cursoId } } });
+  const noModulo = (cursoId: string, moduloId: string) => ({
+    params: { path: { curso_id: cursoId, modulo_id: moduloId } },
+  });
   const naTentativa = (tentativaId: string) => ({
     params: { path: { tentativa_id: tentativaId } },
   });
@@ -236,6 +259,39 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         cliente.POST("/api/fila-de-aprendizado/{item_id}/restaurar", {
           params: { path: { item_id: itemId } },
         }),
+      ),
+    buscarCursos: () => comDados(() => cliente.GET("/api/cursos")),
+    criarCurso: (dados) => semDados(() => cliente.POST("/api/cursos", { body: dados })),
+    editarCurso: (cursoId, dados) =>
+      semDados(() => cliente.PUT("/api/cursos/{curso_id}", { ...noCurso(cursoId), body: dados })),
+    removerCurso: (cursoId) =>
+      semDados(() => cliente.POST("/api/cursos/{curso_id}/remover", noCurso(cursoId))),
+    restaurarCurso: (cursoId) =>
+      semDados(() => cliente.POST("/api/cursos/{curso_id}/restaurar", noCurso(cursoId))),
+    adicionarModulo: (cursoId, nome) =>
+      semDados(() =>
+        cliente.POST("/api/cursos/{curso_id}/modulos", { ...noCurso(cursoId), body: { nome } }),
+      ),
+    renomearModulo: (cursoId, moduloId, nome) =>
+      semDados(() =>
+        cliente.PUT("/api/cursos/{curso_id}/modulos/{modulo_id}", {
+          ...noModulo(cursoId, moduloId),
+          body: { nome },
+        }),
+      ),
+    removerModulo: (cursoId, moduloId) =>
+      semDados(() =>
+        cliente.POST(
+          "/api/cursos/{curso_id}/modulos/{modulo_id}/remover",
+          noModulo(cursoId, moduloId),
+        ),
+      ),
+    restaurarModulo: (cursoId, moduloId) =>
+      semDados(() =>
+        cliente.POST(
+          "/api/cursos/{curso_id}/modulos/{modulo_id}/restaurar",
+          noModulo(cursoId, moduloId),
+        ),
       ),
     buscarDuvidas: () => comDados(() => cliente.GET("/api/duvidas")),
     anotarDuvida: (pergunta, conceitoId) =>

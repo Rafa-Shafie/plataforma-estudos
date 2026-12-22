@@ -9,6 +9,7 @@ from sqlalchemy import Connection, create_engine, pool
 
 from estudos.avaliacao.adaptadores.saida.modelos import Base as BaseDeAvaliacao
 from estudos.conhecimento.adaptadores.saida.modelos import Base as BaseDeConhecimento
+from estudos.curriculo.adaptadores.saida.modelos import Base as BaseDeCurriculo
 from estudos.ingestao.adaptadores.saida.modelos import Base as BaseDeIngestao
 from estudos.plataforma.persistencia.outbox import Base as BaseDaPlataforma
 from estudos.plataforma.persistencia.sessao import url_do_banco
@@ -24,6 +25,7 @@ METADADOS = [
     BaseDePratica.metadata,
     BaseDeIngestao.metadata,
     BaseDeAvaliacao.metadata,
+    BaseDeCurriculo.metadata,
     BaseDaPlataforma.metadata,
 ]
 ESQUEMAS = {metadados.schema for metadados in METADADOS}
