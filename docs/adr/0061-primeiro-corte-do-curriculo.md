@@ -1,6 +1,6 @@
 # 0061 — Primeiro corte do Currículo: curso, módulo, material e foco por curso
 
-- **Status:** Proposta · **Data:** 2026-12-22 · **Origem:** conversa com o Rafael em 2026-12-22 (disciplinas da faculdade e disciplinas que ele vai estudar por conta própria); detalha a ADR 0039 e a F3a do adendo v1.2
+- **Status:** Aceita (2026-12-22; implementação adiada) · **Data:** 2026-12-22 · **Origem:** conversa com o Rafael em 2026-12-22 (disciplinas da faculdade e disciplinas que ele vai estudar por conta própria); detalha a ADR 0039 e a F3a do adendo v1.2
 
 ## Contexto
 O Rafael tem dois grupos de disciplinas: as que fará pela faculdade, ainda sem grade oficial, e as que quer estudar por conta própria, com artigos, papers, vídeos, cursos e livros. Ele fará todas em algum momento, nenhuma agora. Hoje só existe a área, um texto no conceito (ADR 0035), e o foco é por área (ADR 0059).
