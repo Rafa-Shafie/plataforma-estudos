@@ -75,8 +75,10 @@ export function Lembrete({ api, aparelho = aparelhoDoNavegador }: Props) {
     <main className="revisao lembrete">
       <header className="topo">
         <h1>Lembrete</h1>
-        <a href="#/">Voltar para a revisão</a>
       </header>
+      <p className="voltar">
+        <a href="#/">← Voltar para a revisão</a>
+      </p>
       <p className="dica">
         Um aviso por dia, só se houver card para revisar. Mostra a quantidade, nunca o conteúdo.
       </p>

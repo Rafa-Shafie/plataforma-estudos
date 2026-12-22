@@ -5,6 +5,9 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
 import "./estilo.css";
+import { aplicarTema, temaGuardado } from "./tema";
+
+aplicarTema(temaGuardado());
 
 const raiz = document.getElementById("raiz");
 if (raiz === null) throw new Error("Faltou o elemento #raiz no index.html.");

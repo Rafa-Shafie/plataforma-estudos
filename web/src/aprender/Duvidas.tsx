@@ -279,7 +279,7 @@ interface PropsDaSecao {
 function Secao({ id, titulo, duvidas, ocupado, acoes }: PropsDaSecao) {
   if (duvidas.length === 0) return null;
   return (
-    <section className="grupo" aria-labelledby={`duvidas-${id}`}>
+    <section className="secao-solta" aria-labelledby={`duvidas-${id}`}>
       <h2 id={`duvidas-${id}`} className="titulo-da-secao">
         {titulo}
       </h2>

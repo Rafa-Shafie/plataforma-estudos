@@ -160,7 +160,7 @@ export function Aprender({ api }: { api: ApiDaFila }) {
           const daSecao = naFila.filter((item) => item.andamento === andamento);
           if (daSecao.length === 0) return null;
           return (
-            <section key={andamento} className="grupo" aria-labelledby={`fila-${andamento}`}>
+            <section key={andamento} className="secao-solta" aria-labelledby={`fila-${andamento}`}>
               <h2 id={`fila-${andamento}`} className="titulo-da-secao">
                 {titulo}
               </h2>
