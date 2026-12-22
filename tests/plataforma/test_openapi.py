@@ -59,6 +59,16 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "mudar_automacao",
         "aprovar_tudo",
         "desfazer_lote",
+        # Currículo (ADR 0061)
+        "listar_cursos",
+        "criar_curso",
+        "editar_curso",
+        "remover_curso",
+        "restaurar_curso",
+        "adicionar_modulo",
+        "renomear_modulo",
+        "remover_modulo",
+        "restaurar_modulo",
         # Foco (ADR 0059)
         "consultar_foco",
         "mudar_foco",

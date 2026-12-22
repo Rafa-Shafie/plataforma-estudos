@@ -21,13 +21,14 @@ export function Chave({ aba, partes }: { aba: string; partes: Parte[] }) {
   );
 }
 
-export function ChaveDeAprender({ parte }: { parte: "fila" | "duvidas" }) {
+export function ChaveDeAprender({ parte }: { parte: "fila" | "duvidas" | "cursos" }) {
   return (
     <Chave
       aba="Aprender"
       partes={[
         { nome: "Para estudar", endereco: "#/aprender", atual: parte === "fila" },
         { nome: "Dúvidas", endereco: "#/aprender/duvidas", atual: parte === "duvidas" },
+        { nome: "Cursos", endereco: "#/aprender/cursos", atual: parte === "cursos" },
       ]}
     />
   );

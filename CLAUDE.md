@@ -9,7 +9,7 @@ Fase atual: **F1 (Revisão)**, no ar. Falta a semana de revisão diária no iPho
 - Responda em português. Nunca diga "pronto" sem ter rodado o CI e visto passar.
 
 ## Arquitetura (garantida por `.importlinter`, não por confiança)
-Monólito modular com 4 contextos em `src/estudos/`: `conhecimento`, `pratica`, `avaliacao`, `ingestao`. Cada um tem:
+Monólito modular com 5 contextos em `src/estudos/`: `conhecimento`, `pratica`, `avaliacao`, `ingestao`, `curriculo` (ADR 0061). Cada um tem:
 - `dominio/`: regra de negócio pura. Só stdlib e `estudos.compartilhado`.
 - `aplicacao/`: casos de uso e portas (`portas.py`). Sem framework, banco ou biblioteca de algoritmo.
 - `adaptadores/entrada` (REST, MCP, tarefas) e `adaptadores/saida` (Postgres, Neo4j, FSRS...): implementam portas, **sem regra de negócio**.

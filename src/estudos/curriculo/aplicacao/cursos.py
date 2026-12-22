@@ -1,0 +1,140 @@
+"""Casos de uso de curso e módulo (ADR 0061). Nada aqui cria conceito nem card."""
+
+from __future__ import annotations
+
+from estudos.compartilhado.identificador import GeradorDeIds
+from estudos.compartilhado.relogio import Relogio
+from estudos.curriculo.aplicacao.erros import (
+    CursoNaoEncontrado,
+    CursoRepetido,
+    ModuloNaoEncontrado,
+)
+from estudos.curriculo.aplicacao.portas import RepositorioDeCursos
+from estudos.curriculo.contratos.curso import CursoId, ModuloId
+from estudos.curriculo.dominio.curso import Curso, DadosDoCurso, Modulo
+
+
+class ListarCursos:
+    def __init__(self, *, cursos: RepositorioDeCursos) -> None:
+        self._cursos = cursos
+
+    def executar(self) -> list[Curso]:
+        """Por nome, inclusive os removidos: quem mostra separa."""
+        return sorted(self._cursos.listar(), key=lambda c: (c.dados.nome.casefold(), c.id))
+
+
+class CriarCurso:
+    def __init__(self, *, cursos: RepositorioDeCursos, ids: GeradorDeIds, relogio: Relogio) -> None:
+        self._cursos = cursos
+        self._ids = ids
+        self._relogio = relogio
+
+    def executar(self, dados: DadosDoCurso) -> CursoId:
+        self._cursos.travar()
+        curso = Curso(id=CursoId(self._ids.novo()), dados=dados, criado_em=self._relogio.agora())
+        _exigir_nome_livre(self._cursos, dados.nome, curso.id)
+        self._cursos.salvar(curso)
+        return curso.id
+
+
+class EditarCurso:
+    def __init__(self, *, cursos: RepositorioDeCursos) -> None:
+        self._cursos = cursos
+
+    def executar(self, *, curso_id: CursoId, dados: DadosDoCurso) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        _exigir_nome_livre(self._cursos, dados.nome, curso_id)
+        curso.editar(dados)
+        self._cursos.salvar(curso)
+
+
+class RemoverCurso:
+    def __init__(self, *, cursos: RepositorioDeCursos, relogio: Relogio) -> None:
+        self._cursos = cursos
+        self._relogio = relogio
+
+    def executar(self, *, curso_id: CursoId) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        curso.remover(self._relogio.agora())
+        self._cursos.salvar(curso)
+
+
+class RestaurarCurso:
+    def __init__(self, *, cursos: RepositorioDeCursos) -> None:
+        self._cursos = cursos
+
+    def executar(self, *, curso_id: CursoId) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        _exigir_nome_livre(self._cursos, curso.dados.nome, curso_id)
+        curso.restaurar()
+        self._cursos.salvar(curso)
+
+
+class AdicionarModulo:
+    def __init__(self, *, cursos: RepositorioDeCursos, ids: GeradorDeIds) -> None:
+        self._cursos = cursos
+        self._ids = ids
+
+    def executar(self, *, curso_id: CursoId, nome: str) -> ModuloId:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        modulo_id = ModuloId(self._ids.novo())
+        curso.adicionar_modulo(modulo_id, nome)
+        self._cursos.salvar(curso)
+        return modulo_id
+
+
+class RenomearModulo:
+    def __init__(self, *, cursos: RepositorioDeCursos) -> None:
+        self._cursos = cursos
+
+    def executar(self, *, curso_id: CursoId, modulo_id: ModuloId, nome: str) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        curso.renomear_modulo(_modulo(curso, modulo_id), nome)
+        self._cursos.salvar(curso)
+
+
+class RemoverModulo:
+    def __init__(self, *, cursos: RepositorioDeCursos, relogio: Relogio) -> None:
+        self._cursos = cursos
+        self._relogio = relogio
+
+    def executar(self, *, curso_id: CursoId, modulo_id: ModuloId) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        curso.remover_modulo(_modulo(curso, modulo_id), self._relogio.agora())
+        self._cursos.salvar(curso)
+
+
+class RestaurarModulo:
+    def __init__(self, *, cursos: RepositorioDeCursos) -> None:
+        self._cursos = cursos
+
+    def executar(self, *, curso_id: CursoId, modulo_id: ModuloId) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        curso.restaurar_modulo(_modulo(curso, modulo_id))
+        self._cursos.salvar(curso)
+
+
+def _obter(cursos: RepositorioDeCursos, curso_id: CursoId) -> Curso:
+    curso = cursos.obter(curso_id)
+    if curso is None:
+        raise CursoNaoEncontrado
+    return curso
+
+
+def _modulo(curso: Curso, modulo_id: ModuloId) -> Modulo:
+    modulo = curso.modulo(modulo_id)
+    if modulo is None:
+        raise ModuloNaoEncontrado
+    return modulo
+
+
+def _exigir_nome_livre(cursos: RepositorioDeCursos, nome: str, menos: CursoId) -> None:
+    if any(c.tem_o_mesmo_nome(nome) for c in cursos.listar() if not c.removido and c.id != menos):
+        raise CursoRepetido

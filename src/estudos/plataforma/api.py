@@ -25,6 +25,8 @@ from estudos.avaliacao.adaptadores.entrada import rest as rest_de_avaliacao
 from estudos.avaliacao.adaptadores.entrada.rest import CasosDeUsoDeAvaliacao
 from estudos.conhecimento.adaptadores.entrada import rest as rest_de_conhecimento
 from estudos.conhecimento.adaptadores.entrada.rest import CasosDeUsoDeConhecimento
+from estudos.curriculo.adaptadores.entrada import rest as rest_de_curriculo
+from estudos.curriculo.adaptadores.entrada.rest import CasosDeUsoDeCurriculo
 from estudos.plataforma.acesso import Porteiro, SoEntraComLogin
 from estudos.plataforma.composicao import montar_aplicacao
 from estudos.plataforma.configuracao import Configuracao
@@ -50,6 +52,7 @@ class CasosDeUsoDaApi(
     CasosDeUsoDeTentativas,
     CasosDeUsoDeLembrete,
     CasosDeUsoDeAvaliacao,
+    CasosDeUsoDeCurriculo,
     CasosDeUsoDoMcp,
     Protocol,
 ):
@@ -112,6 +115,7 @@ def criar_app(
     api.include_router(rest_de_tentativas.criar_router(transacao))
     api.include_router(rest_de_lembrete.criar_router(transacao))
     api.include_router(rest_de_avaliacao.criar_router(transacao))
+    api.include_router(rest_de_curriculo.criar_router(transacao))
 
     @api.get("/saude", tags=["Plataforma"])
     def verificar_saude() -> SaudeOut:
@@ -124,6 +128,7 @@ def criar_app(
     erros_http: Mapping[type[Exception], int] = {
         **rest_de_conhecimento.ERROS_HTTP,
         **rest_de_pratica.ERROS_HTTP,
+        **rest_de_curriculo.ERROS_HTTP,
     }
     for classe, status in erros_http.items():
         app.add_exception_handler(classe, _tratador_de_regra(status))
