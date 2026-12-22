@@ -8,6 +8,7 @@ import {
   type Nota,
 } from "../api/cliente";
 import { alternativasDe, embaralhar } from "../cards/detalhes";
+import { Icone } from "../Icones";
 import { contar } from "../texto";
 import { descreverEspera, estadoInicial, reduzir, type Novos } from "./fila";
 import { formatarIntervalo } from "./previa";
@@ -199,6 +200,19 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
 
   return (
     <main className="revisao">
+      <header className="topo">
+        <div className="titulo">
+          <h1>Revisão</h1>
+          <p className="placar" aria-live="polite">
+            {estado.fase === "revisando"
+              ? `${contar(estado.feitos, "feito", "feitos")} · ${String(estado.fila.length)} na fila`
+              : contar(estado.feitos, "feito", "feitos")}
+          </p>
+        </div>
+        <a href="#/lembrete" className="botao-icone" aria-label="Lembrete">
+          <Icone nome="sino" />
+        </a>
+      </header>
       <aside className="atalhos" aria-label="Atalhos">
         <h2>Atalhos</h2>
         <ul>
@@ -216,15 +230,6 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
           </li>
         </ul>
       </aside>
-      <header className="topo">
-        <h1>Revisão</h1>
-        <p className="placar" aria-live="polite">
-          {estado.fase === "revisando"
-            ? `${contar(estado.feitos, "feito", "feitos")} · ${String(estado.fila.length)} na fila`
-            : contar(estado.feitos, "feito", "feitos")}
-        </p>
-        <a href="#/lembrete">Lembrete</a>
-      </header>
 
       {ultima !== null && (
         <div className={`desfazer nota-${ultima.nota}`} role="status">

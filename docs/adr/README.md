@@ -65,3 +65,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0055](0055-lembrete-de-revisao.md) | Lembrete de revisão no iPhone | Aceita |
 | [0056](0056-card-de-multipla-escolha-e-de-termo.md) | Card de múltipla escolha e card de termo | Aceita |
 | [0057](0057-novo-visual-da-pwa.md) | Novo visual da PWA | Aceita |
+| [0058](0058-escolha-de-tema.md) | Escolha entre modo claro e escuro | Proposta |

@@ -121,12 +121,13 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
         {!criando && (
           <button
             type="button"
-            className="principal"
+            className="compacto"
+            aria-label="Novo conceito"
             onClick={() => {
               setCriando(true);
             }}
           >
-            Novo conceito
+            + Conceito
           </button>
         )}
       </header>
@@ -195,7 +196,7 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
             <h2>Nada esperando você</h2>
             <p>
               O que o ChatGPT ou o Claude propuserem aparece aqui para você aprovar. Também dá para
-              criar um conceito em “Novo conceito”.
+              criar um conceito em “+ Conceito”, no alto.
             </p>
           </section>
         )}

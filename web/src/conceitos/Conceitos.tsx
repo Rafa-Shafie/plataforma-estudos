@@ -139,9 +139,10 @@ function Lista({ conceitos, totais }: { conceitos: Conceito[]; totais: Map<strin
   return (
     <>
       <label className="busca">
-        Buscar por nome ou área
+        <span className="so-leitor">Buscar por nome ou área</span>
         <input
           type="search"
+          placeholder="Buscar conceito ou área"
           value={busca}
           onChange={(e) => {
             setBusca(e.target.value);

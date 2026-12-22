@@ -6,6 +6,7 @@ import { Duvidas } from "./aprender/Duvidas";
 import { Aprovacao } from "./aprovacao/Aprovacao";
 import { Conceitos } from "./conceitos/Conceitos";
 import { Icone, type NomeDoIcone } from "./Icones";
+import { guardarTema, temaDoAparelho, temaGuardado, type Tema } from "./tema";
 import { Lembrete } from "./lembrete/Lembrete";
 import { Manual } from "./manual/Manual";
 import { contarPendentes, contarResultados } from "./aprovacao/formulario";
@@ -33,6 +34,8 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
   // Muda quando nasce um card, para o contador da aba Aprovar não ficar para trás.
   const [criados, setCriados] = useState(0);
   const [pendentes, setPendentes] = useState<number | null>(null);
+  const [tema, setTema] = useState<Tema>(() => temaGuardado() ?? temaDoAparelho());
+  const outroTema: Tema = tema === "escuro" ? "claro" : "escuro";
 
   useEffect(() => {
     function aoMudarEndereco() {
@@ -81,6 +84,17 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
     <>
       <div className="topo-do-app">
         <img src="/passaro.svg" alt="" />
+        <button
+          type="button"
+          className="trocar-tema"
+          aria-label={outroTema === "claro" ? "Modo claro" : "Modo escuro"}
+          onClick={() => {
+            guardarTema(outroTema);
+            setTema(outroTema);
+          }}
+        >
+          <Icone nome={outroTema === "claro" ? "sol" : "lua"} />
+        </button>
         <a
           href="#/manual"
           className="ajuda"
