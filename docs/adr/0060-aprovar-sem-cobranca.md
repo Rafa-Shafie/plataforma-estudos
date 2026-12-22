@@ -1,6 +1,6 @@
 # 0060 — O Rafael tira o que não quer, em vez de aprovar o que quer
 
-- **Status:** Proposta · **Data:** 2026-12-22 · **Origem:** pedido do Rafael em 2026-12-22 ("os conceitos já são aprovados, e se eu não gostar de algum, eu desaprovo"); com a aprovação automática ligada, muda a ADR 0042 (o que fica retido) e o aviso "Esperando você" da ADR 0057; completa a ADR 0031
+- **Status:** Aceita (2026-12-22) · **Data:** 2026-12-22 · **Origem:** pedido do Rafael em 2026-12-22 ("os conceitos já são aprovados, e se eu não gostar de algum, eu desaprovo"); com a aprovação automática ligada, muda a ADR 0042 (o que fica retido) e o aviso "Esperando você" da ADR 0057; completa a ADR 0031
 
 ## Contexto
 A aprovação automática e a conferência estão ligadas: dos 42 cards que entraram em dezembro, 40 entraram sem o Rafael. Mesmo assim, a aba Aprovar parece uma obrigação. Os retidos acendem um contador e o aviso "Esperando você", e não há como tirar um conceito inteiro da revisão, só card por card ou a área toda.

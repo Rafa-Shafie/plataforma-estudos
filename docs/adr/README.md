@@ -66,5 +66,5 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0056](0056-card-de-multipla-escolha-e-de-termo.md) | Card de múltipla escolha e card de termo | Aceita |
 | [0057](0057-novo-visual-da-pwa.md) | Novo visual da PWA | Aceita |
 | [0058](0058-escolha-de-tema.md) | Escolha entre modo claro e escuro | Aceita |
-| [0059](0059-foco-por-area.md) | Foco: as áreas do momento vêm primeiro | Proposta |
-| [0060](0060-aprovar-sem-cobranca.md) | O Rafael tira o que não quer, em vez de aprovar o que quer | Proposta |
+| [0059](0059-foco-por-area.md) | Foco: as áreas do momento vêm primeiro | Aceita |
+| [0060](0060-aprovar-sem-cobranca.md) | O Rafael tira o que não quer, em vez de aprovar o que quer | Aceita |

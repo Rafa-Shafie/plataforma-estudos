@@ -1,6 +1,6 @@
 # 0059 — Foco: as áreas do momento vêm primeiro
 
-- **Status:** Proposta · **Data:** 2026-12-22 · **Origem:** conversa com o Rafael em 2026-12-22 (dar prioridade ao trabalho e, depois, à faculdade); muda a ordem dos cards novos da ADR 0048
+- **Status:** Aceita (2026-12-22) · **Data:** 2026-12-22 · **Origem:** conversa com o Rafael em 2026-12-22 (dar prioridade ao trabalho e, depois, à faculdade); muda a ordem dos cards novos da ADR 0048
 
 ## Contexto
 Os cards novos entram na revisão do mais antigo para o mais recente. A prioridade da fila de aprendizado (ADR 0047) não vale ali. A prioridade calculada só está prevista para a F5, e o Rafael volta ao trabalho em 18/01/2027 com pouco tempo por dia. Card do que ele não está estudando o desanima (ADR 0045).
