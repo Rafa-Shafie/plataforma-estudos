@@ -36,6 +36,7 @@ from tests.pratica.aplicacao.fakes import (
     RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
     RepositorioDeRevisoesEmMemoria,
+    RepositorioDoFocoEmMemoria,
 )
 
 SAO_PAULO = ZoneInfo("America/Sao_Paulo")
@@ -50,6 +51,7 @@ class Cenario:
         self.revisoes = RepositorioDeRevisoesEmMemoria()
         self.agendador = AgendadorDeTeste()
         self.politica = RepositorioDaPoliticaEmMemoria()
+        self.foco = RepositorioDoFocoEmMemoria()
         self.fontes = FontesDosCardsEmMemoria()
         self.conceitos = ConsultaDeConceitosFalsa(self.ids)
         self.publicador = PublicadorEmMemoria()
@@ -175,6 +177,7 @@ class Cenario:
             cards=self.cards,
             conceitos=self.conceitos,
             revisoes=self.revisoes,
+            foco=self.foco,
             agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,
@@ -194,9 +197,10 @@ class Cenario:
         situacao: SituacaoDeAprovacao = SituacaoDeAprovacao.APROVADO,
         *,
         nome: str = "conceito",
+        area: str | None = None,
     ) -> ConceitoId:
         conceito_id = ConceitoId(self.ids.novo())
-        self.conceitos.definir(conceito_id, situacao, nome=nome)
+        self.conceitos.definir(conceito_id, situacao, nome=nome, area=area)
         return conceito_id
 
     def cards_propostos(self, conceito_id: ConceitoId, *frentes: str) -> list[CardId]:

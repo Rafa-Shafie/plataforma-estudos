@@ -76,6 +76,7 @@ from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
 from estudos.pratica.adaptadores.saida.repositorio_de_tentativas import (
     RepositorioDeTentativasPostgres,
 )
+from estudos.pratica.adaptadores.saida.repositorio_do_foco import RepositorioDoFocoPostgres
 from estudos.pratica.adaptadores.saida.web_push import EnviadorWebPush, SemEnvio
 from estudos.pratica.aplicacao.aprovacao_automatica import (
     AplicarPolitica,
@@ -96,7 +97,9 @@ from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
     ReativarCard,
+    ReativarConceito,
     SuspenderCard,
+    SuspenderConceito,
 )
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
@@ -113,6 +116,7 @@ from estudos.pratica.aplicacao.duvidas import (
     RestaurarDuvida,
 )
 from estudos.pratica.aplicacao.editar_card import EditarCard
+from estudos.pratica.aplicacao.foco import ConsultarFoco, PorAreaEmFoco, TirarAreaDoFoco
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.lembrete import (
     ConsultarLembrete,
@@ -134,6 +138,7 @@ from estudos.pratica.aplicacao.portas import (
     RepositorioDeLembrete,
     RepositorioDeRevisoes,
     RepositorioDeTentativas,
+    RepositorioDoFoco,
 )
 from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.propor_cards_sem_repetir import ProporCardsSemRepetir
@@ -160,6 +165,7 @@ class Portas:
     cards: RepositorioDeCards
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
+    foco: RepositorioDoFoco
     duvidas: RepositorioDeDuvidas
     lembretes: RepositorioDeLembrete
     enviador: EnviadorDeAvisos
@@ -328,6 +334,7 @@ class CasosDeUso:
             cards=self._portas.cards,
             conceitos=self._consulta_de_conceitos,
             revisoes=self._portas.revisoes,
+            foco=self._portas.foco,
             agendador=self._portas.agendador,
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
@@ -428,7 +435,23 @@ class CasosDeUso:
     def editar_card(self) -> EditarCard:
         return EditarCard(cards=self._portas.cards)
 
+    # Foco (ADR 0059)
+    def consultar_foco(self) -> ConsultarFoco:
+        return ConsultarFoco(foco=self._portas.foco)
+
+    def por_area_em_foco(self) -> PorAreaEmFoco:
+        return PorAreaEmFoco(foco=self._portas.foco, conceitos=self._consulta_de_conceitos)
+
+    def tirar_area_do_foco(self) -> TirarAreaDoFoco:
+        return TirarAreaDoFoco(foco=self._portas.foco)
+
     # O que já foi aprovado (ADR 0031)
+    def suspender_conceito(self) -> SuspenderConceito:
+        return SuspenderConceito(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+
+    def reativar_conceito(self) -> ReativarConceito:
+        return ReativarConceito(cards=self._portas.cards, conceitos=self._consulta_de_conceitos)
+
     def suspender_card(self) -> SuspenderCard:
         return SuspenderCard(cards=self._portas.cards)
 
@@ -512,6 +535,7 @@ class CasosDeUso:
             cards=self._portas.cards,
             revisoes=self._portas.revisoes,
             conceitos=self._consulta_de_conceitos,
+            foco=self._portas.foco,
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
         )
@@ -610,6 +634,7 @@ class Aplicacao:
                     cards=RepositorioDeCardsPostgres(sessao),
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),
+                    foco=RepositorioDoFocoPostgres(sessao),
                     duvidas=RepositorioDeDuvidasPostgres(sessao),
                     lembretes=RepositorioDeLembretePostgres(sessao),
                     enviador=self._enviador,

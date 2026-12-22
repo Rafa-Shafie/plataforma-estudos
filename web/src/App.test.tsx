@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { App } from "./App";
-import { ApiFalsa, umaProposta, umCardProposto } from "./teste/apiFalsa";
+import { ApiFalsa, umaAutomacao, umaProposta, umCardProposto } from "./teste/apiFalsa";
 
 afterEach(() => {
   window.location.hash = "";
@@ -17,6 +17,16 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: "Revisão" })).toBeInTheDocument();
     expect(await screen.findByLabelText("2 esperando")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revisar" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("com a aprovação automática, o retido não acende o contador (ADR 0060)", async () => {
+    const retido = { ...umCardProposto("k1"), retido_por: "Parecido com outro." };
+    const api = new ApiFalsa([umaProposta("c1", { cards: [retido] })]);
+    api.automacao = umaAutomacao({ ligada: true });
+    render(<App api={api} />);
+
+    await screen.findByRole("heading", { name: "Revisão" });
+    expect(screen.queryByLabelText(/esperando/)).not.toBeInTheDocument();
   });
 
   it("as abas trocam de tela pelo endereço", async () => {

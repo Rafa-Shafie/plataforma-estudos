@@ -66,6 +66,8 @@ export interface ApiDeRevisao {
   responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta>;
   /** Tira o card da revisão sem apagar nada (ADR 0031). */
   suspenderCard(cardId: string): Promise<void>;
+  /** "Não quero este assunto": suspende todos os cards ativos do conceito (ADR 0060). */
+  suspenderConceito(conceitoId: string): Promise<void>;
   /** Desfaz a última resposta: o card volta como estava, e a revisão fica anulada (ADR 0032). */
   desfazerResposta(revisaoId: string): Promise<void>;
 }
@@ -172,6 +174,12 @@ export interface ApiDeConceitos {
   buscarCardsDoConceito(conceitoId: string): Promise<CardsDoConceito>;
   /** Quantos cards ativos cada conceito tem; sem card ativo, o conceito não aparece. */
   contarCardsPorConceito(): Promise<CardsPorConceito[]>;
+  suspenderConceito(conceitoId: string): Promise<void>;
+  /** Devolve à revisão tudo o que está suspenso no conceito. */
+  reativarConceito(conceitoId: string): Promise<void>;
+  /** As áreas de onde saem os cards novos; vazio: todas (ADR 0059). */
+  buscarFoco(): Promise<string[]>;
+  mudarFoco(area: string, emFoco: boolean): Promise<void>;
   /** O card nasce proposto e espera na aba Aprovar. */
   criarCard(conceitoId: string, frente: string, verso: string): Promise<void>;
 }
@@ -293,6 +301,15 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
           params: { path: { revisao_id: revisaoId } },
         }),
       ),
+    suspenderConceito: (conceitoId) =>
+      semDados(() =>
+        cliente.POST("/api/conceitos/{conceito_id}/suspender", noConceito(conceitoId)),
+      ),
+    reativarConceito: (conceitoId) =>
+      semDados(() => cliente.POST("/api/conceitos/{conceito_id}/reativar", noConceito(conceitoId))),
+    buscarFoco: async () => (await comDados(() => cliente.GET("/api/foco"))).areas,
+    mudarFoco: (area, emFoco) =>
+      semDados(() => cliente.PUT("/api/foco", { body: { area, em_foco: emFoco } })),
     listarSuspensos: () => comDados(() => cliente.GET("/api/suspensos")),
     corrigirCard: (cardId, frente, verso, tratarComoNovo, detalhes) =>
       semDados(() =>

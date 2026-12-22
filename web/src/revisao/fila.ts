@@ -40,6 +40,8 @@ export type Acao =
   | { tipo: "enviando" }
   | { tipo: "respondido" }
   | { tipo: "suspenso" }
+  /** Saíram todos os cards do conceito (ADR 0060). */
+  | { tipo: "assunto-retirado"; conceitoId: string }
   /** O Rafael desfez a última resposta: o card volta ao começo da fila, sem revelar. */
   | { tipo: "desfeito"; card: CardParaRevisar }
   | { tipo: "falhou-ao-responder"; mensagem: string }
@@ -112,6 +114,12 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       // Sai da fila sem contar como feito: não houve resposta.
       if (estado.fase !== "revisando" || !estado.enviando) return estado;
       const fila = estado.fila.slice(1);
+      if (fila.length === 0) return { fase: "carregando", feitos };
+      return { ...estado, fila, revelado: false, confianca: null, enviando: false, erro: null };
+    }
+    case "assunto-retirado": {
+      if (estado.fase !== "revisando") return estado;
+      const fila = estado.fila.filter((c) => c.conceito_id !== acao.conceitoId);
       if (fila.length === 0) return { fase: "carregando", feitos };
       return { ...estado, fila, revelado: false, confianca: null, enviando: false, erro: null };
     }

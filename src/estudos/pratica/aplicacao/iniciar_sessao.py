@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -13,10 +13,15 @@ from estudos.conhecimento.contratos.conceito import (
     ConsultaDeConceitos,
     ResumoDeConceito,
 )
-from estudos.pratica.aplicacao.portas import Agendador, RepositorioDeCards, RepositorioDeRevisoes
+from estudos.pratica.aplicacao.portas import (
+    Agendador,
+    RepositorioDeCards,
+    RepositorioDeRevisoes,
+    RepositorioDoFoco,
+)
 from estudos.pratica.contratos.card import CardId
 from estudos.pratica.contratos.nota import Nota
-from estudos.pratica.dominio.card import Card
+from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
 
 
@@ -39,6 +44,8 @@ class CardParaRevisar:
 @dataclass(frozen=True)
 class SessaoDeRevisao:
     """Os cards do dia: primeiro os vencidos, depois os novos que faltam para a meta.
+
+    Com áreas em foco, os novos são só delas (ADR 0059).
 
     `novos_hoje` conta os cards novos já respondidos no dia, e `ha_mais_novos` diz se sobra
     algum fora desta sessão, para o Rafael continuar (ADR 0048).
@@ -68,6 +75,7 @@ class IniciarSessao:
         cards: RepositorioDeCards,
         conceitos: ConsultaDeConceitos,
         revisoes: RepositorioDeRevisoes,
+        foco: RepositorioDoFoco,
         agendador: Agendador,
         relogio: Relogio,
         parametros: ParametrosDeRevisao,
@@ -75,6 +83,7 @@ class IniciarSessao:
         self._cards = cards
         self._conceitos = conceitos
         self._revisoes = revisoes
+        self._foco = foco
         self._agendador = agendador
         self._relogio = relogio
         self._parametros = parametros
@@ -90,9 +99,7 @@ class IniciarSessao:
         quantos = self._parametros.novos_da_sessao(
             iniciados_hoje=ja_iniciados_hoje, continuar=continuar
         )
-        # Um a mais, só para saber se sobra algum.
-        disponiveis = tuple(self._cards.listar_novos(limite=quantos + 1))
-        novos = disponiveis[:quantos]
+        novos, ha_mais_novos = self._novos(quantos, continuar=continuar)
         aguardando = self._cards.vencimentos_aguardando(
             agora=agora, fim_do_dia_de_estudo=fim_do_dia
         )
@@ -107,10 +114,35 @@ class IniciarSessao:
             novos=tuple(self._para_revisar(card, agora, nomes, e_novo=True) for card in novos),
             novos_hoje=ja_iniciados_hoje,
             meta_de_novos=self._parametros.meta_de_novos_por_dia,
-            ha_mais_novos=len(disponiveis) > len(novos),
+            ha_mais_novos=ha_mais_novos,
             aguardando=len(aguardando),
             proximo_vencimento=aguardando[0] if aguardando else None,
         )
+
+    def _novos(self, quantos: int, *, continuar: bool) -> tuple[Sequence[Card], bool]:
+        """Os cards novos da sessão, e se sobra algum fora dela.
+
+        Com foco, só os das áreas dele. Os de fora esperam o Rafael continuar, e aí vêm um por
+        vez, depois dos do foco (ADR 0059).
+        """
+        foco = self._foco.obter()
+        if not foco.ligado:
+            # Um a mais, só para saber se sobra algum.
+            disponiveis = self._cards.listar_novos(limite=quantos + 1)
+            return disponiveis[:quantos], len(disponiveis) > quantos
+
+        todos = [
+            card
+            for card in self._cards.listar_por_situacao(situacao=SituacaoDoCard.ATIVO)
+            if card.e_novo
+        ]
+        resumos = self._conceitos.resumos({card.conceito_id for card in todos})
+        areas = {conceito_id: resumo.area for conceito_id, resumo in resumos.items()}
+        no_foco = [card for card in todos if foco.inclui(areas.get(card.conceito_id))]
+        novos = no_foco[:quantos]
+        if continuar and not novos:
+            novos = todos[:1]
+        return novos, len(todos) > len(novos)
 
     def _para_revisar(
         self,

@@ -124,6 +124,24 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
     );
   }, [api, card, revelado]);
 
+  const tirarAssunto = useCallback(() => {
+    if (card === undefined || emEnvio.current) return;
+    emEnvio.current = true;
+    const conceitoId = card.conceito_id;
+    api.suspenderConceito(conceitoId).then(
+      () => {
+        emEnvio.current = false;
+        // Desfazer uma resposta deste assunto não valeria mais: o card saiu da revisão.
+        setUltima((antes) => (antes?.card.conceito_id === conceitoId ? null : antes));
+        despachar({ tipo: "assunto-retirado", conceitoId });
+      },
+      (erro: unknown) => {
+        emEnvio.current = false;
+        despachar({ tipo: "falhou-ao-responder", mensagem: mensagemDe(erro) });
+      },
+    );
+  }, [api, card]);
+
   const desfazer = useCallback(() => {
     if (ultima === null || emEnvio.current) return;
     emEnvio.current = true;
@@ -259,7 +277,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
         </section>
       )}
 
-      {estado.fase === "revisando" && continuando && estado.novos.hoje >= estado.novos.meta && (
+      {estado.fase === "revisando" && continuando && (
         <div className="alem-da-meta">
           <p>{descreverNovos(estado.novos)}</p>
           <button type="button" disabled={enviando} onClick={parar}>
@@ -312,6 +330,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
           }}
           aoResponder={responder}
           aoSuspender={suspender}
+          aoTirarAssunto={tirarAssunto}
         />
       )}
     </main>
@@ -348,12 +367,14 @@ interface PropsDoCard {
   aoRevelar: () => void;
   aoResponder: (nota: Nota) => void;
   aoSuspender: () => void;
+  aoTirarAssunto: () => void;
 }
 
 function CardDaVez(props: PropsDoCard) {
   const { card, revelado, confianca, enviando, erro } = props;
-  const { aoMarcar, aoRevelar, aoResponder, aoSuspender } = props;
+  const { aoMarcar, aoRevelar, aoResponder, aoSuspender, aoTirarAssunto } = props;
   const [confirmando, setConfirmando] = useState(false);
+  const [confirmandoAssunto, setConfirmandoAssunto] = useState(false);
   const alternativas = alternativasDe(card.detalhes);
   const [ordem] = useState(() => embaralhar(alternativas.length, `${card.card_id}|${props.dia}`));
   // A posição (na ordem escrita) da alternativa tocada; vazio se ele só pediu a resposta.
@@ -516,6 +537,39 @@ function CardDaVez(props: PropsDoCard) {
             </button>
           </div>
         </div>
+      )}
+
+      {confirmandoAssunto ? (
+        <div className="confirmacao">
+          <p>
+            Tirar “{card.conceito}” da revisão? Saem todos os cards deste assunto. Nada é apagado:
+            dá para trazer de volta em Conceitos.
+          </p>
+          <div className="acoes">
+            <button type="button" className="perigo" disabled={enviando} onClick={aoTirarAssunto}>
+              Sim, tirar o assunto
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmandoAssunto(false);
+              }}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="esta-errado"
+          disabled={enviando}
+          onClick={() => {
+            setConfirmandoAssunto(true);
+          }}
+        >
+          Não quero este assunto
+        </button>
       )}
     </section>
   );

@@ -72,6 +72,34 @@ def test_o_total_de_cards_ativos_por_conceito(cliente: TestClient) -> None:
     ]
 
 
+def test_tirar_um_conceito_da_revisao_e_trazer_de_volta(cliente: TestClient) -> None:
+    conceito_id = _conceito(cliente)
+    ids = _cards_ativos(cliente, conceito_id)
+
+    tirados = cliente.post(f"/api/conceitos/{conceito_id}/suspender").json()["ids"]
+    assert sorted(tirados) == sorted(ids)
+    assert cliente.get("/api/sessao").json()["novos"] == []
+
+    cliente.post(f"/api/conceitos/{conceito_id}/reativar")
+    assert len(cliente.get("/api/sessao").json()["novos"]) == len(ids)
+
+
+def test_por_e_tirar_uma_area_do_foco(cliente: TestClient) -> None:
+    cliente.post("/api/conceitos", json={"nome": "TCP", "area": "Redes"})
+
+    assert cliente.put("/api/foco", json={"area": "Redes", "em_foco": True}).status_code == 204
+    assert cliente.get("/api/foco").json() == {"areas": ["Redes"]}
+
+    cliente.put("/api/foco", json={"area": "Redes", "em_foco": False})
+    assert cliente.get("/api/foco").json() == {"areas": []}
+
+    _erro(
+        cliente.put("/api/foco", json={"area": "Culinária", "em_foco": True}),
+        404,
+        "area_inexistente",
+    )
+
+
 # --- o caminho feliz: do conceito proposto à revisão ---------------------------------------------
 
 

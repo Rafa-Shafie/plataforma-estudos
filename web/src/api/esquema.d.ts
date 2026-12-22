@@ -382,6 +382,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conceitos/{conceito_id}/reativar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reativar Conceito
+         * @description Devolve à revisão todos os cards suspensos do conceito, com a agenda que tinham.
+         */
+        post: operations["reativar_conceito"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conceitos/{conceito_id}/suspender": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspender Conceito
+         * @description Tira da revisão todos os cards ativos do conceito, com volta (ADR 0060).
+         */
+        post: operations["suspender_conceito"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conferencia": {
         parameters: {
             query?: never;
@@ -595,6 +635,30 @@ export interface paths {
          * @description Devolve à fila um item descartado.
          */
         post: operations["restaurar_item_da_fila"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/foco": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Foco
+         * @description As áreas de onde saem os cards novos.
+         */
+        get: operations["consultar_foco"];
+        /**
+         * Mudar Foco
+         * @description Põe uma área em foco ou a tira dele.
+         */
+        put: operations["mudar_foco"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1003,6 +1067,13 @@ export interface components {
             percentual: number | null;
             /** Respostas */
             respostas: number;
+        };
+        /** AreaDoFocoIn */
+        AreaDoFocoIn: {
+            /** Area */
+            area: string;
+            /** Em Foco */
+            em_foco: boolean;
         };
         /** AreaOut */
         AreaOut: {
@@ -1559,6 +1630,14 @@ export interface components {
          * @enum {string}
          */
         Faixa: "mal" | "mais_ou_menos" | "bem" | "dados_insuficientes";
+        /**
+         * FocoOut
+         * @description As áreas em foco, por nome. Vazio: os cards novos vêm de todas.
+         */
+        FocoOut: {
+            /** Areas */
+            areas: string[];
+        };
         /**
          * Fonte
          * @description De onde veio a questão, da evidência mais fraca à mais forte.
@@ -3111,6 +3190,104 @@ export interface operations {
             };
         };
     };
+    reativar_conceito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsMovidosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    suspender_conceito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsMovidosOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     listar_para_conferir: {
         parameters: {
             query?: never;
@@ -3701,6 +3878,102 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_foco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FocoOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    mudar_foco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaDoFocoIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

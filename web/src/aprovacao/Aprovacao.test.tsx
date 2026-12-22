@@ -464,6 +464,31 @@ describe("Aprovação automática", () => {
   });
 });
 
+describe("Ficaram de fora (ADR 0060)", () => {
+  const retido = { ...umCardProposto("k1"), retido_por: "O assistente marcou como duvidoso." };
+  const proposta = umaProposta("c1", { nome: "Heap", cards: [retido] });
+
+  it("com a automação ligada, o retido fica recolhido e não cobra", async () => {
+    const api = new ApiFalsa([proposta]);
+    api.automacao = umaAutomacao({ ligada: true });
+    const aoMudarPendentes = vi.fn();
+    render(<Aprovacao api={api} aoMudarPendentes={aoMudarPendentes} />);
+
+    expect(await screen.findByText("Ficaram de fora (1 card)")).toBeInTheDocument();
+    expect(screen.getByText("Nada esperando você")).toBeInTheDocument();
+    expect(aoMudarPendentes).toHaveBeenLastCalledWith(0);
+  });
+
+  it("com a automação desligada, continua esperando por ele", async () => {
+    const aoMudarPendentes = vi.fn();
+    render(<Aprovacao api={new ApiFalsa([proposta])} aoMudarPendentes={aoMudarPendentes} />);
+
+    await grupo("Heap");
+    expect(screen.queryByText(/Ficaram de fora/)).not.toBeInTheDocument();
+    expect(aoMudarPendentes).toHaveBeenLastCalledWith(2);
+  });
+});
+
 describe("Arquivo", () => {
   it("guarda só as áreas marcadas", async () => {
     const api = new ApiFalsa([]);

@@ -156,6 +156,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
       "Desfazer anula a última resposta.",
       "Múltipla escolha: toque numa alternativa para ver a resposta; o app sugere “Errei” se você errou ou pulou, mas a nota é sua. Termo: explique com as suas palavras e depois veja as três camadas.",
       "“Está errado” tira o card da revisão sem apagar.",
+      "“Não quero este assunto” tira da revisão todos os cards do conceito; dá para trazer de volta em Conceitos.",
       "Cumprida a meta de cards novos do dia, dá para continuar.",
       "No teclado: espaço mostra a resposta, 1 a 4 dão a nota, Z desfaz.",
       "Lembrete (no alto da tela): um aviso por dia no iPhone, na hora que escolher, só se houver card. Ligue pelo app aberto pelo ícone da tela de início.",
@@ -170,13 +171,17 @@ export const TELAS: { nome: string; faz: string[] }[] = [
   },
   {
     nome: "Conceitos",
-    faz: ["Busque um conceito aprovado, veja os cards dele e crie um card novo."],
+    faz: [
+      "Busque um conceito aprovado, veja os cards dele e crie um card novo.",
+      "“Focar” numa área faz os cards novos virem só das áreas em foco. Os que você já começou continuam voltando, de qualquer área.",
+      "Na página do conceito, tire o assunto inteiro da revisão ou traga de volta.",
+    ],
   },
   {
     nome: "Aprovar",
     faz: [
       "Aprove, edite ou descarte o que foi proposto; “Novo conceito” cria um à mão.",
-      "Aprovação automática: o que passa nas conferências entra sozinho (desligada de fábrica).",
+      "Aprovação automática: o que passa nas conferências entra sozinho (desligada de fábrica). O resto fica em “Ficaram de fora” e não cobra você.",
       "Resultados de listas e simulados: corrija se preciso e confirme.",
       "Fora da revisão: corrija e devolva um card suspenso.",
       "Arquivo: guarde áreas que não está estudando e traga de volta quando quiser.",

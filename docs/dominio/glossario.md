@@ -69,6 +69,9 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Card de múltipla escolha** | Card com enunciado, de 3 a 5 alternativas, uma certa, e a explicação dela. Só com questão escrita pelo Rafael ou pela IA, nunca copiada de lista, simulado ou prova (ADR 0056). | PRA |
 | **Card de termo** | Card de uma palavra de mecanismo, com três camadas: o que é, como funciona e onde aparece. O teste é explicar, nunca reconhecer (ADR 0056). | PRA |
 | **Meta de novos** | Quantos cards novos o Rafael quer ver por dia (10). Não é teto: cumprida, "Continuar com cards novos" traz mais, um por vez (ADR 0048). | PRA |
+| **Foco** | As áreas que o Rafael marcou como as do momento: a meta de novos do dia só usa cards delas. Os vencidos vêm de qualquer área (ADR 0059). | PRA |
+| **Não quero este assunto** | Suspender de uma vez todos os cards ativos de um conceito, com volta (ADR 0060). | PRA |
+| **Ficaram de fora** | Os retidos, quando a aprovação automática está ligada: ficam recolhidos e não cobram (ADR 0060). | PRA |
 | **Aguardando** | Card que ainda vence hoje, mais tarde: em geral um card errado, que volta em minutos (agenda por hora). Quando a fila acaba, a sessão espera por ele, como no Anki. | PRA |
 | **Agendador** | Porta que decide quando revisar de novo (FSRS por trás). | PRA |
 | **Sessão** | Período de estudo: aquecimento, revisões e novidades, dentro do orçamento. | PRA |

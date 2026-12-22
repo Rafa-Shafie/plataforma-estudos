@@ -204,3 +204,70 @@ describe("página do conceito com múltipla escolha (ADR 0056)", () => {
     expect(within(card).getByText("A árvore binária completa.")).toBeInTheDocument();
   });
 });
+
+describe("foco (ADR 0059)", () => {
+  it("põe e tira uma área do foco", async () => {
+    const api = umaApi();
+    const usuario = userEvent.setup();
+    render(<Conceitos api={api} conceitoId={null} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Foco em Árvores" }));
+    await usuario.click(await screen.findByRole("button", { name: "Tirar do foco: Árvores" }));
+
+    expect(api.acoes).toEqual(["mudarFoco:Árvores:true", "mudarFoco:Árvores:false"]);
+  });
+
+  it("conceito sem área não tem botão de foco", async () => {
+    render(<Conceitos api={umaApi()} conceitoId={null} />);
+    await screen.findByRole("button", { name: "Foco em Árvores" });
+
+    expect(screen.queryByRole("button", { name: "Foco em Sem área" })).not.toBeInTheDocument();
+  });
+
+  it("uma área que já não existe ainda pode sair do foco", async () => {
+    const api = umaApi();
+    api.foco = ["Área antiga"];
+    const usuario = userEvent.setup();
+    render(<Conceitos api={api} conceitoId={null} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Tirar do foco: Área antiga" }));
+
+    expect(api.acoes).toEqual(["mudarFoco:Área antiga:false"]);
+  });
+});
+
+describe("assunto na página do conceito (ADR 0060)", () => {
+  const ativo = {
+    id: "k1",
+    frente: "Pergunta?",
+    verso: "Resposta.",
+    situacao: "ativo" as const,
+    tipo: "pergunta_resposta" as const,
+  };
+
+  it("tira o assunto depois de confirmar", async () => {
+    const api = umaApi();
+    api.cardsDoConceito = cards({ cards: [ativo] });
+    const usuario = userEvent.setup();
+    render(<Conceitos api={api} conceitoId="c1" />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Não quero este assunto" }));
+    expect(api.acoes).toEqual([]);
+    await usuario.click(screen.getByRole("button", { name: "Sim, tirar o assunto" }));
+
+    expect(api.acoes).toEqual(["suspenderConceito:c1"]);
+  });
+
+  it("traz de volta o que está suspenso", async () => {
+    const api = umaApi();
+    api.cardsDoConceito = cards({ suspensos: 2 });
+    const usuario = userEvent.setup();
+    render(<Conceitos api={api} conceitoId="c1" />);
+
+    await usuario.click(
+      await screen.findByRole("button", { name: "Trazer de volta os suspensos (2)" }),
+    );
+
+    expect(api.acoes).toEqual(["reativarConceito:c1"]);
+  });
+});

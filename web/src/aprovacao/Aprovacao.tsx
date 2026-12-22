@@ -22,7 +22,13 @@ import { montarDetalhes, rascunhoDe, ROTULOS_DO_TIPO } from "../cards/detalhes";
 import { contar } from "../texto";
 import { SecaoDoArquivo } from "./Arquivo";
 import { AprovarTudo, EntrouSozinho, Interruptor, UltimoLote } from "./Automacao";
-import { contarPendentes, contarResultados, montarProposta, type LinhaDeCard } from "./formulario";
+import {
+  contarPendentes,
+  contarResultados,
+  montarProposta,
+  separarRetidas,
+  type LinhaDeCard,
+} from "./formulario";
 import { lerNivel, NIVEIS } from "./nivel";
 import { Resultados } from "./Resultados";
 
@@ -77,7 +83,9 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
           tentativas,
           conceitos,
         });
-        aoMudarPendentes?.(contarPendentes(propostas) + contarResultados(tentativas));
+        aoMudarPendentes?.(
+          contarPendentes(propostas, automacao.ligada) + contarResultados(tentativas),
+        );
       },
       (falha: unknown) => {
         if (!ignorar) setCarga({ fase: "falha", mensagem: mensagemDe(falha) });
@@ -113,6 +121,11 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
     },
     [recarregar],
   );
+
+  const { esperando, retidas } =
+    carga.fase === "pronta"
+      ? separarRetidas(carga.propostas, carga.automacao.ligada)
+      : { esperando: [], retidas: [] };
 
   return (
     <main className="aprovacao">
@@ -179,17 +192,12 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
               executar={executar}
             />
           )}
-          <AprovarTudo
-            propostas={carga.propostas}
-            api={api}
-            ocupado={ocupado}
-            executar={executar}
-          />
+          <AprovarTudo propostas={esperando} api={api} ocupado={ocupado} executar={executar} />
         </>
       )}
 
       {carga.fase === "pronta" &&
-        carga.propostas.length === 0 &&
+        esperando.length === 0 &&
         contarResultados(carga.tentativas) === 0 &&
         !criando && (
           <section className="aviso">
@@ -211,16 +219,41 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
         />
       )}
 
-      {carga.fase === "pronta" &&
-        carga.propostas.map((proposta) => (
-          <GrupoDoConceito
-            key={proposta.conceito_id}
-            proposta={proposta}
-            api={api}
-            ocupado={ocupado}
-            executar={executar}
-          />
-        ))}
+      {esperando.map((proposta) => (
+        <GrupoDoConceito
+          key={proposta.conceito_id}
+          proposta={proposta}
+          api={api}
+          ocupado={ocupado}
+          executar={executar}
+        />
+      ))}
+
+      {retidas.length > 0 && (
+        <details className="de-fora">
+          <summary>
+            Ficaram de fora (
+            {contar(
+              retidas.reduce((total, proposta) => total + proposta.cards.length, 0),
+              "card",
+              "cards",
+            )}
+            )
+          </summary>
+          <p className="dica">
+            A aprovação automática não deixou entrar. Nada aqui espera você: pode ignorar.
+          </p>
+          {retidas.map((proposta) => (
+            <GrupoDoConceito
+              key={proposta.conceito_id}
+              proposta={proposta}
+              api={api}
+              ocupado={ocupado}
+              executar={executar}
+            />
+          ))}
+        </details>
+      )}
 
       {carga.fase === "pronta" && carga.automacao.entraram.length > 0 && (
         <EntrouSozinho

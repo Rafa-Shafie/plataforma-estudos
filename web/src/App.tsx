@@ -51,9 +51,11 @@ export function App({ api = apiDoServidor }: { api?: Api }) {
   useEffect(() => {
     if (tela === "aprovar") return;
     let ignorar = false;
-    Promise.all([api.listarPropostas(), api.buscarTentativas()]).then(
-      ([propostas, tentativas]) => {
-        if (!ignorar) setPendentes(contarPendentes(propostas) + contarResultados(tentativas));
+    Promise.all([api.listarPropostas(), api.buscarTentativas(), api.buscarAutomacao()]).then(
+      ([propostas, tentativas, automacao]) => {
+        if (!ignorar) {
+          setPendentes(contarPendentes(propostas, automacao.ligada) + contarResultados(tentativas));
+        }
       },
       () => {
         if (!ignorar) setPendentes(null);

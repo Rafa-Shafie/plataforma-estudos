@@ -42,7 +42,7 @@ export function Interruptor({
       </label>
       <p className="dica">
         {ligada
-          ? "O que o ChatGPT ou o Claude propuserem entra direto na revisão. O duvidoso e o parecido com o que já existe ficam aqui."
+          ? "O que o ChatGPT ou o Claude propuserem entra direto na revisão. O duvidoso e o parecido com o que já existe ficam em “Ficaram de fora”, sem esperar por você."
           : "Desligada: tudo o que a IA propõe espera a sua aprovação."}
       </p>
       {ligada && (
