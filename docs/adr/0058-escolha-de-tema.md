@@ -1,6 +1,6 @@
 # 0058 — Escolha entre modo claro e escuro
 
-- **Status:** Proposta · **Data:** 2026-12-21 · **Origem:** pedido do Rafael ("coloque o modo claro também"), depois do novo visual (ADR 0057)
+- **Status:** Aceita · **Data:** 2026-12-21 · **Origem:** pedido do Rafael ("coloque o modo claro também"), depois do novo visual (ADR 0057)
 
 ## Contexto
 
