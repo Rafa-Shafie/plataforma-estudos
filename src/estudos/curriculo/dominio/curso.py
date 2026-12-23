@@ -10,11 +10,12 @@ from urllib.parse import unquote, urlsplit
 
 from estudos.compartilhado.instante import exigir_fuso
 from estudos.compartilhado.texto import chave, tem_dado_pessoal, tem_email
-from estudos.conhecimento.contratos.conceito import NivelDoConceito
+from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
 from estudos.curriculo.contratos.curso import CursoId, MaterialId, ModuloId
 from estudos.curriculo.dominio.erros import (
     CursoInvalido,
     CursoRemovido,
+    CursoSoAcompanha,
     DadoPessoalNoCurso,
     EnderecoInvalido,
     MaterialRepetido,
@@ -83,6 +84,8 @@ class Modulo:
     removido_em: datetime | None = None
     materiais: tuple[Material, ...] = ()
     """Na ordem em que entraram, inclusive os removidos."""
+    conceitos: frozenset[ConceitoId] = frozenset()
+    """Os conceitos ligados (ADR 0061). Ligar não cria conceito nem card."""
 
     @property
     def removido(self) -> bool:
@@ -268,6 +271,17 @@ class Curso:
         self._exigir_presente()
         if modulo.removido:
             raise ModuloRemovido
+
+    def ligar_conceitos(self, modulo: Modulo, conceitos: frozenset[ConceitoId]) -> None:
+        """Passam a ser exatamente estes. Desligar não mexe no conceito nem nos cards."""
+        self._exigir_modulo_presente(modulo)
+        if self._dados.so_acompanhar and conceitos:
+            raise CursoSoAcompanha
+        self._trocar(replace(modulo, conceitos=conceitos))
+
+    def conceitos_ligados(self) -> frozenset[ConceitoId]:
+        """Os dos módulos que não foram removidos."""
+        return frozenset().union(*(m.conceitos for m in self._modulos if not m.removido))
 
     def _trocar(self, modulo: Modulo) -> None:
         self._modulos = [modulo if m.id == modulo.id else m for m in self._modulos]

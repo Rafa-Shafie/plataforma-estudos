@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from estudos.conhecimento.contratos.conceito import NivelDoConceito
+from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
 from estudos.curriculo.aplicacao.portas import RepositorioDeCursos
 from estudos.curriculo.contratos.curso import CursoId, MaterialId, ModuloId
 from estudos.curriculo.dominio.curso import (
@@ -53,7 +53,11 @@ class ContratoDosCursos:
             MaterialId(UUID(int=21)),
             DadosDoMaterial(titulo="Livro", tipo=TipoDeMaterial.LIVRO),
         )
+        curso.ligar_conceitos(curso.modulos[1], frozenset({ConceitoId(UUID(int=31))}))
         cursos.salvar(curso)
+        transporte = curso.modulos[1]
+        dois = frozenset({ConceitoId(UUID(int=32)), ConceitoId(UUID(int=33))})
+        curso.ligar_conceitos(transporte, dois)
         transporte = curso.modulos[1]
         curso.remover_material(transporte, transporte.materiais[0], BASE)
         primeiro = curso.modulos[0]

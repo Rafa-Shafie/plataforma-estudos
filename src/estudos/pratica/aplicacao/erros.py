@@ -49,6 +49,11 @@ class AreaInexistente(ErroDeAplicacao):
         self.area = area
 
 
+class CursoSemFoco(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("Esse curso não existe, foi removido ou é só para acompanhar.")
+
+
 class RevisaoNaoEncontrada(ErroDeAplicacao):
     def __init__(self, revisao_id: RevisaoId) -> None:
         super().__init__(f"Revisão {revisao_id} não encontrada.")

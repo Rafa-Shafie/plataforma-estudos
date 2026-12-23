@@ -1902,3 +1902,50 @@ kbd {
   padding: 0.3rem 0;
   font-size: 0.85rem;
 }
+
+.conceitos-do-modulo ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.conceitos-do-modulo li {
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+
+.conceitos-do-modulo a {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.conceitos-do-modulo .adicionar-material {
+  background: transparent;
+  color: var(--destaque);
+  border: 0;
+  padding: 0.3rem 0;
+  font-size: 0.85rem;
+}
+
+.escolha-de-conceitos {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.cabeca-do-curso {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.cabeca-do-curso .focar {
+  flex-shrink: 0;
+  white-space: nowrap;
+}

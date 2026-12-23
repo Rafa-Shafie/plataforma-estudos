@@ -51,12 +51,14 @@ from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.portas import RepositorioDaFila, RepositorioDeConceitos
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.curriculo.adaptadores.saida.repositorio_de_cursos import RepositorioDeCursosPostgres
+from estudos.curriculo.aplicacao.consultas import ConsultaDeCursosPeloRepositorio
 from estudos.curriculo.aplicacao.cursos import (
     AdicionarMaterial,
     AdicionarModulo,
     CriarCurso,
     EditarCurso,
     EditarMaterial,
+    LigarConceitos,
     ListarCursos,
     RemoverCurso,
     RemoverMaterial,
@@ -134,7 +136,13 @@ from estudos.pratica.aplicacao.duvidas import (
     RestaurarDuvida,
 )
 from estudos.pratica.aplicacao.editar_card import EditarCard
-from estudos.pratica.aplicacao.foco import ConsultarFoco, PorAreaEmFoco, TirarAreaDoFoco
+from estudos.pratica.aplicacao.foco import (
+    ConsultarFoco,
+    PorAreaEmFoco,
+    PorCursoEmFoco,
+    TirarAreaDoFoco,
+    TirarCursoDoFoco,
+)
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.lembrete import (
     ConsultarLembrete,
@@ -209,6 +217,7 @@ class CasosDeUso:
         # Prática consulta e comanda Conhecimento só pelo que ele publica em `contratos`
         # (ADR 0005 e ADR 0025).
         self._consulta_de_conceitos = ConsultaDeConceitosPeloRepositorio(conceitos=portas.conceitos)
+        self._consulta_de_cursos = ConsultaDeCursosPeloRepositorio(cursos=portas.cursos)
         self._comandos_de_conceitos = ComandosDeConceitosPelosCasosDeUso(
             conceitos=portas.conceitos, ids=portas.ids
         )
@@ -354,6 +363,7 @@ class CasosDeUso:
             conceitos=self._consulta_de_conceitos,
             revisoes=self._portas.revisoes,
             foco=self._portas.foco,
+            cursos=self._consulta_de_cursos,
             agendador=self._portas.agendador,
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
@@ -456,7 +466,13 @@ class CasosDeUso:
 
     # Foco (ADR 0059)
     def consultar_foco(self) -> ConsultarFoco:
-        return ConsultarFoco(foco=self._portas.foco)
+        return ConsultarFoco(foco=self._portas.foco, cursos=self._consulta_de_cursos)
+
+    def por_curso_em_foco(self) -> PorCursoEmFoco:
+        return PorCursoEmFoco(foco=self._portas.foco, cursos=self._consulta_de_cursos)
+
+    def tirar_curso_do_foco(self) -> TirarCursoDoFoco:
+        return TirarCursoDoFoco(foco=self._portas.foco)
 
     def por_area_em_foco(self) -> PorAreaEmFoco:
         return PorAreaEmFoco(foco=self._portas.foco, conceitos=self._consulta_de_conceitos)
@@ -555,6 +571,7 @@ class CasosDeUso:
             revisoes=self._portas.revisoes,
             conceitos=self._consulta_de_conceitos,
             foco=self._portas.foco,
+            cursos=self._consulta_de_cursos,
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
         )
@@ -638,6 +655,9 @@ class CasosDeUso:
 
     def restaurar_material(self) -> RestaurarMaterial:
         return RestaurarMaterial(cursos=self._portas.cursos)
+
+    def ligar_conceitos(self) -> LigarConceitos:
+        return LigarConceitos(cursos=self._portas.cursos, conceitos=self._consulta_de_conceitos)
 
     def registrar_curso(self) -> RegistrarCurso:
         return RegistrarCurso(

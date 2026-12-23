@@ -13,6 +13,8 @@ from estudos.conhecimento.contratos.conceito import (
     ConsultaDeConceitos,
     ResumoDeConceito,
 )
+from estudos.curriculo.contratos.curso import ConsultaDeCursos
+from estudos.pratica.aplicacao.foco import foco_do_momento
 from estudos.pratica.aplicacao.portas import (
     Agendador,
     RepositorioDeCards,
@@ -76,6 +78,7 @@ class IniciarSessao:
         conceitos: ConsultaDeConceitos,
         revisoes: RepositorioDeRevisoes,
         foco: RepositorioDoFoco,
+        cursos: ConsultaDeCursos,
         agendador: Agendador,
         relogio: Relogio,
         parametros: ParametrosDeRevisao,
@@ -84,6 +87,7 @@ class IniciarSessao:
         self._conceitos = conceitos
         self._revisoes = revisoes
         self._foco = foco
+        self._cursos = cursos
         self._agendador = agendador
         self._relogio = relogio
         self._parametros = parametros
@@ -125,7 +129,7 @@ class IniciarSessao:
         Com foco, só os das áreas dele. Os de fora esperam o Rafael continuar, e aí vêm um por
         vez, depois dos do foco (ADR 0059).
         """
-        foco = self._foco.obter()
+        foco = foco_do_momento(self._foco, self._cursos)
         if not foco.ligado:
             # Um a mais, só para saber se sobra algum.
             disponiveis = self._cards.listar_novos(limite=quantos + 1)
@@ -138,7 +142,9 @@ class IniciarSessao:
         ]
         resumos = self._conceitos.resumos({card.conceito_id for card in todos})
         areas = {conceito_id: resumo.area for conceito_id, resumo in resumos.items()}
-        no_foco = [card for card in todos if foco.inclui(areas.get(card.conceito_id))]
+        no_foco = [
+            card for card in todos if foco.inclui(card.conceito_id, areas.get(card.conceito_id))
+        ]
         novos = no_foco[:quantos]
         if continuar and not novos:
             novos = todos[:1]

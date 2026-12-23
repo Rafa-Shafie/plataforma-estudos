@@ -44,6 +44,7 @@ export type OrigemDoCurso = components["schemas"]["OrigemDoCurso"];
 export type Material = components["schemas"]["MaterialOut"];
 export type DadosDoMaterial = components["schemas"]["MaterialIn"];
 export type TipoDeMaterial = components["schemas"]["TipoDeMaterial"];
+export type Foco = components["schemas"]["FocoOut"];
 export type Duvida = components["schemas"]["DuvidaOut"];
 export type Tentativa = components["schemas"]["TentativaOut"];
 export type CorrecaoDeTentativa = components["schemas"]["CorrecaoDeTentativaIn"];
@@ -151,6 +152,8 @@ export interface ApiDeCursos {
   ): Promise<void>;
   removerMaterial(cursoId: string, moduloId: string, materialId: string): Promise<void>;
   restaurarMaterial(cursoId: string, moduloId: string, materialId: string): Promise<void>;
+  /** Os conceitos do módulo passam a ser exatamente estes. */
+  ligarConceitos(cursoId: string, moduloId: string, conceitoIds: string[]): Promise<void>;
 }
 
 /** O diário de dúvidas (ADR 0053). Nada aqui vira card. */
@@ -208,7 +211,8 @@ export interface ApiDeConceitos {
   /** Devolve à revisão tudo o que está suspenso no conceito. */
   reativarConceito(conceitoId: string): Promise<void>;
   /** As áreas de onde saem os cards novos; vazio: todas (ADR 0059). */
-  buscarFoco(): Promise<string[]>;
+  buscarFoco(): Promise<Foco>;
+  mudarFocoDoCurso(cursoId: string, emFoco: boolean): Promise<void>;
   mudarFoco(area: string, emFoco: boolean): Promise<void>;
   /** O card nasce proposto e espera na aba Aprovar. */
   criarCard(conceitoId: string, frente: string, verso: string): Promise<void>;
@@ -336,6 +340,13 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
           noMaterial(cursoId, moduloId, materialId),
         ),
       ),
+    ligarConceitos: (cursoId, moduloId, conceitoIds) =>
+      semDados(() =>
+        cliente.PUT("/api/cursos/{curso_id}/modulos/{modulo_id}/conceitos", {
+          ...noModulo(cursoId, moduloId),
+          body: { conceito_ids: conceitoIds },
+        }),
+      ),
     buscarDuvidas: () => comDados(() => cliente.GET("/api/duvidas")),
     anotarDuvida: (pergunta, conceitoId) =>
       comDados(() => cliente.POST("/api/duvidas", { body: { pergunta, conceito_id: conceitoId } })),
@@ -406,7 +417,11 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
       ),
     reativarConceito: (conceitoId) =>
       semDados(() => cliente.POST("/api/conceitos/{conceito_id}/reativar", noConceito(conceitoId))),
-    buscarFoco: async () => (await comDados(() => cliente.GET("/api/foco"))).areas,
+    buscarFoco: () => comDados(() => cliente.GET("/api/foco")),
+    mudarFocoDoCurso: (cursoId, emFoco) =>
+      semDados(() =>
+        cliente.PUT("/api/foco/curso", { body: { curso_id: cursoId, em_foco: emFoco } }),
+      ),
     mudarFoco: (area, emFoco) =>
       semDados(() => cliente.PUT("/api/foco", { body: { area, em_foco: emFoco } })),
     listarSuspensos: () => comDados(() => cliente.GET("/api/suspensos")),

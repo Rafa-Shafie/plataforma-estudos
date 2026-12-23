@@ -3404,6 +3404,14 @@
           },
           "ModuloOut": {
             "properties": {
+              "conceito_ids": {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "title": "Conceito Ids",
+                "type": "array"
+              },
               "id": {
                 "format": "uuid",
                 "title": "Id",
@@ -3429,7 +3437,8 @@
               "id",
               "nome",
               "removido",
-              "materiais"
+              "materiais",
+              "conceito_ids"
             ],
             "title": "ModuloOut",
             "type": "object"
@@ -3762,6 +3771,14 @@
           },
           "ModuloOut": {
             "properties": {
+              "conceito_ids": {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "title": "Conceito Ids",
+                "type": "array"
+              },
               "id": {
                 "format": "uuid",
                 "title": "Id",
@@ -3787,7 +3804,8 @@
               "id",
               "nome",
               "removido",
-              "materiais"
+              "materiais",
+              "conceito_ids"
             ],
             "title": "ModuloOut",
             "type": "object"

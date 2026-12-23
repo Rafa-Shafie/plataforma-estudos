@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from copy import copy
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 
 from estudos.compartilhado.identificador import GeradorDeIds
@@ -14,6 +15,7 @@ from estudos.conhecimento.contratos.conceito import (
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
+from estudos.curriculo.contratos.curso import CursoId, CursoNoFoco
 from estudos.pratica.aplicacao.portas import ResultadoDoEnvio
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
@@ -331,10 +333,31 @@ class RepositorioDoFocoEmMemoria:
         return self._foco
 
     def incluir(self, area: str) -> None:
-        self._foco = Foco(areas=self._foco.areas | {area})
+        self._foco = replace(self._foco, areas=self._foco.areas | {area})
 
     def retirar(self, area: str) -> None:
-        self._foco = Foco(areas=self._foco.areas - {area})
+        self._foco = replace(self._foco, areas=self._foco.areas - {area})
+
+    def incluir_curso(self, curso_id: CursoId) -> None:
+        self._foco = replace(self._foco, cursos=self._foco.cursos | {curso_id})
+
+    def retirar_curso(self, curso_id: CursoId) -> None:
+        self._foco = replace(self._foco, cursos=self._foco.cursos - {curso_id})
+
+
+class ConsultaDeCursosFalsa:
+    """O teste decide quais cursos existem e que conceitos têm."""
+
+    def __init__(self) -> None:
+        self.cursos: dict[CursoId, CursoNoFoco] = {}
+
+    def definir(self, curso_id: CursoId, *conceitos: ConceitoId) -> None:
+        self.cursos[curso_id] = CursoNoFoco(
+            curso_id=curso_id, nome="curso", conceito_ids=frozenset(conceitos)
+        )
+
+    def para_o_foco(self, curso_ids: Collection[CursoId]) -> Mapping[CursoId, CursoNoFoco]:
+        return {c: self.cursos[c] for c in curso_ids if c in self.cursos}
 
 
 class RepositorioDeLembreteEmMemoria:

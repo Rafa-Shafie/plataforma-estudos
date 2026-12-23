@@ -9,7 +9,9 @@ from datetime import date, datetime, timedelta
 from estudos.compartilhado.periodo import PeriodoInvalido
 from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import ConceitoId, ConsultaDeConceitos
+from estudos.curriculo.contratos.curso import ConsultaDeCursos
 from estudos.pratica.aplicacao.filtro_de_conceito import FiltroDeConceito, normalizar
+from estudos.pratica.aplicacao.foco import foco_do_momento
 from estudos.pratica.aplicacao.portas import (
     RepositorioDeCards,
     RepositorioDeRevisoes,
@@ -64,6 +66,7 @@ class ConsultarRevisoes:
         revisoes: RepositorioDeRevisoes,
         conceitos: ConsultaDeConceitos,
         foco: RepositorioDoFoco,
+        cursos: ConsultaDeCursos,
         relogio: Relogio,
         parametros: ParametrosDeRevisao,
     ) -> None:
@@ -71,6 +74,7 @@ class ConsultarRevisoes:
         self._revisoes = revisoes
         self._conceitos = conceitos
         self._foco = foco
+        self._cursos = cursos
         self._relogio = relogio
         self._parametros = parametros
 
@@ -114,9 +118,11 @@ class ConsultarRevisoes:
         )
 
         iniciados_hoje = self._revisoes.contar_novas_no_dia(hoje)
-        foco = self._foco.obter()
+        foco = foco_do_momento(self._foco, self._cursos)
         areas = {conceito_id: resumo.area for conceito_id, resumo in resumos.items()}
-        do_foco = sum(1 for c in ativos if c.e_novo and foco.inclui(areas.get(c.conceito_id)))
+        do_foco = sum(
+            1 for c in ativos if c.e_novo and foco.inclui(c.conceito_id, areas.get(c.conceito_id))
+        )
         restante = self._parametros.novos_da_sessao(iniciados_hoje=iniciados_hoje)
 
         return PanoramaDeRevisoes(

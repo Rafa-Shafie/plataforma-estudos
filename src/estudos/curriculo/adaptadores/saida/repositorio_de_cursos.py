@@ -5,11 +5,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from estudos.conhecimento.contratos.conceito import NivelDoConceito
+from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
 from estudos.curriculo.adaptadores.saida.modelos import (
+    ConceitoDoModuloRegistro,
     CursoRegistro,
     MaterialRegistro,
     ModuloRegistro,
@@ -69,6 +70,12 @@ class RepositorioDeCursosPostgres:
             )
         self._sessao.flush()  # idem, antes dos materiais
         for modulo in curso.modulos:
+            ligacoes = ConceitoDoModuloRegistro.modulo_id == modulo.id
+            self._sessao.execute(delete(ConceitoDoModuloRegistro).where(ligacoes))
+            self._sessao.add_all(
+                ConceitoDoModuloRegistro(modulo_id=modulo.id, conceito_id=conceito_id)
+                for conceito_id in modulo.conceitos
+            )
             for ordem, material in enumerate(modulo.materiais):
                 self._sessao.merge(
                     MaterialRegistro(
@@ -111,10 +118,17 @@ class RepositorioDeCursosPostgres:
                     nome=m.nome,
                     removido_em=m.removido_em,
                     materiais=self._materiais(m.id),
+                    conceitos=self._conceitos(m.id),
                 )
                 for m in modulos
             ],
         )
+
+    def _conceitos(self, modulo_id: UUID) -> frozenset[ConceitoId]:
+        consulta = select(ConceitoDoModuloRegistro.conceito_id).where(
+            ConceitoDoModuloRegistro.modulo_id == modulo_id
+        )
+        return frozenset(ConceitoId(c) for c in self._sessao.scalars(consulta))
 
     def _materiais(self, modulo_id: UUID) -> tuple[Material, ...]:
         registros = self._sessao.scalars(

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
+from estudos.curriculo.contratos.curso import CursoId
 from estudos.pratica.aplicacao.portas import RepositorioDoFoco
 from estudos.pratica.dominio.foco import Foco
 
@@ -25,3 +28,14 @@ class ContratoDoFoco:
         foco.retirar("nunca esteve")
 
         assert foco.obter() == Foco(areas=frozenset({"Banco de Dados"}))
+
+    def test_cursos_entram_e_saem_sem_mexer_nas_areas(self, foco: RepositorioDoFoco) -> None:
+        um, outro = CursoId(UUID(int=1)), CursoId(UUID(int=2))
+        foco.incluir("Redes")
+        foco.incluir_curso(um)
+        foco.incluir_curso(um)
+        foco.incluir_curso(outro)
+
+        foco.retirar_curso(um)
+
+        assert foco.obter() == Foco(areas=frozenset({"Redes"}), cursos=frozenset({outro}))

@@ -20,6 +20,7 @@ from estudos.conhecimento.contratos.conceito import (
     NivelDoConceito,
     SituacaoDeAprovacao,
 )
+from estudos.curriculo.contratos.curso import CursoId
 from estudos.pratica.aplicacao.aprovacao_automatica import (
     AprovarTudoDaFila,
     ConsultarAutomacao,
@@ -55,6 +56,7 @@ from estudos.pratica.aplicacao.erros import (
     ConceitoDescartado,
     ConceitoInexistente,
     ConceitoNaoAprovado,
+    CursoSemFoco,
     DuvidaNaoEncontrada,
     DuvidasDemais,
     InscricaoNaoEncontrada,
@@ -65,7 +67,13 @@ from estudos.pratica.aplicacao.erros import (
     TentativaNaoEncontrada,
     TentativasDemais,
 )
-from estudos.pratica.aplicacao.foco import ConsultarFoco, PorAreaEmFoco, TirarAreaDoFoco
+from estudos.pratica.aplicacao.foco import (
+    ConsultarFoco,
+    PorAreaEmFoco,
+    PorCursoEmFoco,
+    TirarAreaDoFoco,
+    TirarCursoDoFoco,
+)
 from estudos.pratica.aplicacao.iniciar_sessao import CardParaRevisar, IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_cards_do_conceito import ListarCardsDoConceito
@@ -97,6 +105,7 @@ from estudos.pratica.dominio.erros import (
 ERROS_HTTP: Mapping[type[Exception], int] = {
     CardNaoEncontrado: 404,
     AreaInexistente: 404,
+    CursoSemFoco: 404,
     RevisaoNaoEncontrada: 404,
     RespostaNaoEhAUltima: 409,
     RespostaNaoPodeSerDesfeita: 409,
@@ -168,6 +177,10 @@ class CasosDeUsoDePratica(Protocol):
     def por_area_em_foco(self) -> PorAreaEmFoco: ...
 
     def tirar_area_do_foco(self) -> TirarAreaDoFoco: ...
+
+    def por_curso_em_foco(self) -> PorCursoEmFoco: ...
+
+    def tirar_curso_do_foco(self) -> TirarCursoDoFoco: ...
 
     def corrigir_card(self) -> CorrigirCard: ...
 
@@ -436,9 +449,15 @@ class AreasIn(BaseModel):
 
 
 class FocoOut(BaseModel):
-    """As áreas em foco, por nome. Vazio: os cards novos vêm de todas."""
+    """As áreas e os cursos em foco. Os dois vazios: os cards novos vêm de todo lugar."""
 
     areas: list[str]
+    cursos: list[UUID]
+
+
+class CursoDoFocoIn(BaseModel):
+    curso_id: UUID
+    em_foco: bool
 
 
 class AreaDoFocoIn(BaseModel):
@@ -767,8 +786,17 @@ def criar_router(transacao: Transacao) -> APIRouter:
     def consultar_foco() -> FocoOut:
         """As áreas de onde saem os cards novos."""
         with transacao() as casos:
-            areas = casos.consultar_foco().executar()
-        return FocoOut(areas=list(areas))
+            foco = casos.consultar_foco().executar()
+        return FocoOut(areas=list(foco.areas), cursos=list(foco.cursos))
+
+    @router.put("/foco/curso", status_code=204)
+    def mudar_foco_do_curso(pedido: CursoDoFocoIn) -> None:
+        """Põe um curso em foco ou o tira dele."""
+        with transacao() as casos:
+            if pedido.em_foco:
+                casos.por_curso_em_foco().executar(curso_id=CursoId(pedido.curso_id))
+            else:
+                casos.tirar_curso_do_foco().executar(curso_id=CursoId(pedido.curso_id))
 
     @router.put("/foco", status_code=204)
     def mudar_foco(pedido: AreaDoFocoIn) -> None:

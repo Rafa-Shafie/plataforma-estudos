@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Protocol
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.curriculo.contratos.curso import CursoId
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.contratos.tentativa import TentativaId
@@ -105,7 +106,7 @@ class RepositorioDaPolitica(Protocol):
 
 
 class RepositorioDoFoco(Protocol):
-    """As áreas em foco (ADR 0059)."""
+    """As áreas e os cursos em foco (ADR 0059 e ADR 0061)."""
 
     def obter(self) -> Foco:
         """Sem nada guardado, o foco está vazio."""
@@ -117,6 +118,14 @@ class RepositorioDoFoco(Protocol):
 
     def retirar(self, area: str) -> None:
         """Retirar uma área que não está no foco não muda nada."""
+        ...
+
+    def incluir_curso(self, curso_id: CursoId) -> None:
+        """Incluir de novo o mesmo curso não duplica."""
+        ...
+
+    def retirar_curso(self, curso_id: CursoId) -> None:
+        """Retirar um curso que não está no foco não muda nada."""
         ...
 
 

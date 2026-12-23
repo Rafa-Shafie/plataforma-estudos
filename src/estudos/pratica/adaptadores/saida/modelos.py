@@ -226,6 +226,14 @@ class AreaEmFocoRegistro(Base):
     area: Mapped[str] = mapped_column(Text, primary_key=True)
 
 
+class CursoEmFocoRegistro(Base):
+    """Um curso em foco (ADR 0061). O curso é de outro esquema: sem chave estrangeira."""
+
+    __tablename__ = "curso_em_foco"
+
+    curso_id: Mapped[UUID] = mapped_column(primary_key=True)
+
+
 class InscricaoDeAvisoRegistro(Base):
     """Um aparelho que recebe o lembrete. O endereço é secreto: não vai para registro."""
 

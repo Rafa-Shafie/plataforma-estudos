@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.compartilhado.relogio import Relogio
+from estudos.conhecimento.contratos.conceito import (
+    ConceitoId,
+    ConsultaDeConceitos,
+    SituacaoDeAprovacao,
+)
 from estudos.curriculo.aplicacao.erros import (
+    ConceitoIndisponivel,
     CursoNaoEncontrado,
     CursoRepetido,
     MaterialNaoEncontrado,
@@ -179,6 +187,27 @@ class RestaurarMaterial:
         curso = _obter(self._cursos, curso_id)
         modulo = _modulo(curso, modulo_id)
         curso.restaurar_material(modulo, _material(modulo, material_id))
+        self._cursos.salvar(curso)
+
+
+class LigarConceitos:
+    def __init__(self, *, cursos: RepositorioDeCursos, conceitos: ConsultaDeConceitos) -> None:
+        self._cursos = cursos
+        self._conceitos = conceitos
+
+    def executar(
+        self, *, curso_id: CursoId, modulo_id: ModuloId, conceito_ids: Collection[ConceitoId]
+    ) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        modulo = _modulo(curso, modulo_id)
+        pedidos = frozenset(conceito_ids)
+        # Só o que entra agora é conferido: um descartado depois de ligado não trava o módulo.
+        for conceito_id in pedidos - modulo.conceitos:
+            situacao = self._conceitos.situacao_do(conceito_id)
+            if situacao is None or situacao is SituacaoDeAprovacao.DESCARTADO:
+                raise ConceitoIndisponivel
+        curso.ligar_conceitos(modulo, pedidos)
         self._cursos.salvar(curso)
 
 

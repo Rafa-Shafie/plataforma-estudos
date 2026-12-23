@@ -67,20 +67,22 @@ function useTotais(api: ApiDeConceitos): Map<string, number> {
 
 interface Foco {
   areas: string[];
+  /** Quantos cursos estão em foco; marcam-se em Aprender → Cursos. */
+  cursos: number;
   erro: string | null;
   mudar: (area: string, emFoco: boolean) => void;
 }
 
 /** As áreas em foco (ADR 0059). Se não vierem, a lista funciona sem os botões. */
 function useFoco(api: ApiDeConceitos): Foco | null {
-  const [areas, setAreas] = useState<string[] | null>(null);
+  const [marcado, setMarcado] = useState<{ areas: string[]; cursos: string[] } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [versao, setVersao] = useState(0);
   useEffect(() => {
     let ignorar = false;
     api.buscarFoco().then(
       (dados) => {
-        if (!ignorar) setAreas(dados);
+        if (!ignorar) setMarcado(dados);
       },
       () => undefined,
     );
@@ -102,7 +104,9 @@ function useFoco(api: ApiDeConceitos): Foco | null {
     },
     [api],
   );
-  return areas === null ? null : { areas, erro, mudar };
+  return marcado === null
+    ? null
+    : { areas: marcado.areas, cursos: marcado.cursos.length, erro, mudar };
 }
 
 export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
@@ -238,11 +242,22 @@ function Lista({ conceitos, totais, foco }: PropsDaLista) {
 function ResumoDoFoco({ foco }: { foco: Foco }) {
   return (
     <>
+      {foco.cursos > 0 && (
+        <p className="dica">
+          {contar(foco.cursos, "curso", "cursos")} em foco (veja em{" "}
+          <a href="#/aprender/cursos">Cursos</a>): os cards novos vêm dos conceitos ligados
+          {foco.areas.length > 0 ? " e das áreas abaixo" : ""}.
+        </p>
+      )}
       {foco.areas.length === 0 ? (
-        <p className="dica">Toque em “Focar” para os cards novos virem só das áreas do momento.</p>
+        foco.cursos === 0 && (
+          <p className="dica">
+            Toque em “Focar” para os cards novos virem só das áreas do momento.
+          </p>
+        )
       ) : (
         <div className="em-foco">
-          <p>Os cards novos vêm só de:</p>
+          <p>{foco.cursos > 0 ? "Áreas em foco:" : "Os cards novos vêm só de:"}</p>
           <ul>
             {foco.areas.map((area) => (
               <li key={area}>
