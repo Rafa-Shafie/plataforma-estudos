@@ -84,6 +84,26 @@ export const GRUPOS_DE_FERRAMENTAS: { titulo: string; ferramentas: Ferramenta[] 
     ],
   },
   {
+    titulo: "Cursos",
+    ferramentas: [
+      {
+        nome: "registrar_curso",
+        titulo: "Montar um curso",
+        peca: [
+          "Monte no Sabiá um curso de Redes, meu, com os módulos em ordem e materiais para cada um.",
+        ],
+        acontece:
+          "Entra direto em Aprender → Cursos. Só acrescenta: não muda nem apaga, e o que você removeu não volta. Não cria conceito nem card. Confira os links.",
+      },
+      {
+        nome: "consultar_cursos",
+        titulo: "Ver os cursos",
+        peca: ["Quais cursos tenho no Sabiá, e com que materiais?"],
+        acontece: "Lê os cursos, os módulos e os materiais. Só lê.",
+      },
+    ],
+  },
+  {
     titulo: "Listas, simulados e provas",
     ferramentas: [
       {
@@ -167,7 +187,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
     faz: [
       "Para estudar: o que falta aprender. Você muda prioridade e andamento, ou descarta (dá para restaurar).",
       "Dúvidas: anote, resolva escrevendo o que entendeu, reabra ou descarte.",
-      "Cursos: cadastre disciplinas e cursos, com o nível que quer alcançar e os módulos em ordem. Não cria conceito nem card. O que você remover pode voltar.",
+      "Cursos: cadastre disciplinas e cursos, com o nível que quer alcançar, os módulos em ordem e os materiais de cada um. Não cria conceito nem card. O que você remover pode voltar.",
     ],
   },
   {

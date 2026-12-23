@@ -11,28 +11,42 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from estudos.conhecimento.contratos.conceito import NivelDoConceito
+from estudos.curriculo.adaptadores.entrada.curso import CursoOut, curso_out
 from estudos.curriculo.aplicacao.cursos import (
+    AdicionarMaterial,
     AdicionarModulo,
     CriarCurso,
     EditarCurso,
+    EditarMaterial,
     ListarCursos,
     RemoverCurso,
+    RemoverMaterial,
     RemoverModulo,
     RenomearModulo,
     RestaurarCurso,
+    RestaurarMaterial,
     RestaurarModulo,
 )
 from estudos.curriculo.aplicacao.erros import (
     CursoNaoEncontrado,
     CursoRepetido,
+    MaterialNaoEncontrado,
     ModuloNaoEncontrado,
 )
-from estudos.curriculo.contratos.curso import CursoId, ModuloId
-from estudos.curriculo.dominio.curso import Curso, DadosDoCurso, OrigemDoCurso
+from estudos.curriculo.contratos.curso import CursoId, MaterialId, ModuloId
+from estudos.curriculo.dominio.curso import (
+    DadosDoCurso,
+    DadosDoMaterial,
+    OrigemDoCurso,
+    TipoDeMaterial,
+)
 from estudos.curriculo.dominio.erros import (
     CursoInvalido,
     CursoRemovido,
     DadoPessoalNoCurso,
+    EnderecoInvalido,
+    MaterialRepetido,
+    ModuloRemovido,
     ModuloRepetido,
 )
 
@@ -44,6 +58,10 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     ModuloRepetido: 409,
     CursoRemovido: 409,
     CursoInvalido: 422,
+    MaterialNaoEncontrado: 404,
+    MaterialRepetido: 409,
+    ModuloRemovido: 409,
+    EnderecoInvalido: 422,
     DadoPessoalNoCurso: 422,
 }
 
@@ -67,6 +85,14 @@ class CasosDeUsoDeCurriculo(Protocol):
 
     def restaurar_modulo(self) -> RestaurarModulo: ...
 
+    def adicionar_material(self) -> AdicionarMaterial: ...
+
+    def editar_material(self) -> EditarMaterial: ...
+
+    def remover_material(self) -> RemoverMaterial: ...
+
+    def restaurar_material(self) -> RestaurarMaterial: ...
+
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeCurriculo]]
 
@@ -83,22 +109,10 @@ class ModuloIn(BaseModel):
     nome: str
 
 
-class ModuloOut(BaseModel):
-    id: UUID
-    nome: str
-    removido: bool
-
-
-class CursoOut(BaseModel):
-    id: UUID
-    nome: str
-    origem: OrigemDoCurso
-    codigo: str | None
-    nivel_alvo: NivelDoConceito | None
-    so_acompanhar: bool
-    removido: bool
-    modulos: list[ModuloOut]
-    """Na ordem do curso, inclusive os removidos."""
+class MaterialIn(BaseModel):
+    titulo: str
+    tipo: TipoDeMaterial
+    endereco: str | None = None
 
 
 class CriadoOut(BaseModel):
@@ -115,18 +129,8 @@ def _dados(pedido: CursoIn) -> DadosDoCurso:
     )
 
 
-def _curso(curso: Curso) -> CursoOut:
-    dados = curso.dados
-    return CursoOut(
-        id=curso.id,
-        nome=dados.nome,
-        origem=dados.origem,
-        codigo=dados.codigo,
-        nivel_alvo=dados.nivel_alvo,
-        so_acompanhar=dados.so_acompanhar,
-        removido=curso.removido,
-        modulos=[ModuloOut(id=m.id, nome=m.nome, removido=m.removido) for m in curso.modulos],
-    )
+def _dados_do_material(pedido: MaterialIn) -> DadosDoMaterial:
+    return DadosDoMaterial(titulo=pedido.titulo, tipo=pedido.tipo, endereco=pedido.endereco)
 
 
 def criar_router(transacao: Transacao) -> APIRouter:
@@ -136,7 +140,7 @@ def criar_router(transacao: Transacao) -> APIRouter:
     def listar_cursos() -> list[CursoOut]:
         with transacao() as casos:
             cursos = casos.listar_cursos().executar()
-        return [_curso(curso) for curso in cursos]
+        return [curso_out(curso) for curso in cursos]
 
     @router.post("/cursos", status_code=201)
     def criar_curso(pedido: CursoIn) -> CriadoOut:
@@ -186,6 +190,50 @@ def criar_router(transacao: Transacao) -> APIRouter:
         with transacao() as casos:
             casos.restaurar_modulo().executar(
                 curso_id=CursoId(curso_id), modulo_id=ModuloId(modulo_id)
+            )
+
+    @router.post("/cursos/{curso_id}/modulos/{modulo_id}/materiais", status_code=201)
+    def adicionar_material(curso_id: UUID, modulo_id: UUID, pedido: MaterialIn) -> CriadoOut:
+        with transacao() as casos:
+            material_id = casos.adicionar_material().executar(
+                curso_id=CursoId(curso_id),
+                modulo_id=ModuloId(modulo_id),
+                dados=_dados_do_material(pedido),
+            )
+        return CriadoOut(id=material_id)
+
+    @router.put("/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}", status_code=204)
+    def editar_material(
+        curso_id: UUID, modulo_id: UUID, material_id: UUID, pedido: MaterialIn
+    ) -> None:
+        with transacao() as casos:
+            casos.editar_material().executar(
+                curso_id=CursoId(curso_id),
+                modulo_id=ModuloId(modulo_id),
+                material_id=MaterialId(material_id),
+                dados=_dados_do_material(pedido),
+            )
+
+    @router.post(
+        "/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/remover", status_code=204
+    )
+    def remover_material(curso_id: UUID, modulo_id: UUID, material_id: UUID) -> None:
+        with transacao() as casos:
+            casos.remover_material().executar(
+                curso_id=CursoId(curso_id),
+                modulo_id=ModuloId(modulo_id),
+                material_id=MaterialId(material_id),
+            )
+
+    @router.post(
+        "/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/restaurar", status_code=204
+    )
+    def restaurar_material(curso_id: UUID, modulo_id: UUID, material_id: UUID) -> None:
+        with transacao() as casos:
+            casos.restaurar_material().executar(
+                curso_id=CursoId(curso_id),
+                modulo_id=ModuloId(modulo_id),
+                material_id=MaterialId(material_id),
             )
 
     return router

@@ -52,17 +52,22 @@ from estudos.conhecimento.aplicacao.portas import RepositorioDaFila, Repositorio
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.curriculo.adaptadores.saida.repositorio_de_cursos import RepositorioDeCursosPostgres
 from estudos.curriculo.aplicacao.cursos import (
+    AdicionarMaterial,
     AdicionarModulo,
     CriarCurso,
     EditarCurso,
+    EditarMaterial,
     ListarCursos,
     RemoverCurso,
+    RemoverMaterial,
     RemoverModulo,
     RenomearModulo,
     RestaurarCurso,
+    RestaurarMaterial,
     RestaurarModulo,
 )
 from estudos.curriculo.aplicacao.portas import RepositorioDeCursos
+from estudos.curriculo.aplicacao.registrar_curso import RegistrarCurso
 from estudos.ingestao.adaptadores.saida.repositorio_de_despejos import (
     RepositorioDeDespejosPostgres,
 )
@@ -621,6 +626,23 @@ class CasosDeUso:
 
     def restaurar_modulo(self) -> RestaurarModulo:
         return RestaurarModulo(cursos=self._portas.cursos)
+
+    def adicionar_material(self) -> AdicionarMaterial:
+        return AdicionarMaterial(cursos=self._portas.cursos, ids=self._portas.ids)
+
+    def editar_material(self) -> EditarMaterial:
+        return EditarMaterial(cursos=self._portas.cursos)
+
+    def remover_material(self) -> RemoverMaterial:
+        return RemoverMaterial(cursos=self._portas.cursos, relogio=self._portas.relogio)
+
+    def restaurar_material(self) -> RestaurarMaterial:
+        return RestaurarMaterial(cursos=self._portas.cursos)
+
+    def registrar_curso(self) -> RegistrarCurso:
+        return RegistrarCurso(
+            cursos=self._portas.cursos, ids=self._portas.ids, relogio=self._portas.relogio
+        )
 
     # Ingestão
     def listar_despejos(self) -> ListarDespejos:

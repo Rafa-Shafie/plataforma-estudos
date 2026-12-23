@@ -128,7 +128,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Curso** | Fonte organizada de estudo, de origem faculdade, autoral (o que o Rafael estuda por conta própria) ou externo. Tem nível-alvo. O que sai é marcado como removido e pode voltar (ADR 0061). | CUR |
 | **Módulo** | Parte ordenada de um curso (ADR 0061). | CUR |
 | **Disciplina** | Curso da faculdade, com política de avaliação. | CUR |
-| **Material** | Vídeo, texto, podcast, lista, simulado ou artigo de um curso. | CUR |
+| **Material** | Referência de um módulo: título, tipo (artigo, paper, vídeo, livro, curso ou outro) e endereço opcional. Nunca o texto (ADR 0061). | CUR |
 | **Ementa** | Lista oficial de assuntos de uma disciplina, organizada em tema → módulo; ponto de partida dos conceitos propostos. | CUR |
 | **Nível-alvo** | Até onde o Rafael quer ir num curso, na mesma régua do nível do conceito. "Núcleo", na grade, é o nível-alvo avançado. | CUR |
 | **Só acompanhar** | Modo de uma disciplina com prazos e notas, sem conceitos nem cards. É um modo, não um nível. | CUR |

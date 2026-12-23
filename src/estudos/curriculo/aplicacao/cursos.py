@@ -7,11 +7,12 @@ from estudos.compartilhado.relogio import Relogio
 from estudos.curriculo.aplicacao.erros import (
     CursoNaoEncontrado,
     CursoRepetido,
+    MaterialNaoEncontrado,
     ModuloNaoEncontrado,
 )
 from estudos.curriculo.aplicacao.portas import RepositorioDeCursos
-from estudos.curriculo.contratos.curso import CursoId, ModuloId
-from estudos.curriculo.dominio.curso import Curso, DadosDoCurso, Modulo
+from estudos.curriculo.contratos.curso import CursoId, MaterialId, ModuloId
+from estudos.curriculo.dominio.curso import Curso, DadosDoCurso, DadosDoMaterial, Material, Modulo
 
 
 class ListarCursos:
@@ -119,6 +120,73 @@ class RestaurarModulo:
         curso = _obter(self._cursos, curso_id)
         curso.restaurar_modulo(_modulo(curso, modulo_id))
         self._cursos.salvar(curso)
+
+
+class AdicionarMaterial:
+    def __init__(self, *, cursos: RepositorioDeCursos, ids: GeradorDeIds) -> None:
+        self._cursos = cursos
+        self._ids = ids
+
+    def executar(
+        self, *, curso_id: CursoId, modulo_id: ModuloId, dados: DadosDoMaterial
+    ) -> MaterialId:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        material_id = MaterialId(self._ids.novo())
+        curso.adicionar_material(_modulo(curso, modulo_id), material_id, dados)
+        self._cursos.salvar(curso)
+        return material_id
+
+
+class EditarMaterial:
+    def __init__(self, *, cursos: RepositorioDeCursos) -> None:
+        self._cursos = cursos
+
+    def executar(
+        self,
+        *,
+        curso_id: CursoId,
+        modulo_id: ModuloId,
+        material_id: MaterialId,
+        dados: DadosDoMaterial,
+    ) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        modulo = _modulo(curso, modulo_id)
+        curso.editar_material(modulo, _material(modulo, material_id), dados)
+        self._cursos.salvar(curso)
+
+
+class RemoverMaterial:
+    def __init__(self, *, cursos: RepositorioDeCursos, relogio: Relogio) -> None:
+        self._cursos = cursos
+        self._relogio = relogio
+
+    def executar(self, *, curso_id: CursoId, modulo_id: ModuloId, material_id: MaterialId) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        modulo = _modulo(curso, modulo_id)
+        curso.remover_material(modulo, _material(modulo, material_id), self._relogio.agora())
+        self._cursos.salvar(curso)
+
+
+class RestaurarMaterial:
+    def __init__(self, *, cursos: RepositorioDeCursos) -> None:
+        self._cursos = cursos
+
+    def executar(self, *, curso_id: CursoId, modulo_id: ModuloId, material_id: MaterialId) -> None:
+        self._cursos.travar()
+        curso = _obter(self._cursos, curso_id)
+        modulo = _modulo(curso, modulo_id)
+        curso.restaurar_material(modulo, _material(modulo, material_id))
+        self._cursos.salvar(curso)
+
+
+def _material(modulo: Modulo, material_id: MaterialId) -> Material:
+    material = modulo.material(material_id)
+    if material is None:
+        raise MaterialNaoEncontrado
+    return material
 
 
 def _obter(cursos: RepositorioDeCursos, curso_id: CursoId) -> Curso:

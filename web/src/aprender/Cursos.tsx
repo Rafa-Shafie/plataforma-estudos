@@ -12,6 +12,7 @@ import {
   type OrigemDoCurso,
 } from "../api/cliente";
 import { ChaveDeAprender } from "../Chave";
+import { Materiais } from "./Materiais";
 
 const ORIGENS: Record<OrigemDoCurso, string> = {
   faculdade: "Faculdade",
@@ -391,6 +392,13 @@ function ItemDeModulo({ cursoId, modulo, api, ocupado, executar }: PropsDoModulo
           </button>
         </div>
       </div>
+      <Materiais
+        api={api}
+        cursoId={cursoId}
+        modulo={modulo}
+        ocupado={ocupado}
+        executar={executar}
+      />
     </li>
   );
 }

@@ -515,6 +515,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adicionar Material */
+        post: operations["adicionar_material"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Editar Material */
+        put: operations["editar_material"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/remover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remover Material */
+        post: operations["remover_material"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restaurar Material */
+        post: operations["restaurar_material"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cursos/{curso_id}/modulos/{modulo_id}/remover": {
         parameters: {
             query?: never;
@@ -1889,6 +1957,29 @@ export interface components {
             /** Nao Vistos */
             nao_vistos: number;
         };
+        /** MaterialIn */
+        MaterialIn: {
+            /** Endereco */
+            endereco?: string | null;
+            tipo: components["schemas"]["TipoDeMaterial"];
+            /** Titulo */
+            titulo: string;
+        };
+        /** MaterialOut */
+        MaterialOut: {
+            /** Endereco */
+            endereco: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Removido */
+            removido: boolean;
+            tipo: components["schemas"]["TipoDeMaterial"];
+            /** Titulo */
+            titulo: string;
+        };
         /** MesDeRevisaoOut */
         MesDeRevisaoOut: {
             /** Cards */
@@ -1913,6 +2004,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Materiais */
+            materiais: components["schemas"]["MaterialOut"][];
             /** Nome */
             nome: string;
             /** Removido */
@@ -2276,6 +2369,11 @@ export interface components {
          * @enum {string}
          */
         TipoDeErro: "lacuna" | "confusao" | "aplicacao" | "interpretacao" | "descuido";
+        /**
+         * TipoDeMaterial
+         * @enum {string}
+         */
+        TipoDeMaterial: "artigo" | "paper" | "video" | "livro" | "curso" | "outro";
         /**
          * TipoDeOrigem
          * @enum {string}
@@ -3804,6 +3902,211 @@ export interface operations {
                 "application/json": components["schemas"]["ModuloIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    adicionar_material: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                curso_id: string;
+                modulo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CriadoOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    editar_material: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                curso_id: string;
+                modulo_id: string;
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    remover_material: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                curso_id: string;
+                modulo_id: string;
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    restaurar_material: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                curso_id: string;
+                modulo_id: string;
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
