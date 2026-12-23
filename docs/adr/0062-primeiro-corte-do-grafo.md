@@ -1,6 +1,6 @@
 # 0062 — Primeiro corte do grafo (F3b): pré-requisitos, nível de evidência e aquecimento
 
-- **Status:** Proposta · **Data:** 2026-12-23 · **Origem:** pedido do Rafael em 2026-12-23; detalha a F3b do adendo v1.2 e as ADRs 0012, 0013 e 0033
+- **Status:** Aceita (2026-12-23) · **Data:** 2026-12-23 · **Origem:** pedido do Rafael em 2026-12-23; detalha a F3b do adendo v1.2 e as ADRs 0012, 0013 e 0033
 
 ## Contexto
 A F3b do adendo junta relações entre conceitos, BKT e Elo, estados automáticos, sondagem, aquecimento, orçamento, metas por importância, zoom e Neo4j. Ela fica pronta quando o aquecimento puxa os pré-requisitos certos e o mapa mostra "não testado" e gargalos.
