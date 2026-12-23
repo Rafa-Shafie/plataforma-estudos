@@ -42,3 +42,5 @@ class Revisao:
     confianca: Confianca | None = None
     agenda_anterior: AgendaAnterior | None = None
     anulada_em: datetime | None = None
+    aquecimento: bool = False
+    """Foi respondida no aquecimento (ADR 0062); vale como qualquer outra."""

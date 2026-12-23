@@ -1,7 +1,7 @@
 // A fila da sessão, como um reducer puro: fácil de testar sem tela e sem servidor.
 // A regra (o que vence hoje, o limite de novos, a agenda) é do servidor; aqui só a ordem
 // da tela (ADR 0024).
-import type { CardParaRevisar, Confianca, Sessao } from "../api/cliente";
+import type { CardParaRevisar, Confianca, Nota, Sessao } from "../api/cliente";
 
 /** Os cards novos do dia contra a meta, e se sobra algum para continuar (ADR 0048). */
 export interface Novos {
@@ -10,16 +10,19 @@ export interface Novos {
   haMais: boolean;
 }
 
+/** Um card na fila; o que veio do aquecimento vai marcado (ADR 0062). */
+export type CardNaFila = CardParaRevisar & { doAquecimento?: boolean };
+
 export type Estado =
   | {
       fase: "carregando";
       feitos: number;
       /** Um card que acabou de ser desfeito: volta a ser o primeiro da fila (ADR 0032). */
-      trazer?: CardParaRevisar;
+      trazer?: CardNaFila;
     }
   | {
       fase: "revisando";
-      fila: readonly CardParaRevisar[];
+      fila: readonly CardNaFila[];
       revelado: boolean;
       /** A confiança marcada antes de revelar; nada se ele pulou (ADR 0037). */
       confianca: Confianca | null;
@@ -38,12 +41,14 @@ export type Acao =
   | { tipo: "marcar"; confianca: Confianca }
   | { tipo: "revelar" }
   | { tipo: "enviando" }
-  | { tipo: "respondido" }
+  | { tipo: "respondido"; nota: Nota }
+  /** Larga o que falta do aquecimento, sem responder. */
+  | { tipo: "pular-aquecimento" }
   | { tipo: "suspenso" }
   /** Saíram todos os cards do conceito (ADR 0060). */
   | { tipo: "assunto-retirado"; conceitoId: string }
   /** O Rafael desfez a última resposta: o card volta ao começo da fila, sem revelar. */
-  | { tipo: "desfeito"; card: CardParaRevisar }
+  | { tipo: "desfeito"; card: CardNaFila }
   | { tipo: "falhou-ao-responder"; mensagem: string }
   | { tipo: "recarregar" }
   /** Larga os cards novos da tela, sem responder, e busca a sessão de novo. */
@@ -57,7 +62,8 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
     case "sessao-carregada": {
       const { vencidos, novos: cardsNovos, aguardando, proximo_vencimento } = acao.sessao;
       const trazer = estado.fase === "carregando" ? estado.trazer : undefined;
-      const fila = comOPrimeiro([...vencidos, ...cardsNovos], trazer?.card_id);
+      const aquecimento = acao.sessao.aquecimento.map((c) => ({ ...c, doAquecimento: true }));
+      const fila = comOPrimeiro([...aquecimento, ...vencidos, ...cardsNovos], trazer?.card_id);
       const { novos_hoje, meta_de_novos, ha_mais_novos } = acao.sessao;
       const novos = { hoje: novos_hoje, meta: meta_de_novos, haMais: ha_mais_novos };
       if (fila.length > 0) {
@@ -97,7 +103,8 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
       return { ...estado, enviando: true, erro: null };
     case "respondido": {
       if (estado.fase !== "revisando" || !estado.enviando) return estado;
-      const fila = estado.fila.slice(1);
+      const [respondido] = estado.fila;
+      const fila = comOsAvisos(estado.fila.slice(1), respondido?.conceito_id, acao.nota);
       // Fila vazia: pergunta de novo ao servidor, que sabe se algum errado já voltou.
       if (fila.length === 0) return { fase: "carregando", feitos: feitos + 1 };
       return {
@@ -109,6 +116,12 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
         erro: null,
         feitos: feitos + 1,
       };
+    }
+    case "pular-aquecimento": {
+      if (estado.fase !== "revisando" || estado.enviando) return estado;
+      const fila = estado.fila.filter((c) => c.doAquecimento !== true);
+      if (fila.length === 0) return { fase: "carregando", feitos };
+      return { ...estado, fila, revelado: false, confianca: null, erro: null };
     }
     case "suspenso": {
       // Sai da fila sem contar como feito: não houve resposta.
@@ -151,8 +164,23 @@ export function reduzir(estado: Estado, acao: Acao): Estado {
   }
 }
 
+/**
+ * A última resposta do conceito mudou: o aviso de quem depende dele acompanha, para não dizer
+ * "errou" de algo que acabou de acertar.
+ */
+function comOsAvisos(fila: CardNaFila[], conceitoId: string | undefined, nota: Nota): CardNaFila[] {
+  return fila.map((card) => {
+    if (!card.atencao?.some((a) => a.conceito_id === conceitoId)) return card;
+    const atencao = card.atencao.flatMap((a) => {
+      if (a.conceito_id !== conceitoId) return [a];
+      return nota === "errei" ? [{ ...a, motivo: "errou" as const }] : [];
+    });
+    return { ...card, atencao };
+  });
+}
+
 /** Põe o card pedido na frente, se ele veio na sessão. */
-function comOPrimeiro(fila: CardParaRevisar[], cardId: string | undefined): CardParaRevisar[] {
+function comOPrimeiro(fila: CardNaFila[], cardId: string | undefined): CardNaFila[] {
   const pedido = fila.find((card) => card.card_id === cardId);
   if (pedido === undefined) return fila;
   return [pedido, ...fila.filter((card) => card !== pedido)];

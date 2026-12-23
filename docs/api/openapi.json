@@ -184,6 +184,30 @@
         "title": "ArquivoOut",
         "type": "object"
       },
+      "AtencaoOut": {
+        "description": "Um pré-requisito do conceito do card que pede aviso (ADR 0062). Não bloqueia.",
+        "properties": {
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoDeAtencao"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "nome",
+          "motivo"
+        ],
+        "title": "AtencaoOut",
+        "type": "object"
+      },
       "AutomacaoIn": {
         "properties": {
           "conferencia": {
@@ -603,6 +627,13 @@
       },
       "CardParaRevisarOut": {
         "properties": {
+          "atencao": {
+            "items": {
+              "$ref": "#/components/schemas/AtencaoOut"
+            },
+            "title": "Atencao",
+            "type": "array"
+          },
           "card_id": {
             "format": "uuid",
             "title": "Card Id",
@@ -2199,6 +2230,14 @@
         "title": "ModuloOut",
         "type": "object"
       },
+      "MotivoDeAtencao": {
+        "enum": [
+          "nao_testado",
+          "errou"
+        ],
+        "title": "MotivoDeAtencao",
+        "type": "string"
+      },
       "MudancaNaFilaIn": {
         "description": "O que não vier fica como está.",
         "properties": {
@@ -2753,6 +2792,11 @@
       },
       "RespostaIn": {
         "properties": {
+          "aquecimento": {
+            "default": false,
+            "title": "Aquecimento",
+            "type": "boolean"
+          },
           "confianca": {
             "anyOf": [
               {
@@ -2966,6 +3010,14 @@
             "title": "Aguardando",
             "type": "integer"
           },
+          "aquecimento": {
+            "description": "Cards de pré-requisitos para antes da fila; pode ser pulado (ADR 0062).",
+            "items": {
+              "$ref": "#/components/schemas/CardParaRevisarOut"
+            },
+            "title": "Aquecimento",
+            "type": "array"
+          },
           "dia_de_estudo": {
             "format": "date",
             "title": "Dia De Estudo",
@@ -3018,7 +3070,8 @@
           "meta_de_novos",
           "ha_mais_novos",
           "aguardando",
-          "proximo_vencimento"
+          "proximo_vencimento",
+          "aquecimento"
         ],
         "title": "SessaoOut",
         "type": "object"

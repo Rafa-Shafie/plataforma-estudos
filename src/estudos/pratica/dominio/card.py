@@ -365,6 +365,7 @@ class Card(RaizDeAgregado):
         instante: datetime,
         dia_de_estudo: date,
         confianca: Confianca | None = None,
+        aquecimento: bool = False,
     ) -> Revisao:
         """Registra a resposta: atualiza a agenda e guarda o evento RevisaoRegistrada.
 
@@ -402,6 +403,7 @@ class Card(RaizDeAgregado):
             era_nova=era_nova,
             confianca=confianca,
             agenda_anterior=agenda_anterior,
+            aquecimento=aquecimento,
         )
 
     def desfazer_resposta(self, revisao: Revisao, *, instante: datetime) -> Revisao:

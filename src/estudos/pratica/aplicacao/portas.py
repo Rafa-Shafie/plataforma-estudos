@@ -152,6 +152,14 @@ class RepositorioDeRevisoes(Protocol):
         """Guarda que a revisão foi anulada (`anulada_em` preenchido). Nada é apagado."""
         ...
 
+    def contar_aquecimentos_no_dia(self, dia_de_estudo: date) -> int:
+        """Quantas respostas do dia foram no aquecimento (ADR 0062)."""
+        ...
+
+    def ultimas_dos_conceitos(self, conceito_ids: Collection[ConceitoId]) -> Sequence[Revisao]:
+        """A revisão mais recente de cada card respondido nesses conceitos, sem ordem certa."""
+        ...
+
     def contar_novas_no_dia(self, dia_de_estudo: date) -> int:
         """Quantos cards foram respondidos pela primeira vez naquele dia de estudo."""
         ...

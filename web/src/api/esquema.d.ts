@@ -1438,6 +1438,20 @@ export interface components {
             /** Em Uso */
             em_uso: components["schemas"]["CardsDaAreaOut"][];
         };
+        /**
+         * AtencaoOut
+         * @description Um pré-requisito do conceito do card que pede aviso (ADR 0062). Não bloqueia.
+         */
+        AtencaoOut: {
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            motivo: components["schemas"]["MotivoDeAtencao"];
+            /** Nome */
+            nome: string;
+        };
         /** AutomacaoIn */
         AutomacaoIn: {
             /** Conferencia */
@@ -1597,6 +1611,8 @@ export interface components {
         };
         /** CardParaRevisarOut */
         CardParaRevisarOut: {
+            /** Atencao */
+            atencao?: components["schemas"]["AtencaoOut"][];
             /**
              * Card Id
              * Format: uuid
@@ -2200,6 +2216,11 @@ export interface components {
             removido: boolean;
         };
         /**
+         * MotivoDeAtencao
+         * @enum {string}
+         */
+        MotivoDeAtencao: "nao_testado" | "errou";
+        /**
          * MudancaNaFilaIn
          * @description O que não vier fica como está.
          */
@@ -2415,6 +2436,11 @@ export interface components {
         };
         /** RespostaIn */
         RespostaIn: {
+            /**
+             * Aquecimento
+             * @default false
+             */
+            aquecimento: boolean;
             confianca?: components["schemas"]["Confianca"] | null;
             nota: components["schemas"]["Nota"];
         };
@@ -2500,6 +2526,11 @@ export interface components {
         SessaoOut: {
             /** Aguardando */
             aguardando: number;
+            /**
+             * Aquecimento
+             * @description Cards de pré-requisitos para antes da fila; pode ser pulado (ADR 0062).
+             */
+            aquecimento: components["schemas"]["CardParaRevisarOut"][];
             /**
              * Dia De Estudo
              * Format: date

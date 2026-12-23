@@ -47,7 +47,12 @@ class ResponderCard:
         self._parametros = parametros
 
     def executar(
-        self, *, card_id: CardId, nota: Nota, confianca: Confianca | None = None
+        self,
+        *,
+        card_id: CardId,
+        nota: Nota,
+        confianca: Confianca | None = None,
+        aquecimento: bool = False,
     ) -> ResultadoDaResposta:
         """`confianca` é a marcada antes de revelar; o Rafael pode pular (ADR 0037)."""
         card = self._cards.obter(card_id)
@@ -63,6 +68,7 @@ class ResponderCard:
             instante=agora,
             dia_de_estudo=self._parametros.dia_de_estudo(agora),
             confianca=confianca,
+            aquecimento=aquecimento,
         )
 
         self._cards.salvar(card)

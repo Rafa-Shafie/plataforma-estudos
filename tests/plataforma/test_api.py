@@ -145,6 +145,7 @@ def test_do_conceito_proposto_ate_responder_o_card(cliente: TestClient) -> None:
         "verso": "Árvore com a propriedade de heap.",
         "e_novo": True,
         "conceito": "Heap",
+        "atencao": [],
         "tipo": "pergunta_resposta",
         "detalhes": {
             "alternativas": None,

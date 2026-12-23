@@ -75,7 +75,12 @@ export interface ApiDeRevisao {
   /** `continuar`: cumprida a meta, traz mais um card novo (ADR 0048). */
   buscarSessao(continuar?: boolean): Promise<Sessao>;
   /** `confianca` é a marcada antes de revelar; fica de fora se ele pulou (ADR 0037). */
-  responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta>;
+  responder(
+    cardId: string,
+    nota: Nota,
+    confianca?: Confianca,
+    aquecimento?: boolean,
+  ): Promise<Resposta>;
   /** Tira o card da revisão sem apagar nada (ADR 0031). */
   suspenderCard(cardId: string): Promise<void>;
   /** "Não quero este assunto": suspende todos os cards ativos do conceito (ADR 0060). */
@@ -436,11 +441,11 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
       );
       return entregue;
     },
-    responder: (cardId, nota, confianca) =>
+    responder: (cardId, nota, confianca, aquecimento) =>
       comDados(() =>
         cliente.POST("/api/cards/{card_id}/resposta", {
           ...noCard(cardId),
-          body: { nota, confianca: confianca ?? null },
+          body: { nota, confianca: confianca ?? null, aquecimento: aquecimento ?? false },
         }),
       ),
     suspenderCard: (cardId) =>

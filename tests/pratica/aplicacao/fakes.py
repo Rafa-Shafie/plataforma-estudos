@@ -15,6 +15,7 @@ from estudos.conhecimento.contratos.conceito import (
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
+from estudos.conhecimento.contratos.prerequisito import LigacaoDePrerequisito
 from estudos.curriculo.contratos.curso import CursoId, CursoNoFoco
 from estudos.pratica.aplicacao.portas import ResultadoDoEnvio
 from estudos.pratica.contratos.card import CardId, RevisaoId
@@ -262,6 +263,16 @@ class RepositorioDeRevisoesEmMemoria:
     def anular(self, revisao: Revisao) -> None:
         self.revisoes = [revisao if r.id == revisao.id else r for r in self.revisoes]
 
+    def contar_aquecimentos_no_dia(self, dia_de_estudo: date) -> int:
+        return sum(1 for r in self._validas() if r.aquecimento and r.dia_de_estudo == dia_de_estudo)
+
+    def ultimas_dos_conceitos(self, conceito_ids: Collection[ConceitoId]) -> Sequence[Revisao]:
+        ultimas: dict[CardId, Revisao] = {}
+        for revisao in sorted(self._validas(), key=lambda r: (r.revisada_em, r.id)):
+            if revisao.conceito_id in conceito_ids:
+                ultimas[revisao.card_id] = revisao
+        return list(ultimas.values())
+
     def contar_novas_no_dia(self, dia_de_estudo: date) -> int:
         return sum(
             1
@@ -395,3 +406,16 @@ class EnviadorDeTeste:
         if resposta is ResultadoDoEnvio.ENTREGUE:
             self.enviados.append((inscricao.endereco, aviso))
         return resposta
+
+
+class PrerequisitosFalsos:
+    """O contrato que Conhecimento publica (ADR 0062), com as ligações dadas pelo teste."""
+
+    def __init__(self) -> None:
+        self._ligacoes: list[LigacaoDePrerequisito] = []
+
+    def ligar(self, conceito_id: ConceitoId, prerequisito_id: ConceitoId) -> None:
+        self._ligacoes.append(LigacaoDePrerequisito(conceito_id, prerequisito_id))
+
+    def ativas(self) -> Sequence[LigacaoDePrerequisito]:
+        return list(self._ligacoes)

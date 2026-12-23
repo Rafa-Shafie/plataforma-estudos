@@ -43,6 +43,7 @@ export function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     dia_de_estudo: "2026-12-02",
     vencidos: [],
     novos: [],
+    aquecimento: [],
     aguardando: 0,
     proximo_vencimento: null,
     novos_hoje: 0,
@@ -246,8 +247,17 @@ export class ApiFalsa implements Api {
 
   readonly respostas: { cardId: string; nota: Nota; confianca?: Confianca }[] = [];
 
-  responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta> {
+  /** Os cards respondidos como aquecimento. */
+  readonly doAquecimento: string[] = [];
+
+  responder(
+    cardId: string,
+    nota: Nota,
+    confianca?: Confianca,
+    aquecimento?: boolean,
+  ): Promise<Resposta> {
     this.respostas.push({ cardId, nota, confianca });
+    if (aquecimento === true) this.doAquecimento.push(cardId);
     return Promise.resolve({
       revisao_id: `revisao-${String(this.respostas.length)}`,
       vence_em: "2026-12-05T12:00:00-03:00",

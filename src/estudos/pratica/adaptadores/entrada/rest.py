@@ -84,6 +84,7 @@ from estudos.pratica.aplicacao.responder_card import ResponderCard
 from estudos.pratica.contratos.card import CardId, CardProposto, OrigemDoCard, RevisaoId
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
+from estudos.pratica.dominio.aquecimento import MotivoDeAtencao
 from estudos.pratica.dominio.card import SituacaoDoCard
 from estudos.pratica.dominio.conferencia import Veredito
 from estudos.pratica.dominio.conteudo import TipoDeCard
@@ -234,6 +235,14 @@ class PreviaOut(BaseModel):
     facil: int
 
 
+class AtencaoOut(BaseModel):
+    """Um pré-requisito do conceito do card que pede aviso (ADR 0062). Não bloqueia."""
+
+    conceito_id: UUID
+    nome: str
+    motivo: MotivoDeAtencao
+
+
 class CardParaRevisarOut(BaseModel):
     card_id: UUID
     conceito_id: UUID
@@ -244,6 +253,7 @@ class CardParaRevisarOut(BaseModel):
     conceito: str
     tipo: TipoDeCard = TipoDeCard.PERGUNTA_RESPOSTA
     detalhes: DetalhesDoCard = Field(default_factory=DetalhesDoCard)
+    atencao: list[AtencaoOut] = Field(default_factory=list)
 
 
 class SessaoOut(BaseModel):
@@ -264,12 +274,17 @@ class SessaoOut(BaseModel):
     ha_mais_novos: bool
     aguardando: int
     proximo_vencimento: datetime | None
+    aquecimento: list[CardParaRevisarOut] = Field(
+        description="Cards de pré-requisitos para antes da fila; pode ser pulado (ADR 0062)."
+    )
 
 
 class RespostaIn(BaseModel):
     nota: Nota
     confianca: Confianca | None = None
     """Marcada antes de revelar a resposta; fica vazia se o Rafael pulou (ADR 0037)."""
+    aquecimento: bool = False
+    """O card veio no aquecimento: conta no limite do dia (ADR 0062)."""
 
 
 class RespostaOut(BaseModel):
@@ -515,6 +530,10 @@ def _para_revisar(card: CardParaRevisar) -> CardParaRevisarOut:
         verso=card.verso,
         e_novo=card.e_novo,
         conceito=card.conceito,
+        atencao=[
+            AtencaoOut(conceito_id=a.conceito_id, nome=a.nome, motivo=a.motivo)
+            for a in card.atencao
+        ],
         tipo=TipoDeCard(card.tipo),
         detalhes=DetalhesDoCard.model_validate(card.detalhes),
         previa=PreviaOut(
@@ -574,6 +593,7 @@ def criar_router(transacao: Transacao) -> APIRouter:
             ha_mais_novos=sessao.ha_mais_novos,
             aguardando=sessao.aguardando,
             proximo_vencimento=sessao.proximo_vencimento,
+            aquecimento=[_para_revisar(card) for card in sessao.aquecimento],
         )
 
     @router.post("/cards/{card_id}/resposta")
@@ -581,7 +601,10 @@ def criar_router(transacao: Transacao) -> APIRouter:
         """Registra a nota do Rafael e devolve quando o card vence de novo."""
         with transacao() as casos:
             resultado = casos.responder_card().executar(
-                card_id=CardId(card_id), nota=resposta.nota, confianca=resposta.confianca
+                card_id=CardId(card_id),
+                nota=resposta.nota,
+                confianca=resposta.confianca,
+                aquecimento=resposta.aquecimento,
             )
         return RespostaOut(revisao_id=resultado.revisao_id, vence_em=resultado.vence_em)
 

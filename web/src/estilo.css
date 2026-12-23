@@ -1994,3 +1994,34 @@ kbd {
 .prerequisitos li a {
   color: var(--destaque);
 }
+
+/* Aquecimento e trava leve (ADR 0062): informam, sem alarme. */
+.aquecimento {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.aquecimento p {
+  margin: 0;
+}
+
+.aquecimento button {
+  flex-shrink: 0;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border-color: var(--destaque);
+  background: transparent;
+  color: var(--destaque);
+}
+
+.trava-leve {
+  margin: 0 0 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--destaque);
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
