@@ -11,7 +11,8 @@ from sqlalchemy import Connection, Engine, text
 RAIZ_DO_PROJETO = Path(__file__).resolve().parents[1]
 
 TABELAS = (
-    "conhecimento.conceito, conhecimento.prerequisito, pratica.card, pratica.card_versao, pratica.revisao, "
+    "conhecimento.conceito, conhecimento.prerequisito, "
+    "pratica.card, pratica.card_versao, pratica.revisao, "
     "pratica.politica_de_aprovacao, "
     "curriculo.curso, curriculo.modulo, curriculo.material, curriculo.modulo_conceito, "
     "pratica.curso_em_foco, "
