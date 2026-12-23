@@ -382,6 +382,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/conceitos/{conceito_id}/prerequisitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Prerequisitos
+         * @description Do que o conceito precisa, para o que ele é base e o que foi tirado (ADR 0062).
+         */
+        get: operations["consultar_prerequisitos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conceitos/{conceito_id}/prerequisitos/{prerequisito_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ligar Prerequisito
+         * @description Liga, ou devolve a ligação tirada. Recusa o ciclo.
+         */
+        put: operations["ligar_prerequisito"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/conceitos/{conceito_id}/prerequisitos/{prerequisito_id}/remover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tirar Prerequisito
+         * @description Tira a ligação, que fica guardada; o assistente não a recria.
+         */
+        post: operations["tirar_prerequisito"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/conceitos/{conceito_id}/reativar": {
         parameters: {
             query?: never;
@@ -1617,6 +1677,19 @@ export interface components {
             /** Nome */
             nome: string;
         };
+        /** ConceitoLigadoOut */
+        ConceitoLigadoOut: {
+            /** Area */
+            area: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            situacao: components["schemas"]["SituacaoDeAprovacao"];
+        };
         /** ConceitoMedidoOut */
         ConceitoMedidoOut: {
             aproveitamento: components["schemas"]["AproveitamentoOut"];
@@ -2150,6 +2223,15 @@ export interface components {
         /** ParecerOut */
         ParecerOut: {
             resultado: components["schemas"]["ResultadoDoParecer"];
+        };
+        /** PrerequisitosDoConceitoOut */
+        PrerequisitosDoConceitoOut: {
+            /** Base Para */
+            base_para: components["schemas"]["ConceitoLigadoOut"][];
+            /** Precisa De */
+            precisa_de: components["schemas"]["ConceitoLigadoOut"][];
+            /** Tirados */
+            tirados: components["schemas"]["ConceitoLigadoOut"][];
         };
         /**
          * PreviaOut
@@ -3507,6 +3589,151 @@ export interface operations {
             header?: never;
             path: {
                 conceito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_prerequisitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrerequisitosDoConceitoOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    ligar_prerequisito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+                prerequisito_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    tirar_prerequisito: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conceito_id: string;
+                prerequisito_id: string;
             };
             cookie?: never;
         };

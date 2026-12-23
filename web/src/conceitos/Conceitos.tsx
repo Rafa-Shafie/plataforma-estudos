@@ -10,6 +10,7 @@ import {
 } from "../api/cliente";
 import { CardLegivel } from "../cards/CardLegivel";
 import { contar } from "../texto";
+import { Prerequisitos } from "./Prerequisitos";
 
 const SEM_AREA = "Sem área";
 
@@ -137,6 +138,7 @@ export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
           key={conceitoId}
           api={api}
           conceito={conceitos.dados.find((conceito) => conceito.id === conceitoId)}
+          conceitos={conceitos.dados}
           aoCriarCard={aoCriarCard}
         />
       )}
@@ -287,15 +289,23 @@ function ResumoDoFoco({ foco }: { foco: Foco }) {
 interface PropsDaPagina {
   api: ApiDeConceitos;
   conceito: Conceito | undefined;
+  conceitos: Conceito[];
   aoCriarCard: (() => void) | undefined;
 }
 
-function Pagina({ api, conceito, aoCriarCard }: PropsDaPagina) {
+function Pagina({ api, conceito, conceitos, aoCriarCard }: PropsDaPagina) {
   if (conceito === undefined) return <p className="dica">Não achei esse conceito.</p>;
-  return <CardsDaPagina api={api} conceito={conceito} aoCriarCard={aoCriarCard} />;
+  return (
+    <CardsDaPagina api={api} conceito={conceito} conceitos={conceitos} aoCriarCard={aoCriarCard} />
+  );
 }
 
-function CardsDaPagina({ api, conceito, aoCriarCard }: PropsDaPagina & { conceito: Conceito }) {
+function CardsDaPagina({
+  api,
+  conceito,
+  conceitos,
+  aoCriarCard,
+}: PropsDaPagina & { conceito: Conceito }) {
   const buscar = useCallback(() => api.buscarCardsDoConceito(conceito.id), [api, conceito.id]);
   const [cards, recarregar] = useCarga(buscar);
 
@@ -312,6 +322,8 @@ function CardsDaPagina({ api, conceito, aoCriarCard }: PropsDaPagina & { conceit
       {cards.fase === "pronta" && (
         <Assunto api={api} conceitoId={conceito.id} lista={cards.dados} aoMudar={recarregar} />
       )}
+
+      <Prerequisitos api={api} conceitoId={conceito.id} conceitos={conceitos} />
 
       <NovoCard
         criar={async (frente, verso) => {

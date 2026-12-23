@@ -74,6 +74,10 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "remover_material",
         "restaurar_material",
         "ligar_conceitos",
+        # Pré-requisitos (ADR 0062)
+        "consultar_prerequisitos",
+        "ligar_prerequisito",
+        "tirar_prerequisito",
         "mudar_foco_do_curso",
         # Foco (ADR 0059)
         "consultar_foco",

@@ -6,7 +6,7 @@ A transação de cada requisição é aberta na própria rota (`with transacao()
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from typing import Protocol
 from uuid import UUID
@@ -18,9 +18,12 @@ from estudos.conhecimento.adaptadores.entrada.item_da_fila import ItemDaFilaOut,
 from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
 from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
 from estudos.conhecimento.aplicacao.erros import (
+    CicloDePrerequisitos,
     ConceitoNaoEncontrado,
     ItemDaFilaNaoEncontrado,
     ItensDemaisNaFila,
+    PrerequisitoNaoEncontrado,
+    PrerequisitosDemais,
 )
 from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
     ConsultarFila,
@@ -29,6 +32,12 @@ from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
     RestaurarItemDaFila,
 )
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
+from estudos.conhecimento.aplicacao.prerequisitos import (
+    ConceitoLigado,
+    ConsultarPrerequisitos,
+    LigarPrerequisito,
+    TirarPrerequisito,
+)
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.conhecimento.contratos.conceito import (
     ConceitoId,
@@ -52,6 +61,9 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     ItensDemaisNaFila: 422,
     ItemDaFilaInvalido: 422,
     DadoPessoalNaFila: 422,
+    CicloDePrerequisitos: 409,
+    PrerequisitoNaoEncontrado: 404,
+    PrerequisitosDemais: 422,
 }
 
 
@@ -73,6 +85,12 @@ class CasosDeUsoDeConhecimento(Protocol):
     def descartar_item_da_fila(self) -> DescartarItemDaFila: ...
 
     def restaurar_item_da_fila(self) -> RestaurarItemDaFila: ...
+
+    def ligar_prerequisito(self) -> LigarPrerequisito: ...
+
+    def tirar_prerequisito(self) -> TirarPrerequisito: ...
+
+    def consultar_prerequisitos(self) -> ConsultarPrerequisitos: ...
 
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeConhecimento]]
@@ -107,6 +125,26 @@ class MudancaNaFilaIn(BaseModel):
 
     prioridade: Prioridade | None = None
     andamento: Andamento | None = None
+
+
+class ConceitoLigadoOut(BaseModel):
+    id: UUID
+    nome: str
+    area: str | None
+    situacao: SituacaoDeAprovacao
+
+
+class PrerequisitosDoConceitoOut(BaseModel):
+    precisa_de: list[ConceitoLigadoOut]
+    base_para: list[ConceitoLigadoOut]
+    tirados: list[ConceitoLigadoOut]
+
+
+def _ligados(conceitos: Sequence[ConceitoLigado]) -> list[ConceitoLigadoOut]:
+    return [
+        ConceitoLigadoOut(id=c.conceito_id, nome=c.nome, area=c.area, situacao=c.situacao)
+        for c in conceitos
+    ]
 
 
 def criar_router(transacao: Transacao) -> APIRouter:
@@ -148,6 +186,37 @@ def criar_router(transacao: Transacao) -> APIRouter:
                 nome=pedido.nome,
                 area=pedido.area,
                 nivel=pedido.nivel,
+            )
+
+    @router.get("/conceitos/{conceito_id}/prerequisitos")
+    def consultar_prerequisitos(conceito_id: UUID) -> PrerequisitosDoConceitoOut:
+        """Do que o conceito precisa, para o que ele é base e o que foi tirado (ADR 0062)."""
+        with transacao() as casos:
+            ligacoes = casos.consultar_prerequisitos().do_conceito(ConceitoId(conceito_id))
+        return PrerequisitosDoConceitoOut(
+            precisa_de=_ligados(ligacoes.precisa_de),
+            base_para=_ligados(ligacoes.base_para),
+            tirados=_ligados(ligacoes.tirados),
+        )
+
+    @router.put("/conceitos/{conceito_id}/prerequisitos/{prerequisito_id}", status_code=204)
+    def ligar_prerequisito(conceito_id: UUID, prerequisito_id: UUID) -> None:
+        """Liga, ou devolve a ligação tirada. Recusa o ciclo."""
+        with transacao() as casos:
+            casos.ligar_prerequisito().executar(
+                conceito_id=ConceitoId(conceito_id),
+                prerequisito_id=ConceitoId(prerequisito_id),
+            )
+
+    @router.post(
+        "/conceitos/{conceito_id}/prerequisitos/{prerequisito_id}/remover", status_code=204
+    )
+    def tirar_prerequisito(conceito_id: UUID, prerequisito_id: UUID) -> None:
+        """Tira a ligação, que fica guardada; o assistente não a recria."""
+        with transacao() as casos:
+            casos.tirar_prerequisito().executar(
+                conceito_id=ConceitoId(conceito_id),
+                prerequisito_id=ConceitoId(prerequisito_id),
             )
 
     @router.get("/fila-de-aprendizado")

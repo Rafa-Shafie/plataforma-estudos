@@ -8,6 +8,7 @@ from typing import Protocol
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.conhecimento.dominio.conceito import Conceito
 from estudos.conhecimento.dominio.fila_de_aprendizado import ItemDaFila, ItemId
+from estudos.conhecimento.dominio.prerequisito import Prerequisito
 
 
 class RepositorioDeConceitos(Protocol):
@@ -41,4 +42,24 @@ class RepositorioDaFila(Protocol):
 
     def listar(self) -> Sequence[ItemDaFila]:
         """Todos os itens, do mais antigo ao mais novo e depois por id."""
+        ...
+
+
+class RepositorioDePrerequisitos(Protocol):
+    """As ligações "A precisa de B" (ADR 0062), inclusive as removidas."""
+
+    def travar(self) -> None:
+        """Até o fim da transação, ninguém mais confere o ciclo e liga ao mesmo tempo."""
+        ...
+
+    def obter(
+        self, conceito_id: ConceitoId, prerequisito_id: ConceitoId
+    ) -> Prerequisito | None: ...
+
+    def salvar(self, prerequisito: Prerequisito) -> None:
+        """Um par de conceitos tem uma ligação só: salvar de novo a substitui."""
+        ...
+
+    def listar(self) -> Sequence[Prerequisito]:
+        """Todas, pela ordem dos identificadores."""
         ...

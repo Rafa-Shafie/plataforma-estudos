@@ -26,6 +26,7 @@ import {
   type NivelDoConceito,
   type Confianca,
   type Nota,
+  type PrerequisitosDoConceito,
   type Progresso,
   type PropostaNova,
   type Recorte,
@@ -481,6 +482,20 @@ export class ApiFalsa implements Api {
   listarConceitos(): Promise<Conceito[]> {
     if (this.falhaAoListarConceitos !== null) return Promise.reject(this.falhaAoListarConceitos);
     return Promise.resolve(this.conceitos);
+  }
+
+  prerequisitos: PrerequisitosDoConceito = { precisa_de: [], base_para: [], tirados: [] };
+
+  buscarPrerequisitos(): Promise<PrerequisitosDoConceito> {
+    return Promise.resolve(this.prerequisitos);
+  }
+
+  ligarPrerequisito(conceitoId: string, prerequisitoId: string): Promise<void> {
+    return this.acao(`ligarPrerequisito:${conceitoId}:${prerequisitoId}`);
+  }
+
+  tirarPrerequisito(conceitoId: string, prerequisitoId: string): Promise<void> {
+    return this.acao(`tirarPrerequisito:${conceitoId}:${prerequisitoId}`);
   }
 
   cardsPorConceito: CardsPorConceito[] = [];

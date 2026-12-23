@@ -3883,7 +3883,202 @@
         "title": "RegistroDeCursoOut",
         "type": "object"
       }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Os pré-requisitos já ligados e, à parte, os que o Rafael tirou. Use antes de ligar. Só lê.",
+      "inputSchema": {
+        "properties": {
+          "conceito_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Só as ligações em que ele aparece. Vazio: todas.",
+            "title": "Conceito Id"
+          }
+        },
+        "title": "consultar_prerequisitosArguments",
+        "type": "object"
+      },
+      "name": "consultar_prerequisitos",
+      "outputSchema": {
+        "$defs": {
+          "PontaOut": {
+            "properties": {
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "nome"
+            ],
+            "title": "PontaOut",
+            "type": "object"
+          },
+          "PrerequisitoOut": {
+            "properties": {
+              "conceito": {
+                "$ref": "#/$defs/PontaOut"
+              },
+              "precisa_de": {
+                "$ref": "#/$defs/PontaOut"
+              }
+            },
+            "required": [
+              "conceito",
+              "precisa_de"
+            ],
+            "title": "PrerequisitoOut",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "ligados": {
+            "items": {
+              "$ref": "#/$defs/PrerequisitoOut"
+            },
+            "title": "Ligados",
+            "type": "array"
+          },
+          "tirados_por_ele": {
+            "description": "Ligações que o Rafael recusou: não ligue de novo.",
+            "items": {
+              "$ref": "#/$defs/PrerequisitoOut"
+            },
+            "title": "Tirados Por Ele",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ligados",
+          "tirados_por_ele"
+        ],
+        "title": "PrerequisitosOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Liga pré-requisitos entre conceitos que já existem: \"para entender o conceito, preciso antes do pré-requisito\". Entra direto, sem aprovação. Ligue só o que é necessário de verdade, e só o pré-requisito imediato: se A precisa de B e B precisa de C, não ligue A a C. Assunto parecido ou relacionado não é pré-requisito. Os identificadores vêm de consultar_conceitos; não cria conceito nem card. Cada ligação volta com um desfecho: ligado; ja_ligado; removido_por_ele (o Rafael tirou essa ligação: não insista); fecharia_ciclo (já existe o caminho inverso: confira a direção); conceito_nao_encontrado. No máximo 100 por vez.",
+      "inputSchema": {
+        "$defs": {
+          "LigacaoIn": {
+            "properties": {
+              "conceito_id": {
+                "description": "O conceito que precisa do outro.",
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "prerequisito_id": {
+                "description": "O que é preciso saber antes.",
+                "format": "uuid",
+                "title": "Prerequisito Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "prerequisito_id"
+            ],
+            "title": "LigacaoIn",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "ligacoes": {
+            "items": {
+              "$ref": "#/$defs/LigacaoIn"
+            },
+            "minItems": 1,
+            "title": "Ligacoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ligacoes"
+        ],
+        "title": "registrar_prerequisitosArguments",
+        "type": "object"
+      },
+      "name": "registrar_prerequisitos",
+      "outputSchema": {
+        "$defs": {
+          "DesfechoDaLigacao": {
+            "enum": [
+              "ligado",
+              "ja_ligado",
+              "removido_por_ele",
+              "fecharia_ciclo",
+              "conceito_nao_encontrado"
+            ],
+            "title": "DesfechoDaLigacao",
+            "type": "string"
+          },
+          "LigacaoFeitaOut": {
+            "properties": {
+              "conceito_id": {
+                "format": "uuid",
+                "title": "Conceito Id",
+                "type": "string"
+              },
+              "desfecho": {
+                "$ref": "#/$defs/DesfechoDaLigacao"
+              },
+              "prerequisito_id": {
+                "format": "uuid",
+                "title": "Prerequisito Id",
+                "type": "string"
+              }
+            },
+            "required": [
+              "conceito_id",
+              "prerequisito_id",
+              "desfecho"
+            ],
+            "title": "LigacaoFeitaOut",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "ligacoes": {
+            "items": {
+              "$ref": "#/$defs/LigacaoFeitaOut"
+            },
+            "title": "Ligacoes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ligacoes"
+        ],
+        "title": "LigacoesFeitasOut",
+        "type": "object"
+      }
     }
   ],
-  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só quando ele disser que ficou com a dúvida; só ele a resolve. Resultado de lista, simulado ou prova vai para registrar_tentativa, sem enunciado; só conta depois que ele confirmar. Quando ele pedir para montar um curso ou disciplina, use consultar_cursos e depois registrar_curso: entra direto, só acrescenta e não cria card. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só quando ele disser que ficou com a dúvida; só ele a resolve. Resultado de lista, simulado ou prova vai para registrar_tentativa, sem enunciado; só conta depois que ele confirmar. Quando ele pedir para montar um curso ou disciplina, use consultar_cursos e depois registrar_curso: entra direto, só acrescenta e não cria card. Antes de propor, use consultar_conceitos para não repetir. Quando um conceito depender de outro para ser entendido, ligue com registrar_prerequisitos; antes, use consultar_prerequisitos. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 }

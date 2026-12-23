@@ -21,6 +21,7 @@ from tests.avaliacao.aplicacao.fakes import (
 from tests.conhecimento.aplicacao.fakes import (
     RepositorioDaFilaEmMemoria,
     RepositorioDeConceitosEmMemoria,
+    RepositorioDePrerequisitosEmMemoria,
 )
 from tests.curriculo.aplicacao.fakes import RepositorioDeCursosEmMemoria
 from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, RelogioFixo
@@ -60,6 +61,7 @@ class AplicacaoEmMemoria:
             Portas(
                 conceitos=RepositorioDeConceitosEmMemoria(),
                 fila=RepositorioDaFilaEmMemoria(),
+                prerequisitos=RepositorioDePrerequisitosEmMemoria(),
                 cards=RepositorioDeCardsEmMemoria(),
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),

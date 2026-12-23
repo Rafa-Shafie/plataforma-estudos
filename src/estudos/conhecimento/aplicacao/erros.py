@@ -18,3 +18,20 @@ class ItemDaFilaNaoEncontrado(ErroDeAplicacao):
 
 class ItensDemaisNaFila(ErroDeAplicacao):
     """O pedido traz mais itens do que se aceita de uma vez."""
+
+
+class CicloDePrerequisitos(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__(
+            "Essa ligação faria um conceito precisar dele mesmo, direta ou indiretamente."
+        )
+
+
+class PrerequisitoNaoEncontrado(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("Esses dois conceitos não estão ligados.")
+
+
+class PrerequisitosDemais(ErroDeAplicacao):
+    def __init__(self, maximo: int) -> None:
+        super().__init__(f"No máximo {maximo} ligações por vez.")
