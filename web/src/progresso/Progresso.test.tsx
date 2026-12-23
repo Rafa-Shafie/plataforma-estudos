@@ -142,3 +142,16 @@ describe("Progresso", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Não consegui falar");
   });
 });
+
+describe("pré-requisitos com dificuldade", () => {
+  it("lista com as contagens e quem depende de cada um", async () => {
+    const api = new ApiFalsa([]);
+    api.comDificuldade = [
+      { conceito_id: "c2", nome: "Heap", errei: 2, dificil: 1, base_para: ["Heapsort"] },
+    ];
+    render(<Progresso api={api} />);
+
+    expect(await screen.findByRole("link", { name: "Heap" })).toBeInTheDocument();
+    expect(screen.getByText("2 errei · 1 difícil · base para Heapsort")).toBeInTheDocument();
+  });
+});

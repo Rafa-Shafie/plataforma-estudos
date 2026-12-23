@@ -31,6 +31,8 @@ export type Andamento = components["schemas"]["Andamento"];
 export type Prioridade = components["schemas"]["Prioridade"];
 export type TipoDeOrigem = components["schemas"]["TipoDeOrigem"];
 export type Progresso = components["schemas"]["ProgressoOut"];
+export type EvidenciaDoConceito = components["schemas"]["EvidenciaDoConceitoOut"];
+export type PrerequisitoComDificuldade = components["schemas"]["PrerequisitoComDificuldadeOut"];
 export type Recorte = components["schemas"]["Recorte"];
 export type Aproveitamento = components["schemas"]["AproveitamentoOut"];
 export type Faixa = components["schemas"]["Faixa"];
@@ -212,6 +214,8 @@ export interface ApiDeConceitos {
   /** Liga, ou devolve o que foi tirado; o servidor recusa o ciclo. */
   ligarPrerequisito(conceitoId: string, prerequisitoId: string): Promise<void>;
   tirarPrerequisito(conceitoId: string, prerequisitoId: string): Promise<void>;
+  /** Quanto há de evidência em cada um; não é o domínio (ADR 0062). */
+  buscarEvidencia(conceitoIds: string[]): Promise<EvidenciaDoConceito[]>;
   /** Quantos cards ativos cada conceito tem; sem card ativo, o conceito não aparece. */
   contarCardsPorConceito(): Promise<CardsPorConceito[]>;
   suspenderConceito(conceitoId: string): Promise<void>;
@@ -228,6 +232,8 @@ export interface ApiDeConceitos {
 /** A aba Progresso (ADR 0049). As contas vêm prontas do servidor. */
 export interface ApiDeProgresso {
   buscarProgresso(recorte: Recorte): Promise<Progresso>;
+  /** Os que tiveram "errei" ou "difícil" nos últimos 30 dias (ADR 0062). */
+  buscarPrerequisitosComDificuldade(): Promise<PrerequisitoComDificuldade[]>;
   /** Sem ano, o servidor escolhe: o da época da retrospectiva ou o corrente. */
   buscarRetrospectiva(): Promise<Retrospectiva>;
 }
@@ -280,6 +286,12 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
           naLigacao(conceitoId, prerequisitoId),
         ),
       ),
+    buscarEvidencia: (conceitoIds) =>
+      comDados(() =>
+        cliente.GET("/api/evidencia", { params: { query: { conceito_id: conceitoIds } } }),
+      ),
+    buscarPrerequisitosComDificuldade: () =>
+      comDados(() => cliente.GET("/api/prerequisitos-com-dificuldade")),
     buscarSessao: (continuar) =>
       comDados(() =>
         cliente.GET("/api/sessao", { params: { query: continuar ? { continuar } : {} } }),

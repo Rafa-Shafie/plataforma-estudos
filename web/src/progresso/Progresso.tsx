@@ -11,6 +11,7 @@ import {
 } from "../api/cliente";
 import { ChaveDeProgresso } from "../Chave";
 import { Barras } from "./Barras";
+import { ComDificuldade } from "./ComDificuldade";
 import { GRAUS, Medida, NotasDadas, Secao, contar, diaEMes } from "./pecas";
 
 const RECORTES: [Recorte, string][] = [
@@ -80,6 +81,7 @@ export function Progresso({ api }: { api: ApiDeProgresso }) {
             ))}
           </div>
           <ComoFoi dados={carga.dados} />
+          <ComDificuldade api={api} />
         </>
       )}
     </main>

@@ -28,6 +28,8 @@ import {
   type Nota,
   type PrerequisitosDoConceito,
   type Progresso,
+  type EvidenciaDoConceito,
+  type PrerequisitoComDificuldade,
   type PropostaNova,
   type Recorte,
   type Retrospectiva,
@@ -488,6 +490,18 @@ export class ApiFalsa implements Api {
 
   buscarPrerequisitos(): Promise<PrerequisitosDoConceito> {
     return Promise.resolve(this.prerequisitos);
+  }
+
+  evidencia: EvidenciaDoConceito[] = [];
+
+  buscarEvidencia(conceitoIds: string[]): Promise<EvidenciaDoConceito[]> {
+    return Promise.resolve(this.evidencia.filter((e) => conceitoIds.includes(e.conceito_id)));
+  }
+
+  comDificuldade: PrerequisitoComDificuldade[] = [];
+
+  buscarPrerequisitosComDificuldade(): Promise<PrerequisitoComDificuldade[]> {
+    return Promise.resolve(this.comDificuldade);
   }
 
   ligarPrerequisito(conceitoId: string, prerequisitoId: string): Promise<void> {

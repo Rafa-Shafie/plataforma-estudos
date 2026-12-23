@@ -7,6 +7,7 @@ import {
   type ApiDeConceitos,
   type Conceito,
   type ConceitoLigado,
+  type EvidenciaDoConceito,
   type PrerequisitosDoConceito,
 } from "../api/cliente";
 
@@ -30,6 +31,7 @@ export function Prerequisitos({ api, conceitoId, conceitos }: Props) {
   const [versao, setVersao] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [niveis, setNiveis] = useState(new Map<string, EvidenciaDoConceito["nivel"]>());
   // null: a escolha está fechada.
   const [busca, setBusca] = useState<string | null>(null);
 
@@ -47,6 +49,24 @@ export function Prerequisitos({ api, conceitoId, conceitos }: Props) {
       ignorar = true;
     };
   }, [api, conceitoId, versao]);
+
+  // O nível de evidência chega depois; sem ele, a lista continua útil.
+  useEffect(() => {
+    const ids = [...(ligacoes?.precisa_de ?? []), ...(ligacoes?.base_para ?? [])].map((c) => c.id);
+    if (ids.length === 0) return;
+    let ignorar = false;
+    api.buscarEvidencia(ids).then(
+      (achados) => {
+        if (!ignorar) setNiveis(new Map(achados.map((a) => [a.conceito_id, a.nivel])));
+      },
+      (falha: unknown) => {
+        if (!ignorar) setErro(mensagemDe(falha));
+      },
+    );
+    return () => {
+      ignorar = true;
+    };
+  }, [api, ligacoes]);
 
   async function mandar(acao: () => Promise<void>) {
     if (enviando) return;
@@ -89,7 +109,10 @@ export function Prerequisitos({ api, conceitoId, conceitos }: Props) {
           <ul>
             {ligacoes.precisa_de.map((outro) => (
               <li key={outro.id}>
-                <Nome conceito={outro} />
+                <span>
+                  <Nome conceito={outro} />
+                  <Nivel de={niveis.get(outro.id)} />
+                </span>
                 <button
                   type="button"
                   disabled={enviando}
@@ -156,7 +179,10 @@ export function Prerequisitos({ api, conceitoId, conceitos }: Props) {
               <ul>
                 {ligacoes.base_para.map((outro) => (
                   <li key={outro.id}>
-                    <Nome conceito={outro} />
+                    <span>
+                      <Nome conceito={outro} />
+                      <Nivel de={niveis.get(outro.id)} />
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -193,6 +219,16 @@ export function Prerequisitos({ api, conceitoId, conceitos }: Props) {
       )}
     </section>
   );
+}
+
+const NIVEIS: Record<EvidenciaDoConceito["nivel"], string> = {
+  nao_testado: "não testado",
+  pouca_evidencia: "pouca evidência",
+  estimativa_firme: "estimativa firme",
+};
+
+function Nivel({ de }: { de: EvidenciaDoConceito["nivel"] | undefined }) {
+  return de === undefined ? null : <small className="nivel-de-evidencia">{NIVEIS[de]}</small>;
 }
 
 /** Só o aprovado tem página; o proposto aparece sem link. */

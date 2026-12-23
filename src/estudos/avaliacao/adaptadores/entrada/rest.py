@@ -5,13 +5,14 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from datetime import date
-from typing import Protocol
+from typing import Annotated, Protocol
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from estudos.avaliacao.aplicacao.consultar_erros import CadernoDeErros, ConsultarErros
+from estudos.avaliacao.aplicacao.consultar_evidencia import ConsultarEvidencia
 from estudos.avaliacao.aplicacao.consultar_progresso import (
     ConsultarProgresso,
     Enganos,
@@ -22,7 +23,9 @@ from estudos.avaliacao.aplicacao.consultar_retrospectiva import (
     Retrospectiva,
 )
 from estudos.avaliacao.aplicacao.medidas import AproveitamentoDeArea
+from estudos.avaliacao.dominio.evidencia import NivelDeEvidencia
 from estudos.avaliacao.dominio.progresso import Aproveitamento, Faixa, Recorte, Volume
+from estudos.conhecimento.contratos.conceito import ConceitoId
 from estudos.pratica.contratos.confianca import Confianca
 from estudos.pratica.contratos.nota import Nota
 from estudos.pratica.contratos.tentativa import TipoDeErro
@@ -30,6 +33,8 @@ from estudos.pratica.contratos.tentativa import TipoDeErro
 
 class CasosDeUsoDeAvaliacao(Protocol):
     def consultar_erros(self) -> ConsultarErros: ...
+
+    def consultar_evidencia(self) -> ConsultarEvidencia: ...
 
     def consultar_progresso(self) -> ConsultarProgresso: ...
 
@@ -173,6 +178,21 @@ class CadernoDeErrosOut(BaseModel):
     conceitos: list[ErrosDoConceitoOut]
 
 
+class EvidenciaDoConceitoOut(BaseModel):
+    conceito_id: UUID
+    nivel: NivelDeEvidencia
+    respostas: int = Field(description="Respostas e tentativas confirmadas.")
+    dias: int
+
+
+class PrerequisitoComDificuldadeOut(BaseModel):
+    conceito_id: UUID
+    nome: str
+    errei: int
+    dificil: int
+    base_para: list[str]
+
+
 def _caderno_out(caderno: CadernoDeErros) -> CadernoDeErrosOut:
     return CadernoDeErrosOut(
         desde=caderno.desde,
@@ -215,6 +235,41 @@ def criar_router(transacao: Transacao) -> APIRouter:
         with transacao() as casos:
             caderno = casos.consultar_erros().executar()
         return _caderno_out(caderno)
+
+    @router.get("/evidencia")
+    def consultar_evidencia(
+        conceito_id: Annotated[list[UUID] | None, Query(max_length=200)] = None,
+    ) -> list[EvidenciaDoConceitoOut]:
+        """O nível de evidência de cada conceito pedido (ADR 0062). Não é o domínio."""
+        with transacao() as casos:
+            achados = casos.consultar_evidencia().dos_conceitos(
+                [ConceitoId(i) for i in conceito_id or []]
+            )
+        return [
+            EvidenciaDoConceitoOut(
+                conceito_id=a.conceito_id,
+                nivel=a.evidencia.nivel,
+                respostas=a.evidencia.respostas,
+                dias=a.evidencia.dias,
+            )
+            for a in achados
+        ]
+
+    @router.get("/prerequisitos-com-dificuldade")
+    def consultar_prerequisitos_com_dificuldade() -> list[PrerequisitoComDificuldadeOut]:
+        """Pré-requisitos com "errei" ou "difícil" nos últimos 30 dias (ADR 0062)."""
+        with transacao() as casos:
+            achados = casos.consultar_evidencia().prerequisitos_com_dificuldade()
+        return [
+            PrerequisitoComDificuldadeOut(
+                conceito_id=a.conceito_id,
+                nome=a.nome,
+                errei=a.errei,
+                dificil=a.dificil,
+                base_para=list(a.base_para),
+            )
+            for a in achados
+        ]
 
     return router
 

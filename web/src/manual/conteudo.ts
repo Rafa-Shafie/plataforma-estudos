@@ -215,6 +215,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
       "“Focar” numa área faz os cards novos virem só das áreas em foco. Os que você já começou continuam voltando, de qualquer área.",
       "Na página do conceito, tire o assunto inteiro da revisão ou traga de volta.",
       "Ainda na página, “Pré-requisitos” mostra do que o conceito precisa e para o que é base. Você liga, tira e devolve; isso não mexe em card nem em agenda.",
+      "Cada ligação mostra quanto há de evidência: não testado, pouca evidência ou estimativa firme (5 respostas em 2 dias). Não é quanto você sabe.",
     ],
   },
   {
@@ -231,6 +232,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
     nome: "Progresso",
     faz: [
       "Quanto você respondeu e o acerto por área, conceito e confiança.",
+      "Pré-requisitos com dificuldade: os que tiveram “errei” ou “difícil” nos últimos 30 dias.",
       "Erros: padrões, tipos de erro e conceitos em que mais erra, nos últimos 90 dias.",
       "De 15/12 a 15/01, a retrospectiva do ano.",
     ],
