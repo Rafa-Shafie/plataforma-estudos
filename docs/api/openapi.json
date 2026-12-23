@@ -1814,6 +1814,35 @@
         "title": "ErrosDoTipoOut",
         "type": "object"
       },
+      "EvidenciaDoConceitoOut": {
+        "properties": {
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "dias": {
+            "title": "Dias",
+            "type": "integer"
+          },
+          "nivel": {
+            "$ref": "#/components/schemas/NivelDeEvidencia"
+          },
+          "respostas": {
+            "description": "Respostas e tentativas confirmadas.",
+            "title": "Respostas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "nivel",
+          "respostas",
+          "dias"
+        ],
+        "title": "EvidenciaDoConceitoOut",
+        "type": "object"
+      },
       "Faixa": {
         "enum": [
           "mal",
@@ -2197,6 +2226,15 @@
         "title": "MudancaNaFilaIn",
         "type": "object"
       },
+      "NivelDeEvidencia": {
+        "enum": [
+          "nao_testado",
+          "pouca_evidencia",
+          "estimativa_firme"
+        ],
+        "title": "NivelDeEvidencia",
+        "type": "string"
+      },
       "NivelDoConceito": {
         "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
         "enum": [
@@ -2362,6 +2400,43 @@
           "resultado"
         ],
         "title": "ParecerOut",
+        "type": "object"
+      },
+      "PrerequisitoComDificuldadeOut": {
+        "properties": {
+          "base_para": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Base Para",
+            "type": "array"
+          },
+          "conceito_id": {
+            "format": "uuid",
+            "title": "Conceito Id",
+            "type": "string"
+          },
+          "dificil": {
+            "title": "Dificil",
+            "type": "integer"
+          },
+          "errei": {
+            "title": "Errei",
+            "type": "integer"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conceito_id",
+          "nome",
+          "errei",
+          "dificil",
+          "base_para"
+        ],
+        "title": "PrerequisitoComDificuldadeOut",
         "type": "object"
       },
       "PrerequisitosDoConceitoOut": {
@@ -6348,6 +6423,85 @@
         ]
       }
     },
+    "/api/evidencia": {
+      "get": {
+        "description": "O nível de evidência de cada conceito pedido (ADR 0062). Não é o domínio.",
+        "operationId": "consultar_evidencia",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "conceito_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 200,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Conceito Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenciaDoConceitoOut"
+                  },
+                  "title": "Response Consultar Evidencia",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Evidencia",
+        "tags": [
+          "Avaliação"
+        ]
+      }
+    },
     "/api/fila-de-aprendizado": {
       "get": {
         "description": "O que falta estudar, na ordem, e depois os descartados (ADRs 0047 e 0050).",
@@ -7066,6 +7220,62 @@
         "summary": "Enviar Lembrete",
         "tags": [
           "Prática"
+        ]
+      }
+    },
+    "/api/prerequisitos-com-dificuldade": {
+      "get": {
+        "description": "Pré-requisitos com \"errei\" ou \"difícil\" nos últimos 30 dias (ADR 0062).",
+        "operationId": "consultar_prerequisitos_com_dificuldade",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PrerequisitoComDificuldadeOut"
+                  },
+                  "title": "Response Consultar Prerequisitos Com Dificuldade",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Prerequisitos Com Dificuldade",
+        "tags": [
+          "Avaliação"
         ]
       }
     },

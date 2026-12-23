@@ -78,6 +78,8 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "consultar_prerequisitos",
         "ligar_prerequisito",
         "tirar_prerequisito",
+        "consultar_evidencia",
+        "consultar_prerequisitos_com_dificuldade",
         "mudar_foco_do_curso",
         # Foco (ADR 0059)
         "consultar_foco",

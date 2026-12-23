@@ -110,7 +110,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Domínio do conceito** | Estimativa de quanto o Rafael sabe um conceito (BKT + Elo atrás de `EstimadorDeDominio`). | AVA |
 | **Evidência** | Resultado observado ligado a um conceito, com fonte, peso, dificuldade do item e confiança declarada. Peso e dificuldade são calculados por código. | AVA |
 | **Fonte de evidência** | De onde veio a evidência. Na faculdade, da mais fraca à mais forte: fixação ("Verificando o aprendizado"), lista, simulado, gabarito da AV. Repetir a mesma lista vale menos. | AVA |
-| **Nível de evidência** | Quanto a plataforma sabe sobre o domínio num conceito: não testado, pouca evidência ou estimativa firme. Ausência de erro não é evidência. | AVA |
+| **Nível de evidência** | Quanto a plataforma sabe sobre o domínio num conceito: não testado, pouca evidência ou estimativa firme. Ausência de erro não é evidência. Firme com pelo menos 5 respostas ou tentativas em pelo menos 2 dias (ADR 0062). | AVA |
 | **Calibração** | Quanto a confiança marcada combina com o acerto real (Brier score por área). | AVA |
 | **Padrão de erro** | O mesmo tipo de erro em 3 conceitos diferentes nas atividades dos últimos 90 dias (ADR 0054). | AVA |
 | **Gargalo** | Conceito com domínio baixo e muitos dependentes no grafo. | AVA |

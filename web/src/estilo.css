@@ -1971,6 +1971,11 @@ kbd {
   gap: 0.75rem;
 }
 
+.prerequisitos .nivel-de-evidencia {
+  display: block;
+  color: var(--texto-suave);
+}
+
 .prerequisitos button {
   min-height: 2.5rem;
   padding: 0.4rem 0.9rem;
@@ -1983,4 +1988,9 @@ kbd {
   border-color: var(--borda);
   color: inherit;
   text-align: left;
+}
+
+.enganos a,
+.prerequisitos li a {
+  color: var(--destaque);
 }

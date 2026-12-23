@@ -287,6 +287,15 @@ describe("pré-requisitos na página do conceito", () => {
     expect(api.acoes).toContain("ligarPrerequisito:c1:c2");
   });
 
+  it("mostra o nível de evidência de cada ligação", async () => {
+    const api = umaApi();
+    api.prerequisitos = { precisa_de: [arvore], base_para: [], tirados: [] };
+    api.evidencia = [{ conceito_id: "c2", nivel: "nao_testado", respostas: 0, dias: 0 }];
+    render(<Conceitos api={api} conceitoId="c1" />);
+
+    expect(await screen.findByText("não testado")).toBeInTheDocument();
+  });
+
   it("tira uma ligação e devolve a que foi tirada", async () => {
     const usuario = userEvent.setup();
     const api = umaApi();

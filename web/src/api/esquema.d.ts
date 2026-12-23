@@ -846,6 +846,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/evidencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Evidencia
+         * @description O nível de evidência de cada conceito pedido (ADR 0062). Não é o domínio.
+         */
+        get: operations["consultar_evidencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fila-de-aprendizado": {
         parameters: {
             query?: never;
@@ -1053,6 +1073,26 @@ export interface paths {
          * @description Chamada de hora em hora pela tarefa agendada do notebook; no máximo um por dia.
          */
         post: operations["enviar_lembrete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/prerequisitos-com-dificuldade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Prerequisitos Com Dificuldade
+         * @description Pré-requisitos com "errei" ou "difícil" nos últimos 30 dias (ADR 0062).
+         */
+        get: operations["consultar_prerequisitos_com_dificuldade"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2000,6 +2040,22 @@ export interface components {
             /** @description Nada: errou sem dizer o tipo. */
             tipo: components["schemas"]["TipoDeErro"] | null;
         };
+        /** EvidenciaDoConceitoOut */
+        EvidenciaDoConceitoOut: {
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Dias */
+            dias: number;
+            nivel: components["schemas"]["NivelDeEvidencia"];
+            /**
+             * Respostas
+             * @description Respostas e tentativas confirmadas.
+             */
+            respostas: number;
+        };
         /**
          * Faixa
          * @enum {string}
@@ -2152,6 +2208,11 @@ export interface components {
             prioridade?: components["schemas"]["Prioridade"] | null;
         };
         /**
+         * NivelDeEvidencia
+         * @enum {string}
+         */
+        NivelDeEvidencia: "nao_testado" | "pouca_evidencia" | "estimativa_firme";
+        /**
          * NivelDoConceito
          * @description Até onde o conceito vai, na régua do profissional de TI (ADR 0034).
          *
@@ -2223,6 +2284,22 @@ export interface components {
         /** ParecerOut */
         ParecerOut: {
             resultado: components["schemas"]["ResultadoDoParecer"];
+        };
+        /** PrerequisitoComDificuldadeOut */
+        PrerequisitoComDificuldadeOut: {
+            /** Base Para */
+            base_para: string[];
+            /**
+             * Conceito Id
+             * Format: uuid
+             */
+            conceito_id: string;
+            /** Dificil */
+            dificil: number;
+            /** Errei */
+            errei: number;
+            /** Nome */
+            nome: string;
         };
         /** PrerequisitosDoConceitoOut */
         PrerequisitosDoConceitoOut: {
@@ -5009,6 +5086,55 @@ export interface operations {
             };
         };
     };
+    consultar_evidencia: {
+        parameters: {
+            query?: {
+                conceito_id?: string[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenciaDoConceitoOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     consultar_fila_de_aprendizado: {
         parameters: {
             query?: never;
@@ -5607,6 +5733,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RodadaOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_prerequisitos_com_dificuldade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrerequisitoComDificuldadeOut"][];
                 };
             };
             /** @description Not Found */

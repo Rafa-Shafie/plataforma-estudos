@@ -21,6 +21,7 @@ from estudos.conhecimento.aplicacao.portas import (
     RepositorioDePrerequisitos,
 )
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.prerequisito import LigacaoDePrerequisito
 from estudos.conhecimento.dominio.conceito import Conceito
 from estudos.conhecimento.dominio.prerequisito import Prerequisito, fecharia_ciclo
 
@@ -213,6 +214,15 @@ class ConsultarPrerequisitos:
                 (_ligado(vivos[p.prerequisito_id]) for p in dele if p.removido), key=_por_nome
             ),
         )
+
+    def ativas(self) -> Sequence[LigacaoDePrerequisito]:
+        """O contrato publicado aos outros contextos."""
+        ligacoes, _ = _ligacoes_vivas(self._prerequisitos, self._conceitos)
+        return [
+            LigacaoDePrerequisito(p.conceito_id, p.prerequisito_id)
+            for p in ligacoes
+            if not p.removido
+        ]
 
     def todas(self, conceito_id: ConceitoId | None = None) -> TodasAsLigacoes:
         """Tudo, ou só as ligações em que o conceito aparece, de um lado ou do outro."""

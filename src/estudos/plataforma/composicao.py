@@ -19,6 +19,7 @@ from estudos.avaliacao.adaptadores.saida.repositorio_de_resultados import (
     RepositorioDeResultadosPostgres,
 )
 from estudos.avaliacao.aplicacao.consultar_erros import ConsultarErros
+from estudos.avaliacao.aplicacao.consultar_evidencia import ConsultarEvidencia
 from estudos.avaliacao.aplicacao.consultar_progresso import ConsultarProgresso
 from estudos.avaliacao.aplicacao.consultar_retrospectiva import ConsultarRetrospectiva
 from estudos.avaliacao.aplicacao.portas import (
@@ -636,6 +637,18 @@ class CasosDeUso:
             relogio=self._portas.relogio,
             calendario=self._portas.parametros,
             meta_de_novos=self._portas.parametros.meta_de_novos_por_dia,
+        )
+
+    def consultar_evidencia(self) -> ConsultarEvidencia:
+        return ConsultarEvidencia(
+            publicadas=self._portas.revisoes_publicadas,
+            respostas=self._portas.respostas,
+            tentativas_publicadas=self._portas.tentativas_publicadas,
+            resultados=self._portas.resultados,
+            conceitos=self._consulta_de_conceitos,
+            prerequisitos=self.consultar_prerequisitos(),
+            relogio=self._portas.relogio,
+            calendario=self._portas.parametros,
         )
 
     def consultar_retrospectiva(self) -> ConsultarRetrospectiva:
