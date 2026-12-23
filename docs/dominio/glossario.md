@@ -16,6 +16,7 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Área** | Agrupamento de conceitos (ex.: "Árvores"). As métricas vivem no conceito fino e são exibidas somadas por área. Até a F3 é texto livre. | CON |
 | **Eixo de fundamentos** | Agrupamento transversal às disciplinas: hardware e arquitetura, sistemas operacionais, redes, algoritmos e matemática, dados, engenharia de software. | CON |
 | **Relação entre conceitos** | Ligação que forma o grafo: pré-requisito ("A precisa de B"), parte de, relacionado, ponte (entre disciplinas) e explica (ferramenta → mecanismo → fundamento). | CON |
+| **Pré-requisito** | O conceito que é preciso saber antes de outro ("A precisa de B"). Ninguém precisa de si mesmo, direta nem indiretamente. O assistente liga; o Rafael liga e tira, e o que ele tirou o assistente não recria (ADR 0062). | CON |
 | **Escada do porquê** | Ferramenta → mecanismo → fundamento. Uma resposta de trade-off só passa se chegar ao mecanismo. | CON |
 | **Termo** | Palavra de mecanismo (offset, partição, ack, idempotência…) com três camadas: o que é, como funciona, onde aparece. O teste é explicar, nunca reconhecer. | CON |
 | **Nível do conceito** | Até onde o conceito vai, na régua do profissional de TI: básico (o esperado de um júnior numa entrevista), intermediário (usa com autonomia e explica trade-offs) ou avançado (explica o mecanismo por dentro e os limites). | CON |

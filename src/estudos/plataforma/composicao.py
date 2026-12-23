@@ -34,6 +34,9 @@ from estudos.conhecimento.adaptadores.saida.repositorio_da_fila import Repositor
 from estudos.conhecimento.adaptadores.saida.repositorio_de_conceitos import (
     RepositorioDeConceitosPostgres,
 )
+from estudos.conhecimento.adaptadores.saida.repositorio_de_prerequisitos import (
+    RepositorioDePrerequisitosPostgres,
+)
 from estudos.conhecimento.aplicacao.comandos_de_conceitos import (
     ComandosDeConceitosPelosCasosDeUso,
 )
@@ -48,7 +51,17 @@ from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
     RestaurarItemDaFila,
 )
 from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
-from estudos.conhecimento.aplicacao.portas import RepositorioDaFila, RepositorioDeConceitos
+from estudos.conhecimento.aplicacao.portas import (
+    RepositorioDaFila,
+    RepositorioDeConceitos,
+    RepositorioDePrerequisitos,
+)
+from estudos.conhecimento.aplicacao.prerequisitos import (
+    ConsultarPrerequisitos,
+    LigarPrerequisito,
+    LigarPrerequisitosDoAssistente,
+    TirarPrerequisito,
+)
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.curriculo.adaptadores.saida.repositorio_de_cursos import RepositorioDeCursosPostgres
 from estudos.curriculo.aplicacao.consultas import ConsultaDeCursosPeloRepositorio
@@ -188,6 +201,7 @@ class Portas:
 
     conceitos: RepositorioDeConceitos
     fila: RepositorioDaFila
+    prerequisitos: RepositorioDePrerequisitos
     cards: RepositorioDeCards
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
@@ -234,6 +248,25 @@ class CasosDeUso:
 
     def listar_conceitos(self) -> ListarConceitos:
         return ListarConceitos(conceitos=self._portas.conceitos)
+
+    # Pré-requisitos (ADR 0062)
+    def ligar_prerequisito(self) -> LigarPrerequisito:
+        return LigarPrerequisito(
+            prerequisitos=self._portas.prerequisitos, conceitos=self._portas.conceitos
+        )
+
+    def tirar_prerequisito(self) -> TirarPrerequisito:
+        return TirarPrerequisito(prerequisitos=self._portas.prerequisitos)
+
+    def ligar_prerequisitos_do_assistente(self) -> LigarPrerequisitosDoAssistente:
+        return LigarPrerequisitosDoAssistente(
+            prerequisitos=self._portas.prerequisitos, conceitos=self._portas.conceitos
+        )
+
+    def consultar_prerequisitos(self) -> ConsultarPrerequisitos:
+        return ConsultarPrerequisitos(
+            prerequisitos=self._portas.prerequisitos, conceitos=self._portas.conceitos
+        )
 
     # Fila de aprendizado (ADR 0047): não toca em conceito nem em card.
     def registrar_na_fila(self) -> RegistrarNaFila:
@@ -717,6 +750,7 @@ class Aplicacao:
                 Portas(
                     conceitos=RepositorioDeConceitosPostgres(sessao),
                     fila=RepositorioDaFilaPostgres(sessao),
+                    prerequisitos=RepositorioDePrerequisitosPostgres(sessao),
                     cards=RepositorioDeCardsPostgres(sessao),
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),

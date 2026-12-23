@@ -104,6 +104,24 @@ export const GRUPOS_DE_FERRAMENTAS: { titulo: string; ferramentas: Ferramenta[] 
     ],
   },
   {
+    titulo: "Pré-requisitos",
+    ferramentas: [
+      {
+        nome: "registrar_prerequisitos",
+        titulo: "Ligar pré-requisitos",
+        peca: ["Ligue os pré-requisitos entre os meus conceitos de grafos."],
+        acontece:
+          "Entra direto e aparece na página de cada conceito. O que você tirou não volta. Não cria conceito nem card.",
+      },
+      {
+        nome: "consultar_prerequisitos",
+        titulo: "Ver os pré-requisitos",
+        peca: ["Do que preciso antes de estudar AVL, segundo o Sabiá?"],
+        acontece: "Lê o que está ligado e o que você tirou. Só lê.",
+      },
+    ],
+  },
+  {
     titulo: "Listas, simulados e provas",
     ferramentas: [
       {
@@ -196,6 +214,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
       "Busque um conceito aprovado, veja os cards dele e crie um card novo.",
       "“Focar” numa área faz os cards novos virem só das áreas em foco. Os que você já começou continuam voltando, de qualquer área.",
       "Na página do conceito, tire o assunto inteiro da revisão ou traga de volta.",
+      "Ainda na página, “Pré-requisitos” mostra do que o conceito precisa e para o que é base. Você liga, tira e devolve; isso não mexe em card nem em agenda.",
     ],
   },
   {

@@ -271,3 +271,37 @@ describe("assunto na página do conceito (ADR 0060)", () => {
     expect(api.acoes).toEqual(["reativarConceito:c1"]);
   });
 });
+
+describe("pré-requisitos na página do conceito", () => {
+  const arvore = { id: "c2", nome: "Índice composto", area: null, situacao: "aprovado" } as const;
+
+  it("liga um conceito aprovado, sem oferecer ele mesmo", async () => {
+    const usuario = userEvent.setup();
+    const api = umaApi();
+    render(<Conceitos api={api} conceitoId="c1" />);
+
+    await usuario.click(await screen.findByRole("button", { name: "+ Pré-requisito" }));
+    expect(screen.queryByRole("button", { name: /^Heap/ })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /^Índice composto/ }));
+
+    expect(api.acoes).toContain("ligarPrerequisito:c1:c2");
+  });
+
+  it("tira uma ligação e devolve a que foi tirada", async () => {
+    const usuario = userEvent.setup();
+    const api = umaApi();
+    api.prerequisitos = {
+      precisa_de: [arvore],
+      base_para: [],
+      tirados: [{ ...arvore, id: "c3", nome: "Sem lugar" }],
+    };
+    render(<Conceitos api={api} conceitoId="c1" />);
+
+    await usuario.click(
+      await screen.findByRole("button", { name: "Tirar pré-requisito: Índice composto" }),
+    );
+    await usuario.click(screen.getByRole("button", { name: "Devolver pré-requisito: Sem lugar" }));
+
+    expect(api.acoes).toEqual(["tirarPrerequisito:c1:c2", "ligarPrerequisito:c1:c3"]);
+  });
+});

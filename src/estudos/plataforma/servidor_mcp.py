@@ -19,7 +19,11 @@ from starlette.routing import BaseRoute
 
 from estudos.compartilhado.erros import ErroDeAplicacao, ErroDeDominio
 from estudos.conhecimento.adaptadores.entrada import mcp as mcp_de_conhecimento
+from estudos.conhecimento.adaptadores.entrada import mcp_de_prerequisitos
 from estudos.conhecimento.adaptadores.entrada.mcp import CasosDeUsoDeAprendizadoNoMcp
+from estudos.conhecimento.adaptadores.entrada.mcp_de_prerequisitos import (
+    CasosDeUsoDePrerequisitosNoMcp,
+)
 from estudos.curriculo.adaptadores.entrada import mcp as mcp_de_curriculo
 from estudos.curriculo.adaptadores.entrada.mcp import CasosDeUsoDeCurriculoNoMcp
 from estudos.ingestao.adaptadores.entrada import mcp as mcp_de_ingestao
@@ -48,6 +52,8 @@ INSTRUCOES = (
     "Quando ele pedir para montar um curso ou disciplina, use consultar_cursos e depois "
     "registrar_curso: entra direto, só acrescenta e não cria card. "
     "Antes de propor, use consultar_conceitos para não repetir. "
+    "Quando um conceito depender de outro para ser entendido, ligue com registrar_prerequisitos; "
+    "antes, use consultar_prerequisitos. "
     "Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. "
     "Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. "
     "Para saber o que há para revisar e o que foi feito, use consultar_revisoes, "
@@ -64,6 +70,7 @@ class CasosDeUsoDoMcp(
     CasosDeUsoDeTentativasNoMcp,
     CasosDeUsoDeIngestaoNoMcp,
     CasosDeUsoDeCurriculoNoMcp,
+    CasosDeUsoDePrerequisitosNoMcp,
     Protocol,
 ):
     """Tudo o que as ferramentas dos contextos chamam."""
@@ -87,6 +94,7 @@ def criar_servidor_mcp(transacao: Transacao) -> MCPServer[Any]:
     mcp_de_tentativas.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_ingestao.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_curriculo.registrar_ferramentas(servidor, com_erros_legiveis)
+    mcp_de_prerequisitos.registrar_ferramentas(servidor, com_erros_legiveis)
     return servidor
 
 

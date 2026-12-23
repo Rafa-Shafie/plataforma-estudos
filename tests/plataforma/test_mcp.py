@@ -35,6 +35,7 @@ SO_LEEM = {
     "consultar_duvidas",
     "consultar_tentativas",
     "consultar_cursos",
+    "consultar_prerequisitos",
 }
 FERRAMENTAS = SO_LEEM | {
     "registrar_despejo",
@@ -43,6 +44,7 @@ FERRAMENTAS = SO_LEEM | {
     "registrar_duvida",
     "registrar_tentativa",
     "registrar_curso",
+    "registrar_prerequisitos",
 }
 
 
@@ -87,7 +89,7 @@ def _despejar(aplicacao: AplicacaoEmMemoria, texto: str = "aula de heap") -> dic
 # ------------------------------------------------------------------ o que existe
 
 
-def test_sao_dezesseis_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
+def test_sao_dezoito_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
     ferramentas = _com_cliente(AplicacaoEmMemoria(), lambda c: c.list_tools()).tools
 
     assert {f.name for f in ferramentas} == FERRAMENTAS
@@ -519,3 +521,24 @@ def test_registrar_curso_recusa_endereco_que_nao_e_da_web() -> None:
     )
 
     assert "http://" in texto
+
+
+def test_o_assistente_liga_prerequisitos_e_nao_recria_o_que_ele_tirou() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    casos = aplicacao.casos
+    heap = casos.propor_conceito().executar(nome="Heap")
+    arvore = casos.propor_conceito().executar(nome="Árvore binária")
+    par = {"conceito_id": str(heap), "prerequisito_id": str(arvore)}
+    inverso = {"conceito_id": str(arvore), "prerequisito_id": str(heap)}
+
+    primeiro = _chamar(aplicacao, "registrar_prerequisitos", ligacoes=[par, inverso])
+    cliente = aplicacao.cliente()
+    cliente.post(f"/api/conceitos/{heap}/prerequisitos/{arvore}/remover")
+    depois = _chamar(aplicacao, "registrar_prerequisitos", ligacoes=[par])
+
+    assert [f["desfecho"] for f in primeiro["ligacoes"]] == ["ligado", "fecharia_ciclo"]
+    assert depois["ligacoes"][0]["desfecho"] == "removido_por_ele"
+    consulta = _chamar(aplicacao, "consultar_prerequisitos")
+    assert consulta["ligados"] == []
+    [tirado] = consulta["tirados_por_ele"]
+    assert (tirado["conceito"]["nome"], tirado["precisa_de"]["nome"]) == ("Heap", "Árvore binária")

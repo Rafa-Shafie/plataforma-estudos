@@ -37,6 +37,8 @@ export type Faixa = components["schemas"]["Faixa"];
 export type Enganos = components["schemas"]["EnganosOut"];
 export type Retrospectiva = components["schemas"]["RetrospectivaOut"];
 export type AreaMedida = components["schemas"]["AreaOut"];
+export type PrerequisitosDoConceito = components["schemas"]["PrerequisitosDoConceitoOut"];
+export type ConceitoLigado = components["schemas"]["ConceitoLigadoOut"];
 export type Curso = components["schemas"]["CursoOut"];
 export type Modulo = components["schemas"]["ModuloOut"];
 export type DadosDoCurso = components["schemas"]["CursoIn"];
@@ -205,6 +207,11 @@ export interface ApiDeConceitos {
   /** Os conceitos aprovados. */
   listarConceitos(): Promise<Conceito[]>;
   buscarCardsDoConceito(conceitoId: string): Promise<CardsDoConceito>;
+  /** Do que ele precisa, para o que é base e o que foi tirado (ADR 0062). */
+  buscarPrerequisitos(conceitoId: string): Promise<PrerequisitosDoConceito>;
+  /** Liga, ou devolve o que foi tirado; o servidor recusa o ciclo. */
+  ligarPrerequisito(conceitoId: string, prerequisitoId: string): Promise<void>;
+  tirarPrerequisito(conceitoId: string, prerequisitoId: string): Promise<void>;
   /** Quantos cards ativos cada conceito tem; sem card ativo, o conceito não aparece. */
   contarCardsPorConceito(): Promise<CardsPorConceito[]>;
   suspenderConceito(conceitoId: string): Promise<void>;
@@ -251,7 +258,28 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const naTentativa = (tentativaId: string) => ({
     params: { path: { tentativa_id: tentativaId } },
   });
+  const naLigacao = (conceitoId: string, prerequisitoId: string) => ({
+    params: { path: { conceito_id: conceitoId, prerequisito_id: prerequisitoId } },
+  });
   return {
+    buscarPrerequisitos: (conceitoId) =>
+      comDados(() =>
+        cliente.GET("/api/conceitos/{conceito_id}/prerequisitos", noConceito(conceitoId)),
+      ),
+    ligarPrerequisito: (conceitoId, prerequisitoId) =>
+      semDados(() =>
+        cliente.PUT(
+          "/api/conceitos/{conceito_id}/prerequisitos/{prerequisito_id}",
+          naLigacao(conceitoId, prerequisitoId),
+        ),
+      ),
+    tirarPrerequisito: (conceitoId, prerequisitoId) =>
+      semDados(() =>
+        cliente.POST(
+          "/api/conceitos/{conceito_id}/prerequisitos/{prerequisito_id}/remover",
+          naLigacao(conceitoId, prerequisitoId),
+        ),
+      ),
     buscarSessao: (continuar) =>
       comDados(() =>
         cliente.GET("/api/sessao", { params: { query: continuar ? { continuar } : {} } }),

@@ -8,6 +8,7 @@ from copy import copy
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
 from estudos.conhecimento.dominio.conceito import Conceito
 from estudos.conhecimento.dominio.fila_de_aprendizado import ItemDaFila, ItemId
+from estudos.conhecimento.dominio.prerequisito import Prerequisito
 
 
 class RepositorioDeConceitosEmMemoria:
@@ -50,3 +51,20 @@ class RepositorioDaFilaEmMemoria:
     def listar(self) -> Sequence[ItemDaFila]:
         em_ordem = sorted(self._itens.values(), key=lambda item: (item.registrado_em, item.id))
         return [copy(item) for item in em_ordem]
+
+
+class RepositorioDePrerequisitosEmMemoria:
+    def __init__(self) -> None:
+        self._ligacoes: dict[tuple[ConceitoId, ConceitoId], Prerequisito] = {}
+
+    def travar(self) -> None:
+        """Em memória não há concorrência."""
+
+    def obter(self, conceito_id: ConceitoId, prerequisito_id: ConceitoId) -> Prerequisito | None:
+        return self._ligacoes.get((conceito_id, prerequisito_id))
+
+    def salvar(self, prerequisito: Prerequisito) -> None:
+        self._ligacoes[prerequisito.conceito_id, prerequisito.prerequisito_id] = prerequisito
+
+    def listar(self) -> Sequence[Prerequisito]:
+        return [self._ligacoes[par] for par in sorted(self._ligacoes)]
