@@ -9,16 +9,17 @@ Estudar relendo dá a sensação de saber sem prova de que se sabe. O que a ciê
 Por isso o Sabiá:
 - agenda a revisão de cada card, **só mostra a resposta depois de você tentar lembrar** e deixa marcar antes o quanto você achava que sabia;
 - mede acerto por área, conceito e grau de confiança (a aba Progresso e a retrospectiva do ano), nunca o tempo estudado;
+- liga os conceitos por **pré-requisitos**, diz o quanto de evidência há sobre cada um e revisa a base antes do assunto que depende dela;
 - aceita que assistentes de IA (ChatGPT, Claude) **anotem o que falta aprender e as suas dúvidas e proponham conteúdo**, sem poder de aprovar nada por conta própria.
 
 É um projeto de uso pessoal (usuário único, ADR 0001), mantido em público porque as decisões e o jeito de construir são parte do valor: cada decisão relevante tem uma ADR em [`docs/adr/`](docs/adr/).
 
 ## As decisões que defendo
 
-1. **Monólito modular com núcleo hexagonal, verificado por ferramenta.** Quatro contextos (Conhecimento, Prática, Avaliação, Ingestão), cada um em `dominio/`, `aplicacao/`, `adaptadores/` e `contratos/`. O domínio e a aplicação não importam framework, banco nem SDK; um contexto só enxerga outro pelos `contratos`. Quem garante isso é o `import-linter` (`.importlinter`), e um import proibido reprova o build. ([ADR 0003](docs/adr/0003-monolito-modular-hexagonal.md), [0004](docs/adr/0004-arquitetura-garantida-por-ferramenta.md), [0005](docs/adr/0005-integracao-entre-contextos.md))
-2. **Postgres é a fonte da verdade; Neo4j é só uma projeção reconstruível, alimentada por outbox.** Os eventos são gravados na mesma transação do dado; nada escreve no grafo fora do consumidor do outbox. Hoje o outbox já alimenta o modelo de leitura de Avaliação (Progresso); o consumidor do Neo4j ainda **não existe**, está previsto para a F3. ([ADR 0006](docs/adr/0006-postgres-verdade-neo4j-projecao.md))
+1. **Monólito modular com núcleo hexagonal, verificado por ferramenta.** Cinco contextos (Conhecimento, Prática, Avaliação, Ingestão e Currículo), cada um em `dominio/`, `aplicacao/`, `adaptadores/` e `contratos/`. O domínio e a aplicação não importam framework, banco nem SDK; um contexto só enxerga outro pelos `contratos`. Quem garante isso é o `import-linter` (`.importlinter`), e um import proibido reprova o build. ([ADR 0003](docs/adr/0003-monolito-modular-hexagonal.md), [0004](docs/adr/0004-arquitetura-garantida-por-ferramenta.md), [0005](docs/adr/0005-integracao-entre-contextos.md), [0061](docs/adr/0061-primeiro-corte-do-curriculo.md))
+2. **Postgres é a fonte da verdade; Neo4j, quando entrar, será só uma projeção reconstruível, alimentada por outbox.** Os eventos são gravados na mesma transação do dado; nada escreverá no grafo fora do consumidor do outbox. Hoje o outbox já alimenta o modelo de leitura de Avaliação (Progresso). O consumidor do Neo4j ainda **não existe**: os pré-requisitos vivem no Postgres, onde uma consulta recursiva basta neste tamanho. ([ADR 0006](docs/adr/0006-postgres-verdade-neo4j-projecao.md), [0062](docs/adr/0062-primeiro-corte-do-grafo.md))
 3. **Métrica, plano e previsão de nota são calculados por código, nunca por LLM.** O determinístico é código testado; o LLM conversa, corrige e propõe. Quando houver previsão de nota, ela será sempre uma faixa, nunca um número único. ([ADR 0008](docs/adr/0008-llm-nunca-calcula.md), [0015](docs/adr/0015-previsao-de-nota-em-faixa.md))
-4. **O MCP só consulta e propõe; nunca aprova.** Nenhuma ferramenta aprova, edita, suspende, muda intervalo nem liga a automação, e as de leitura nunca devolvem o verso de um card. A aprovação é de quem estuda, na PWA. Se a pessoa ligar a "Aprovação automática" (desligada de fábrica), o que passa nas conferências entra direto na revisão; o assistente não consegue ligá-la. A PWA e o MCP são duas portas para os **mesmos** casos de uso. ([ADR 0010](docs/adr/0010-rest-e-mcp-mesmos-casos-de-uso.md), [0027](docs/adr/0027-ferramentas-do-mcp-na-f1.md), [0042](docs/adr/0042-aprovacao-automatica-por-politica.md), [0043](docs/adr/0043-leitura-da-atividade-no-mcp.md))
+4. **O assistente nunca aprova.** Nenhuma ferramenta do MCP aprova, edita, apaga, suspende, muda intervalo nem liga a automação, e as de leitura nunca devolvem o verso de um card. Cards e conceitos que ele cria são propostas, e resultado de lista ou simulado espera confirmação: quem decide é quem estuda, na PWA. Fila de aprendizado, dúvidas, cursos e pré-requisitos entram direto, porque não criam card nenhum. Se a pessoa ligar a "Aprovação automática" (desligada de fábrica), o que passa nas conferências entra direto na revisão; o assistente não consegue ligá-la. A PWA e o MCP são duas portas para os **mesmos** casos de uso. ([ADR 0010](docs/adr/0010-rest-e-mcp-mesmos-casos-de-uso.md), [0027](docs/adr/0027-ferramentas-do-mcp-na-f1.md), [0042](docs/adr/0042-aprovacao-automatica-por-politica.md), [0043](docs/adr/0043-leitura-da-atividade-no-mcp.md), [0061](docs/adr/0061-primeiro-corte-do-curriculo.md), [0062](docs/adr/0062-primeiro-corte-do-grafo.md))
 
 ## Arquitetura
 
@@ -35,13 +36,14 @@ flowchart LR
             pratica["Prática"]
             avaliacao["Avaliação"]
             ingestao["Ingestão"]
+            curriculo["Currículo"]
         end
         rest --> ctx
         mcp --> ctx
     end
 
     pg[("Postgres<br/>fonte da verdade")]
-    neo[("Neo4j<br/>projeção (prevista, F3)")]
+    neo[("Neo4j<br/>projeção (planejada)")]
 
     pwa --> rest
     ia --> mcp
@@ -54,20 +56,24 @@ Entre os contextos só trafegam `contratos` e eventos em processo. Os mapas comp
 
 ## O que existe hoje
 
-Fase atual: **F1 (Revisão)**, no ar; falta a semana de revisão diária que fecha a fase. Da F2 já há a prévia do intervalo, o desfazer, o diário de dúvidas e o caderno de erros. Já funcionam:
+A revisão (F1) está no ar; falta a semana de revisão diária que fecha a fase. O caderno de erros e o que veio com ele (F2) também está no ar, à espera de uso. Do currículo (F3a) e do grafo (F3b) há um primeiro corte. Já funcionam:
 
 - revisão de cards com agendamento FSRS, confiança antes de revelar, nota de quatro níveis com a prévia do intervalo, desfazer da última resposta e meta diária de cards novos;
-- aprovação do que foi proposto (conceitos e cards), com aprovação automática opcional;
+- cards de pergunta e resposta, de múltipla escolha e de termo;
+- aprovação do que foi proposto (conceitos e cards), com aprovação automática opcional, e um Arquivo para o que não se está estudando;
+- cursos e disciplinas, com módulos, materiais e os conceitos que cada módulo cobre;
+- foco por área ou curso, que escolhe de onde vêm os cards novos;
+- pré-requisitos entre conceitos, nível de evidência de cada um (não testado, pouca evidência, estimativa firme), aquecimento antes da revisão e aviso quando a base está fraca;
 - fila de aprendizado (o que falta estudar);
 - diário de dúvidas (perguntas de entendimento, abertas ou resolvidas);
 - caderno de erros de listas, simulados e provas, com padrão de erro;
-- manual dentro do app: o que pedir aos assistentes e o que cada tela faz;
-- lembrete diário no iPhone, só quando há card para revisar;
 - aba Progresso e retrospectiva do ano;
-- servidor MCP com ferramentas de leitura e de proposta;
+- lembrete diário no iPhone, só quando há card para revisar;
+- manual dentro do app, temas claro e escuro;
+- servidor MCP para os assistentes consultarem, proporem e acrescentarem;
 - rodar no notebook com serviços do Windows, cópia diária e aviso de queda ([`docs/operacao.md`](docs/operacao.md)).
 
-Ainda **não** existem: grafo no Neo4j, domínio e gargalos por conceito, previsão de nota, simulados (F2 a F6, em [`docs/briefing.md`](docs/briefing.md)).
+Ainda **não** existem: grafo no Neo4j e mapa visual, estimativa de domínio por conceito e gargalos, orçamento e metas por importância, tutor, política de avaliação e previsão de nota, plano da semana, relatórios e importação de plano de ensino em PDF. O caminho está em [`docs/briefing.md`](docs/briefing.md) e no [adendo v1.2](docs/briefing-v1.2-adendo.md).
 
 ## Como rodar
 
@@ -159,6 +165,10 @@ O mesmo programa atende o MCP em `/mcp` (Streamable HTTP). Nenhuma ferramenta ap
 | `registrar_duvida` | anota uma dúvida; só você a resolve ou descarta |
 | `consultar_tentativas` | só leitura: o caderno de erros (ADR 0054) |
 | `registrar_tentativa` | resultado de lista, simulado ou prova, sem enunciado; só conta depois que você confirma |
+| `consultar_cursos` | só leitura: cursos, módulos e materiais (ADR 0061) |
+| `registrar_curso` | monta ou completa um curso; entra direto e só acrescenta |
+| `consultar_prerequisitos` | só leitura: as ligações e as que você tirou (ADR 0062) |
+| `registrar_prerequisitos` | liga pré-requisitos entre conceitos que já existem; entra direto |
 
 Com a **aprovação automática** ligada na PWA, o que `registrar_despejo` e `propor_cards` criam entra direto na revisão, salvo o que as conferências seguram; a resposta diz quantos entraram e por que os outros ficaram (ADR 0042).
 
@@ -169,12 +179,13 @@ As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num desp
 Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 
 - **Usar:** na raiz do projeto, `npm --prefix web run build`; depois suba a API (acima) e abra **`http://127.0.0.1:8000/`**. As duas coisas num comando só: `npm --prefix web run build; uv run python scripts/servir.py`. O build só precisa ser refeito quando a PWA muda.
-  - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil), e cada botão diz em quanto tempo o card volta. **Desfazer** (tecla Z) anula a última resposta, sem apagá-la (ADR 0032 e 0052). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar. **Lembrete**, no alto, liga o aviso diário no iPhone e escolhe a hora (ADR 0055).
+  - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil), e cada botão diz em quanto tempo o card volta. Antes da fila pode vir um **Aquecimento**, com até 5 cards de pré-requisitos, que dá para pular; e o card avisa quando um pré-requisito nunca foi testado ou foi errado na última vez (ADR 0062). **Desfazer** (tecla Z) anula a última resposta, sem apagá-la (ADR 0032 e 0052). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar. **“Não quero este assunto”** tira da revisão todos os cards do conceito, com volta (ADR 0060). **Lembrete**, no alto, liga o aviso diário no iPhone e escolhe a hora (ADR 0055).
   - Aba **Progresso:** quantas respostas hoje, na semana, no mês e no ano; o acerto por área, conceito e grau de confiança; e o que você achava que sabia (ADR 0049). De 15/12 a 15/01 ela chama para a **retrospectiva do ano** (ADR 0051).
-  - Aba **Aprender:** o que falta estudar, com o porquê e a origem. Você muda a prioridade (alta, média, baixa) e o andamento (pendente, em estudo, estudado, adiado). Nada ali vira card sozinho (ADR 0047). **Descartar** tira da fila um assunto que você não quer, com volta, e o assistente não o registra de novo (ADR 0050). A chave no topo troca para **Dúvidas**: anote o que ficou sem entender, resolva escrevendo (se quiser) o que entendeu, reabra ou descarte. Dúvida não vira card nem entra no Progresso (ADR 0053).
-  - **Erros** (chave no topo do Progresso): o que você erra em listas e simulados, por tipo e conceito; o mesmo tipo em 3 conceitos vira um padrão (ADR 0054).
+  - Aba **Aprender:** o que falta estudar, com o porquê e a origem. Você muda a prioridade (alta, média, baixa) e o andamento (pendente, em estudo, estudado, adiado). Nada ali vira card sozinho (ADR 0047). **Descartar** tira da fila um assunto que você não quer, com volta, e o assistente não o registra de novo (ADR 0050). A chave no topo troca para **Dúvidas**: anote o que ficou sem entender, resolva escrevendo (se quiser) o que entendeu, reabra ou descarte. Dúvida não vira card nem entra no Progresso (ADR 0053). Há ainda **Cursos**: disciplinas e cursos com nível-alvo, módulos, materiais e conceitos; **Focar** num curso faz os cards novos virem dele (ADR 0061).
+  - Aba **Conceitos:** busque um conceito aprovado, veja os cards e crie um novo; na página dele ficam os **pré-requisitos**, com o nível de evidência de cada ligação. **Focar** numa área faz os cards novos virem só das áreas em foco (ADR 0059).
+  - **Erros** (chave no topo do Progresso): o que você erra em listas e simulados, por tipo e conceito; o mesmo tipo em 3 conceitos vira um padrão (ADR 0054). O Progresso lista também os **pré-requisitos com dificuldade** nos últimos 30 dias.
   - Aba **Aprovar:** o que foi proposto, por conceito. "Aprovar tudo" aprova o conceito e os cards dele de uma vez; dá para editar ou descartar antes. "Novo conceito" cria um conceito com cards (nasce proposto). O nível do conceito (básico, intermediário, avançado) é opcional e pode ser corrigido ao editar.
-  - Na mesma aba: o interruptor **Aprovação automática** (desligado de fábrica), o motivo de cada card que ficou na fila, **"Aprovar tudo o que espera"** (com volta, enquanto os cards não forem vistos), **Entrou sozinho** (últimos 7 dias) e **Fora da revisão**, onde se corrige e devolve um card (ADR 0031 e 0042).
+  - Na mesma aba: o interruptor **Aprovação automática** (desligado de fábrica), o motivo de cada card que **ficou de fora** (sem cobrar você, ADR 0060), **"Aprovar tudo o que espera"** (com volta, enquanto os cards não forem vistos), **Entrou sozinho** (últimos 7 dias) e **Fora da revisão**, onde se corrige e devolve um card (ADR 0031 e 0042). O **Arquivo** guarda áreas inteiras que você não está estudando (ADR 0045).
 - **Desenvolver:** com a API no ar, em `web/`, `npm run dev` e abra `http://127.0.0.1:5173/` (o Vite repassa `/api` para a API).
 - **Travas do front:** `npm run verificar` (ESLint, tsc, Prettier, Vitest e build). O GitHub roda o mesmo num job próprio.
 
