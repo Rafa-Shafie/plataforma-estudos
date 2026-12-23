@@ -34,6 +34,7 @@ SO_LEEM = {
     "consultar_fila_de_aprendizado",
     "consultar_duvidas",
     "consultar_tentativas",
+    "consultar_cursos",
 }
 FERRAMENTAS = SO_LEEM | {
     "registrar_despejo",
@@ -41,6 +42,7 @@ FERRAMENTAS = SO_LEEM | {
     "registrar_na_fila_de_aprendizado",
     "registrar_duvida",
     "registrar_tentativa",
+    "registrar_curso",
 }
 
 
@@ -85,7 +87,7 @@ def _despejar(aplicacao: AplicacaoEmMemoria, texto: str = "aula de heap") -> dic
 # ------------------------------------------------------------------ o que existe
 
 
-def test_sao_catorze_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
+def test_sao_dezesseis_ferramentas_e_nenhuma_decide_pelo_rafael() -> None:
     ferramentas = _com_cliente(AplicacaoEmMemoria(), lambda c: c.list_tools()).tools
 
     assert {f.name for f in ferramentas} == FERRAMENTAS
@@ -485,3 +487,35 @@ def test_o_rafael_edita_e_corrige_os_campos_do_tipo_pela_api() -> None:
     assert card["frente"] == "Só o texto?"
     assert card["detalhes"]["alternativas"] == ["a", "b", "c", "d"]
     assert card["detalhes"]["correta"] == 3
+
+
+def test_registrar_curso_entra_direto_e_aparece_na_pwa() -> None:
+    aplicacao = AplicacaoEmMemoria()
+    material = {"titulo": "RFC 9110", "tipo": "artigo", "endereco": "https://www.rfc-editor.org/x"}
+
+    registro = _chamar(
+        aplicacao,
+        "registrar_curso",
+        nome="Redes",
+        origem="autoral",
+        modulos=[{"nome": "HTTP", "materiais": [material]}],
+    )
+
+    assert registro["desfecho"] == "criado"
+    [curso] = aplicacao.cliente().get("/api/cursos").json()
+    assert curso["modulos"][0]["materiais"][0]["titulo"] == "RFC 9110"
+    assert _chamar(aplicacao, "consultar_cursos")["cursos"][0]["nome"] == "Redes"
+
+
+def test_registrar_curso_recusa_endereco_que_nao_e_da_web() -> None:
+    material = {"titulo": "x", "tipo": "outro", "endereco": "javascript:alert(1)"}
+
+    texto = _erro(
+        AplicacaoEmMemoria(),
+        "registrar_curso",
+        nome="Redes",
+        origem="autoral",
+        modulos=[{"nome": "HTTP", "materiais": [material]}],
+    )
+
+    assert "http://" in texto

@@ -1874,3 +1874,31 @@ kbd {
 .chave a {
   white-space: nowrap;
 }
+
+.materiais {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.materiais ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.materiais a {
+  color: var(--destaque);
+}
+
+.materiais small {
+  color: var(--texto-suave, inherit);
+  opacity: 0.7;
+}
+
+.materiais .adicionar-material {
+  background: transparent;
+  color: var(--destaque);
+  border: 0;
+  padding: 0.3rem 0;
+  font-size: 0.85rem;
+}

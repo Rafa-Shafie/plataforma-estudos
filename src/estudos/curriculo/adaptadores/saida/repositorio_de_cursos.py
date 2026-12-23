@@ -3,14 +3,27 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from estudos.conhecimento.contratos.conceito import NivelDoConceito
-from estudos.curriculo.adaptadores.saida.modelos import CursoRegistro, ModuloRegistro
-from estudos.curriculo.contratos.curso import CursoId, ModuloId
-from estudos.curriculo.dominio.curso import Curso, DadosDoCurso, Modulo, OrigemDoCurso
+from estudos.curriculo.adaptadores.saida.modelos import (
+    CursoRegistro,
+    MaterialRegistro,
+    ModuloRegistro,
+)
+from estudos.curriculo.contratos.curso import CursoId, MaterialId, ModuloId
+from estudos.curriculo.dominio.curso import (
+    Curso,
+    DadosDoCurso,
+    DadosDoMaterial,
+    Material,
+    Modulo,
+    OrigemDoCurso,
+    TipoDeMaterial,
+)
 
 # Número do cadeado do Postgres que protege os cursos (os outros são 001 a 006).
 _CADEADO_DOS_CURSOS = 7_242_007
@@ -54,6 +67,20 @@ class RepositorioDeCursosPostgres:
                     removido_em=modulo.removido_em,
                 )
             )
+        self._sessao.flush()  # idem, antes dos materiais
+        for modulo in curso.modulos:
+            for ordem, material in enumerate(modulo.materiais):
+                self._sessao.merge(
+                    MaterialRegistro(
+                        id=material.id,
+                        modulo_id=modulo.id,
+                        posicao=ordem,
+                        titulo=material.dados.titulo,
+                        tipo=material.dados.tipo.value,
+                        endereco=material.dados.endereco,
+                        removido_em=material.removido_em,
+                    )
+                )
         self._sessao.flush()
 
     def listar(self) -> Sequence[Curso]:
@@ -79,6 +106,29 @@ class RepositorioDeCursosPostgres:
             criado_em=registro.criado_em,
             removido_em=registro.removido_em,
             modulos=[
-                Modulo(id=ModuloId(m.id), nome=m.nome, removido_em=m.removido_em) for m in modulos
+                Modulo(
+                    id=ModuloId(m.id),
+                    nome=m.nome,
+                    removido_em=m.removido_em,
+                    materiais=self._materiais(m.id),
+                )
+                for m in modulos
             ],
+        )
+
+    def _materiais(self, modulo_id: UUID) -> tuple[Material, ...]:
+        registros = self._sessao.scalars(
+            select(MaterialRegistro)
+            .where(MaterialRegistro.modulo_id == modulo_id)
+            .order_by(MaterialRegistro.posicao)
+        )
+        return tuple(
+            Material(
+                id=MaterialId(r.id),
+                dados=DadosDoMaterial(
+                    titulo=r.titulo, tipo=TipoDeMaterial(r.tipo), endereco=r.endereco
+                ),
+                removido_em=r.removido_em,
+            )
+            for r in registros
         )

@@ -15,6 +15,7 @@ import {
   type DetalhesDoCard,
   type Curso,
   type DadosDoCurso,
+  type DadosDoMaterial,
   type Duvida,
   type DuvidaRegistrada,
   type AparelhoDoLembrete,
@@ -338,6 +339,24 @@ export class ApiFalsa implements Api {
 
   restaurarModulo(cursoId: string, moduloId: string): Promise<void> {
     return this.acao(`restaurarModulo:${cursoId}:${moduloId}`);
+  }
+
+  adicionarMaterial(cursoId: string, moduloId: string, d: DadosDoMaterial): Promise<void> {
+    return this.acao(
+      `adicionarMaterial:${cursoId}:${moduloId}:${d.titulo}:${d.tipo}:${String(d.endereco)}`,
+    );
+  }
+
+  editarMaterial(c: string, m: string, id: string, d: DadosDoMaterial): Promise<void> {
+    return this.acao(`editarMaterial:${c}:${m}:${id}:${d.titulo}`);
+  }
+
+  removerMaterial(cursoId: string, moduloId: string, materialId: string): Promise<void> {
+    return this.acao(`removerMaterial:${cursoId}:${moduloId}:${materialId}`);
+  }
+
+  restaurarMaterial(cursoId: string, moduloId: string, materialId: string): Promise<void> {
+    return this.acao(`restaurarMaterial:${cursoId}:${moduloId}:${materialId}`);
   }
 
   duvidas: Duvida[] | ErroDaApi = [];

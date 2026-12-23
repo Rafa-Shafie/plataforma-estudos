@@ -3282,7 +3282,590 @@
         "title": "DespejoOut",
         "type": "object"
       }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "description": "Os cursos e disciplinas do Rafael, com módulos (em ordem) e materiais, e, à parte, o que ele removeu. Use antes de registrar, para aproveitar os nomes que já existem. Só lê.",
+      "inputSchema": {
+        "properties": {},
+        "title": "consultar_cursosArguments",
+        "type": "object"
+      },
+      "name": "consultar_cursos",
+      "outputSchema": {
+        "$defs": {
+          "CursoOut": {
+            "properties": {
+              "codigo": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Codigo"
+              },
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "modulos": {
+                "items": {
+                  "$ref": "#/$defs/ModuloOut"
+                },
+                "title": "Modulos",
+                "type": "array"
+              },
+              "nivel_alvo": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/NivelDoConceito"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "origem": {
+                "$ref": "#/$defs/OrigemDoCurso"
+              },
+              "removido": {
+                "title": "Removido",
+                "type": "boolean"
+              },
+              "so_acompanhar": {
+                "title": "So Acompanhar",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "nome",
+              "origem",
+              "codigo",
+              "nivel_alvo",
+              "so_acompanhar",
+              "removido",
+              "modulos"
+            ],
+            "title": "CursoOut",
+            "type": "object"
+          },
+          "MaterialOut": {
+            "properties": {
+              "endereco": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Endereco"
+              },
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "removido": {
+                "title": "Removido",
+                "type": "boolean"
+              },
+              "tipo": {
+                "$ref": "#/$defs/TipoDeMaterial"
+              },
+              "titulo": {
+                "title": "Titulo",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "titulo",
+              "tipo",
+              "endereco",
+              "removido"
+            ],
+            "title": "MaterialOut",
+            "type": "object"
+          },
+          "ModuloOut": {
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "materiais": {
+                "items": {
+                  "$ref": "#/$defs/MaterialOut"
+                },
+                "title": "Materiais",
+                "type": "array"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "removido": {
+                "title": "Removido",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "nome",
+              "removido",
+              "materiais"
+            ],
+            "title": "ModuloOut",
+            "type": "object"
+          },
+          "NivelDoConceito": {
+            "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
+            "enum": [
+              "basico",
+              "intermediario",
+              "avancado"
+            ],
+            "title": "NivelDoConceito",
+            "type": "string"
+          },
+          "OrigemDoCurso": {
+            "enum": [
+              "faculdade",
+              "autoral",
+              "externo"
+            ],
+            "title": "OrigemDoCurso",
+            "type": "string"
+          },
+          "TipoDeMaterial": {
+            "enum": [
+              "artigo",
+              "paper",
+              "video",
+              "livro",
+              "curso",
+              "outro"
+            ],
+            "title": "TipoDeMaterial",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "cursos": {
+            "items": {
+              "$ref": "#/$defs/CursoOut"
+            },
+            "title": "Cursos",
+            "type": "array"
+          },
+          "removidos": {
+            "description": "Cursos que o Rafael removeu: não registre nenhum de novo.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Removidos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cursos",
+          "removidos"
+        ],
+        "title": "CursosOut",
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "description": "Monta a estrutura de um curso ou disciplina: o curso, os módulos na ordem de estudo e os materiais de cada um. Entra direto, sem aprovação, e não cria conceito nem card. Use só quando o Rafael pedir. Se já existe um curso com o mesmo nome, apenas acrescenta módulos e materiais novos: nada é mudado nem apagado (isso é só dele, na PWA). O que ele removeu não volta. Material é só a referência (título, tipo e endereço), nunca o texto. Informe endereço apenas quando tiver certeza de que ele existe: não invente link nem título. Nunca escreva nome de empresa ou cliente, dado interno do trabalho nem dado pessoal. Por vez, até 30 módulos com até 20 materiais cada.",
+      "inputSchema": {
+        "$defs": {
+          "MaterialNovoIn": {
+            "properties": {
+              "endereco": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Endereço http ou https. Deixe vazio se não tiver certeza.",
+                "title": "Endereco"
+              },
+              "tipo": {
+                "$ref": "#/$defs/TipoDeMaterial"
+              },
+              "titulo": {
+                "description": "Título da obra, do artigo, do vídeo ou do curso.",
+                "title": "Titulo",
+                "type": "string"
+              }
+            },
+            "required": [
+              "titulo",
+              "tipo"
+            ],
+            "title": "MaterialNovoIn",
+            "type": "object"
+          },
+          "ModuloNovoIn": {
+            "properties": {
+              "materiais": {
+                "default": [],
+                "items": {
+                  "$ref": "#/$defs/MaterialNovoIn"
+                },
+                "title": "Materiais",
+                "type": "array"
+              },
+              "nome": {
+                "description": "Nome curto do módulo (até 160 caracteres).",
+                "title": "Nome",
+                "type": "string"
+              }
+            },
+            "required": [
+              "nome"
+            ],
+            "title": "ModuloNovoIn",
+            "type": "object"
+          },
+          "NivelDoConceito": {
+            "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
+            "enum": [
+              "basico",
+              "intermediario",
+              "avancado"
+            ],
+            "title": "NivelDoConceito",
+            "type": "string"
+          },
+          "OrigemDoCurso": {
+            "enum": [
+              "faculdade",
+              "autoral",
+              "externo"
+            ],
+            "title": "OrigemDoCurso",
+            "type": "string"
+          },
+          "TipoDeMaterial": {
+            "enum": [
+              "artigo",
+              "paper",
+              "video",
+              "livro",
+              "curso",
+              "outro"
+            ],
+            "title": "TipoDeMaterial",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "codigo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Código da disciplina, se ele informar.",
+            "title": "Codigo"
+          },
+          "modulos": {
+            "default": [],
+            "items": {
+              "$ref": "#/$defs/ModuloNovoIn"
+            },
+            "title": "Modulos",
+            "type": "array"
+          },
+          "nivel_alvo": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/NivelDoConceito"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Só se ele disser aonde quer chegar."
+          },
+          "nome": {
+            "description": "Nome do curso ou da disciplina.",
+            "title": "Nome",
+            "type": "string"
+          },
+          "origem": {
+            "$ref": "#/$defs/OrigemDoCurso",
+            "description": "faculdade; autoral (ele estuda por conta própria); externo."
+          },
+          "so_acompanhar": {
+            "default": false,
+            "description": "Curso que ele só acompanha, sem conceitos nem cards.",
+            "title": "So Acompanhar",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nome",
+          "origem"
+        ],
+        "title": "registrar_cursoArguments",
+        "type": "object"
+      },
+      "name": "registrar_curso",
+      "outputSchema": {
+        "$defs": {
+          "CursoOut": {
+            "properties": {
+              "codigo": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Codigo"
+              },
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "modulos": {
+                "items": {
+                  "$ref": "#/$defs/ModuloOut"
+                },
+                "title": "Modulos",
+                "type": "array"
+              },
+              "nivel_alvo": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/NivelDoConceito"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "origem": {
+                "$ref": "#/$defs/OrigemDoCurso"
+              },
+              "removido": {
+                "title": "Removido",
+                "type": "boolean"
+              },
+              "so_acompanhar": {
+                "title": "So Acompanhar",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "nome",
+              "origem",
+              "codigo",
+              "nivel_alvo",
+              "so_acompanhar",
+              "removido",
+              "modulos"
+            ],
+            "title": "CursoOut",
+            "type": "object"
+          },
+          "DesfechoDoCurso": {
+            "enum": [
+              "criado",
+              "acrescentado",
+              "sem_novidade",
+              "removido"
+            ],
+            "title": "DesfechoDoCurso",
+            "type": "string"
+          },
+          "MaterialOut": {
+            "properties": {
+              "endereco": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Endereco"
+              },
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "removido": {
+                "title": "Removido",
+                "type": "boolean"
+              },
+              "tipo": {
+                "$ref": "#/$defs/TipoDeMaterial"
+              },
+              "titulo": {
+                "title": "Titulo",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "titulo",
+              "tipo",
+              "endereco",
+              "removido"
+            ],
+            "title": "MaterialOut",
+            "type": "object"
+          },
+          "ModuloOut": {
+            "properties": {
+              "id": {
+                "format": "uuid",
+                "title": "Id",
+                "type": "string"
+              },
+              "materiais": {
+                "items": {
+                  "$ref": "#/$defs/MaterialOut"
+                },
+                "title": "Materiais",
+                "type": "array"
+              },
+              "nome": {
+                "title": "Nome",
+                "type": "string"
+              },
+              "removido": {
+                "title": "Removido",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "nome",
+              "removido",
+              "materiais"
+            ],
+            "title": "ModuloOut",
+            "type": "object"
+          },
+          "NivelDoConceito": {
+            "description": "Até onde o conceito vai, na régua do profissional de TI (ADR 0034).\n\nÉ do conceito, não do quanto o Rafael sabe dele.",
+            "enum": [
+              "basico",
+              "intermediario",
+              "avancado"
+            ],
+            "title": "NivelDoConceito",
+            "type": "string"
+          },
+          "OrigemDoCurso": {
+            "enum": [
+              "faculdade",
+              "autoral",
+              "externo"
+            ],
+            "title": "OrigemDoCurso",
+            "type": "string"
+          },
+          "TipoDeMaterial": {
+            "enum": [
+              "artigo",
+              "paper",
+              "video",
+              "livro",
+              "curso",
+              "outro"
+            ],
+            "title": "TipoDeMaterial",
+            "type": "string"
+          }
+        },
+        "properties": {
+          "curso": {
+            "$ref": "#/$defs/CursoOut"
+          },
+          "desfecho": {
+            "$ref": "#/$defs/DesfechoDoCurso",
+            "description": "removido: ele tirou este curso, nada foi registrado; não insista."
+          },
+          "ficaram_removidos": {
+            "description": "Pedidos que ele já tinha removido e não voltaram.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ficaram Removidos",
+            "type": "array"
+          },
+          "materiais_criados": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Materiais Criados",
+            "type": "array"
+          },
+          "modulos_criados": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modulos Criados",
+            "type": "array"
+          }
+        },
+        "required": [
+          "desfecho",
+          "curso",
+          "modulos_criados",
+          "materiais_criados",
+          "ficaram_removidos"
+        ],
+        "title": "RegistroDeCursoOut",
+        "type": "object"
+      }
     }
   ],
-  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só quando ele disser que ficou com a dúvida; só ele a resolve. Resultado de lista, simulado ou prova vai para registrar_tentativa, sem enunciado; só conta depois que ele confirmar. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
+  "instrucoes": "Plataforma de estudos do Rafael, baseada em recuperação de memória. Você propõe. Se o Rafael ligou a aprovação automática na PWA, o que passa nas conferências entra direto na revisão; o resto espera por ele. Com a conferência ligada, o que passaria direto espera antes um segundo modelo. Você não aprova, edita, descarta, suspende, confere nem liga a automação. Card é só para o que o Rafael já estudou. O que ele ainda não estudou (apareceu num projeto, curso, livro ou conversa) vai para a fila de aprendizado com registrar_na_fila_de_aprendizado, sem card; antes, use consultar_fila_de_aprendizado. Pergunta de entendimento que ficou em aberto vai para o diário com registrar_duvida, só quando ele disser que ficou com a dúvida; só ele a resolve. Resultado de lista, simulado ou prova vai para registrar_tentativa, sem enunciado; só conta depois que ele confirmar. Quando ele pedir para montar um curso ou disciplina, use consultar_cursos e depois registrar_curso: entra direto, só acrescenta e não cria card. Antes de propor, use consultar_conceitos para não repetir. Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. Para saber o que há para revisar e o que foi feito, use consultar_revisoes, consultar_historico, resumo_de_estudo e consultar_despejos: só leem. Não calcule nota, domínio nem plano de estudo: isso é da plataforma."
 }

@@ -56,6 +56,10 @@ def _singular(palavra: str) -> str:
     return palavra[:-1] if len(palavra) > 3 and palavra.endswith("s") else palavra
 
 
+def tem_email(texto: str) -> bool:
+    return bool(_EMAIL.search(texto))
+
+
 def tem_dado_pessoal(texto: str) -> bool:
     """Só o óbvio: um e-mail, ou nove dígitos ou mais (CPF, CNPJ, telefone, cartão)."""
     return bool(_EMAIL.search(texto) or _NUMERO_LONGO.search(texto))

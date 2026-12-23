@@ -20,6 +20,8 @@ from starlette.routing import BaseRoute
 from estudos.compartilhado.erros import ErroDeAplicacao, ErroDeDominio
 from estudos.conhecimento.adaptadores.entrada import mcp as mcp_de_conhecimento
 from estudos.conhecimento.adaptadores.entrada.mcp import CasosDeUsoDeAprendizadoNoMcp
+from estudos.curriculo.adaptadores.entrada import mcp as mcp_de_curriculo
+from estudos.curriculo.adaptadores.entrada.mcp import CasosDeUsoDeCurriculoNoMcp
 from estudos.ingestao.adaptadores.entrada import mcp as mcp_de_ingestao
 from estudos.ingestao.adaptadores.entrada.mcp import CasosDeUsoDeIngestaoNoMcp
 from estudos.plataforma.acesso import CAMINHO_DO_MCP
@@ -43,6 +45,8 @@ INSTRUCOES = (
     "quando ele disser que ficou com a dúvida; só ele a resolve. "
     "Resultado de lista, simulado ou prova vai para registrar_tentativa, sem enunciado; só "
     "conta depois que ele confirmar. "
+    "Quando ele pedir para montar um curso ou disciplina, use consultar_cursos e depois "
+    "registrar_curso: entra direto, só acrescenta e não cria card. "
     "Antes de propor, use consultar_conceitos para não repetir. "
     "Conceito novo só entra por registrar_despejo; para um que já existe, use propor_cards. "
     "Nunca guarde enunciado de prova, lista ou simulado, nem dado pessoal. "
@@ -59,6 +63,7 @@ class CasosDeUsoDoMcp(
     CasosDeUsoDeDuvidasNoMcp,
     CasosDeUsoDeTentativasNoMcp,
     CasosDeUsoDeIngestaoNoMcp,
+    CasosDeUsoDeCurriculoNoMcp,
     Protocol,
 ):
     """Tudo o que as ferramentas dos contextos chamam."""
@@ -81,6 +86,7 @@ def criar_servidor_mcp(transacao: Transacao) -> MCPServer[Any]:
     mcp_de_duvidas.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_tentativas.registrar_ferramentas(servidor, com_erros_legiveis)
     mcp_de_ingestao.registrar_ferramentas(servidor, com_erros_legiveis)
+    mcp_de_curriculo.registrar_ferramentas(servidor, com_erros_legiveis)
     return servidor
 
 

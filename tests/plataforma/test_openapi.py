@@ -69,6 +69,10 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "renomear_modulo",
         "remover_modulo",
         "restaurar_modulo",
+        "adicionar_material",
+        "editar_material",
+        "remover_material",
+        "restaurar_material",
         # Foco (ADR 0059)
         "consultar_foco",
         "mudar_foco",

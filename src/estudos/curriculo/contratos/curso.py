@@ -7,3 +7,4 @@ from uuid import UUID
 
 CursoId = NewType("CursoId", UUID)
 ModuloId = NewType("ModuloId", UUID)
+MaterialId = NewType("MaterialId", UUID)

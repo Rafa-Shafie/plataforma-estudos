@@ -15,6 +15,19 @@ class ModuloNaoEncontrado(ErroDeAplicacao):
         super().__init__("Esse módulo não existe neste curso.")
 
 
+class MaterialNaoEncontrado(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("Esse material não existe neste módulo.")
+
+
+class CursoGrandeDemais(ErroDeAplicacao):
+    def __init__(self, maximo_de_modulos: int, maximo_de_materiais: int) -> None:
+        super().__init__(
+            f"Registre no máximo {maximo_de_modulos} módulos por vez, com até "
+            f"{maximo_de_materiais} materiais cada."
+        )
+
+
 class CursoRepetido(ErroDeAplicacao):
     def __init__(self) -> None:
         super().__init__("Já existe um curso com esse nome.")

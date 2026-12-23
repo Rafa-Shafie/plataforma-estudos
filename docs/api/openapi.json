@@ -1944,6 +1944,74 @@
         "title": "LoteAprovadoOut",
         "type": "object"
       },
+      "MaterialIn": {
+        "properties": {
+          "endereco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endereco"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeMaterial"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titulo",
+          "tipo"
+        ],
+        "title": "MaterialIn",
+        "type": "object"
+      },
+      "MaterialOut": {
+        "properties": {
+          "endereco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endereco"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "removido": {
+            "title": "Removido",
+            "type": "boolean"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDeMaterial"
+          },
+          "titulo": {
+            "title": "Titulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "tipo",
+          "endereco",
+          "removido"
+        ],
+        "title": "MaterialOut",
+        "type": "object"
+      },
       "MesDeRevisaoOut": {
         "properties": {
           "cards": {
@@ -1988,6 +2056,13 @@
             "title": "Id",
             "type": "string"
           },
+          "materiais": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialOut"
+            },
+            "title": "Materiais",
+            "type": "array"
+          },
           "nome": {
             "title": "Nome",
             "type": "string"
@@ -2000,7 +2075,8 @@
         "required": [
           "id",
           "nome",
-          "removido"
+          "removido",
+          "materiais"
         ],
         "title": "ModuloOut",
         "type": "object"
@@ -2901,6 +2977,18 @@
           "descuido"
         ],
         "title": "TipoDeErro",
+        "type": "string"
+      },
+      "TipoDeMaterial": {
+        "enum": [
+          "artigo",
+          "paper",
+          "video",
+          "livro",
+          "curso",
+          "outro"
+        ],
+        "title": "TipoDeMaterial",
         "type": "string"
       },
       "TipoDeOrigem": {
@@ -4891,6 +4979,327 @@
           }
         },
         "summary": "Renomear Modulo",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais": {
+      "post": {
+        "operationId": "adicionar_material",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CriadoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Adicionar Material",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}": {
+      "put": {
+        "operationId": "editar_material",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Editar Material",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/remover": {
+      "post": {
+        "operationId": "remover_material",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Remover Material",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/restaurar": {
+      "post": {
+        "operationId": "restaurar_material",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Restaurar Material",
         "tags": [
           "Currículo"
         ]

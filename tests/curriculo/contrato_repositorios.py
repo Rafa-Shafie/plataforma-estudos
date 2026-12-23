@@ -7,8 +7,14 @@ from uuid import UUID
 
 from estudos.conhecimento.contratos.conceito import NivelDoConceito
 from estudos.curriculo.aplicacao.portas import RepositorioDeCursos
-from estudos.curriculo.contratos.curso import CursoId, ModuloId
-from estudos.curriculo.dominio.curso import Curso, DadosDoCurso, OrigemDoCurso
+from estudos.curriculo.contratos.curso import CursoId, MaterialId, ModuloId
+from estudos.curriculo.dominio.curso import (
+    Curso,
+    DadosDoCurso,
+    DadosDoMaterial,
+    OrigemDoCurso,
+    TipoDeMaterial,
+)
 
 BASE = datetime(2026, 12, 2, 15, 0, tzinfo=UTC)
 
@@ -38,7 +44,18 @@ class ContratoDosCursos:
         curso = Curso(id=CursoId(UUID(int=1)), dados=dados, criado_em=BASE)
         curso.adicionar_modulo(ModuloId(UUID(int=12)), "Camada física")
         curso.adicionar_modulo(ModuloId(UUID(int=11)), "Transporte")
+        material = DadosDoMaterial(
+            titulo="RFC", tipo=TipoDeMaterial.ARTIGO, endereco="https://exemplo.org/1"
+        )
+        curso.adicionar_material(curso.modulos[1], MaterialId(UUID(int=22)), material)
+        curso.adicionar_material(
+            curso.modulos[1],
+            MaterialId(UUID(int=21)),
+            DadosDoMaterial(titulo="Livro", tipo=TipoDeMaterial.LIVRO),
+        )
         cursos.salvar(curso)
+        transporte = curso.modulos[1]
+        curso.remover_material(transporte, transporte.materiais[0], BASE)
         primeiro = curso.modulos[0]
         curso.remover_modulo(primeiro, BASE + timedelta(days=1))
         curso.remover(BASE + timedelta(days=2))

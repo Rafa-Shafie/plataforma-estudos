@@ -34,8 +34,8 @@ describe("Cursos", () => {
         codigo: "DGT0284",
         nivel_alvo: "avancado",
         modulos: [
-          { id: "m1", nome: "Transporte", removido: false },
-          { id: "m2", nome: "Antigo", removido: true },
+          { id: "m1", nome: "Transporte", removido: false, materiais: [] },
+          { id: "m2", nome: "Antigo", removido: true, materiais: [] },
         ],
       }),
     );
@@ -53,6 +53,38 @@ describe("Cursos", () => {
       "adicionarModulo:c1:Aplicação",
       "removerModulo:c1:m1",
       "restaurarModulo:c1:m2",
+    ]);
+  });
+
+  it("mostra o material como link e adiciona outro", async () => {
+    const rfc = {
+      id: "x1",
+      titulo: "RFC 9110",
+      tipo: "artigo" as const,
+      endereco: "https://exemplo.org/rfc",
+      removido: false,
+    };
+    const api = com(
+      umCurso("c1", {
+        modulos: [{ id: "m1", nome: "HTTP", removido: false, materiais: [rfc] }],
+      }),
+    );
+    const usuario = userEvent.setup();
+    render(<Cursos api={api} />);
+
+    expect(await screen.findByRole("link", { name: "RFC 9110" })).toHaveAttribute(
+      "href",
+      "https://exemplo.org/rfc",
+    );
+    await usuario.click(screen.getByRole("button", { name: "Adicionar material em HTTP" }));
+    await usuario.type(screen.getByLabelText("Título"), "Aula");
+    await usuario.selectOptions(screen.getByLabelText("Tipo"), "video");
+    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await usuario.click(screen.getByRole("button", { name: "Remover RFC 9110" }));
+
+    expect(api.acoes).toEqual([
+      "adicionarMaterial:c1:m1:Aula:video:null",
+      "removerMaterial:c1:m1:x1",
     ]);
   });
 

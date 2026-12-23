@@ -43,3 +43,22 @@ class ModuloRegistro(Base):
     posicao: Mapped[int]
     nome: Mapped[str] = mapped_column(String(160))
     removido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MaterialRegistro(Base):
+    __tablename__ = "material"
+    __table_args__ = (
+        CheckConstraint(
+            "tipo in ('artigo', 'paper', 'video', 'livro', 'curso', 'outro')",
+            name="ck_material_tipo",
+        ),
+        Index("ix_material_modulo", "modulo_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    modulo_id: Mapped[UUID] = mapped_column(ForeignKey("curriculo.modulo.id"))
+    posicao: Mapped[int]
+    titulo: Mapped[str] = mapped_column(String(200))
+    tipo: Mapped[str] = mapped_column(String(10))
+    endereco: Mapped[str | None] = mapped_column(String(500))
+    removido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

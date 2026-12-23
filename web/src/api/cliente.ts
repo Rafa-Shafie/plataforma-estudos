@@ -41,6 +41,9 @@ export type Curso = components["schemas"]["CursoOut"];
 export type Modulo = components["schemas"]["ModuloOut"];
 export type DadosDoCurso = components["schemas"]["CursoIn"];
 export type OrigemDoCurso = components["schemas"]["OrigemDoCurso"];
+export type Material = components["schemas"]["MaterialOut"];
+export type DadosDoMaterial = components["schemas"]["MaterialIn"];
+export type TipoDeMaterial = components["schemas"]["TipoDeMaterial"];
 export type Duvida = components["schemas"]["DuvidaOut"];
 export type Tentativa = components["schemas"]["TentativaOut"];
 export type CorrecaoDeTentativa = components["schemas"]["CorrecaoDeTentativaIn"];
@@ -139,6 +142,15 @@ export interface ApiDeCursos {
   renomearModulo(cursoId: string, moduloId: string, nome: string): Promise<void>;
   removerModulo(cursoId: string, moduloId: string): Promise<void>;
   restaurarModulo(cursoId: string, moduloId: string): Promise<void>;
+  adicionarMaterial(cursoId: string, moduloId: string, dados: DadosDoMaterial): Promise<void>;
+  editarMaterial(
+    cursoId: string,
+    moduloId: string,
+    materialId: string,
+    dados: DadosDoMaterial,
+  ): Promise<void>;
+  removerMaterial(cursoId: string, moduloId: string, materialId: string): Promise<void>;
+  restaurarMaterial(cursoId: string, moduloId: string, materialId: string): Promise<void>;
 }
 
 /** O diário de dúvidas (ADR 0053). Nada aqui vira card. */
@@ -229,6 +241,9 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const noModulo = (cursoId: string, moduloId: string) => ({
     params: { path: { curso_id: cursoId, modulo_id: moduloId } },
   });
+  const noMaterial = (cursoId: string, moduloId: string, materialId: string) => ({
+    params: { path: { curso_id: cursoId, modulo_id: moduloId, material_id: materialId } },
+  });
   const naTentativa = (tentativaId: string) => ({
     params: { path: { tentativa_id: tentativaId } },
   });
@@ -291,6 +306,34 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
         cliente.POST(
           "/api/cursos/{curso_id}/modulos/{modulo_id}/restaurar",
           noModulo(cursoId, moduloId),
+        ),
+      ),
+    adicionarMaterial: (cursoId, moduloId, dados) =>
+      semDados(() =>
+        cliente.POST("/api/cursos/{curso_id}/modulos/{modulo_id}/materiais", {
+          ...noModulo(cursoId, moduloId),
+          body: dados,
+        }),
+      ),
+    editarMaterial: (cursoId, moduloId, materialId, dados) =>
+      semDados(() =>
+        cliente.PUT("/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}", {
+          ...noMaterial(cursoId, moduloId, materialId),
+          body: dados,
+        }),
+      ),
+    removerMaterial: (cursoId, moduloId, materialId) =>
+      semDados(() =>
+        cliente.POST(
+          "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/remover",
+          noMaterial(cursoId, moduloId, materialId),
+        ),
+      ),
+    restaurarMaterial: (cursoId, moduloId, materialId) =>
+      semDados(() =>
+        cliente.POST(
+          "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais/{material_id}/restaurar",
+          noMaterial(cursoId, moduloId, materialId),
         ),
       ),
     buscarDuvidas: () => comDados(() => cliente.GET("/api/duvidas")),
