@@ -17,6 +17,8 @@ from estudos.conhecimento.adaptadores.saida.repositorio_de_conceitos import (
 from estudos.conhecimento.aplicacao.consulta_de_conceitos import ConsultaDeConceitosPeloRepositorio
 from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
+from estudos.curriculo.adaptadores.saida.repositorio_de_cursos import RepositorioDeCursosPostgres
+from estudos.curriculo.aplicacao.consultas import ConsultaDeCursosPeloRepositorio
 from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
 from estudos.pratica.adaptadores.saida.agendador_fsrs import AgendadorFsrs
 from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDeCardsPostgres
@@ -59,6 +61,7 @@ class Sistema:
         self.cards = RepositorioDeCardsPostgres(sessao)
         self.revisoes = RepositorioDeRevisoesPostgres(sessao)
         self.foco = RepositorioDoFocoPostgres(sessao)
+        self.cursos = ConsultaDeCursosPeloRepositorio(cursos=RepositorioDeCursosPostgres(sessao))
         self.consulta = ConsultaDeConceitosPeloRepositorio(conceitos=self.conceitos)
         self.publicador: PublicadorDeEventos = publicador or PublicadorNoOutbox(sessao)
         self.relogio = relogio
@@ -90,6 +93,7 @@ class Sistema:
             conceitos=self.consulta,
             revisoes=self.revisoes,
             foco=self.foco,
+            cursos=self.cursos,
             agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,

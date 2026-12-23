@@ -515,6 +515,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/conceitos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ligar Conceitos
+         * @description Os conceitos do módulo passam a ser exatamente estes.
+         */
+        put: operations["ligar_conceitos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais": {
         parameters: {
             query?: never;
@@ -863,6 +883,26 @@ export interface paths {
          * @description Põe uma área em foco ou a tira dele.
          */
         put: operations["mudar_foco"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/foco/curso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mudar Foco Do Curso
+         * @description Põe um curso em foco ou o tira dele.
+         */
+        put: operations["mudar_foco_do_curso"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1612,6 +1652,11 @@ export interface components {
             nome: string;
             situacao: components["schemas"]["SituacaoDeAprovacao"];
         };
+        /** ConceitosDoModuloIn */
+        ConceitosDoModuloIn: {
+            /** Conceito Ids */
+            conceito_ids: string[];
+        };
         /** ConferenciaDaEntradaOut */
         ConferenciaDaEntradaOut: {
             /** Antes Frente */
@@ -1671,6 +1716,16 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** CursoDoFocoIn */
+        CursoDoFocoIn: {
+            /**
+             * Curso Id
+             * Format: uuid
+             */
+            curso_id: string;
+            /** Em Foco */
+            em_foco: boolean;
         };
         /** CursoIn */
         CursoIn: {
@@ -1879,11 +1934,13 @@ export interface components {
         Faixa: "mal" | "mais_ou_menos" | "bem" | "dados_insuficientes";
         /**
          * FocoOut
-         * @description As áreas em foco, por nome. Vazio: os cards novos vêm de todas.
+         * @description As áreas e os cursos em foco. Os dois vazios: os cards novos vêm de todo lugar.
          */
         FocoOut: {
             /** Areas */
             areas: string[];
+            /** Cursos */
+            cursos: string[];
         };
         /**
          * Fonte
@@ -1999,6 +2056,8 @@ export interface components {
         };
         /** ModuloOut */
         ModuloOut: {
+            /** Conceito Ids */
+            conceito_ids: string[];
             /**
              * Id
              * Format: uuid
@@ -3939,6 +3998,58 @@ export interface operations {
             };
         };
     };
+    ligar_conceitos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                curso_id: string;
+                modulo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceitosDoModuloIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     adicionar_material: {
         parameters: {
             query?: never;
@@ -4920,6 +5031,55 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AreaDoFocoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    mudar_foco_do_curso: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CursoDoFocoIn"];
             };
         };
         responses: {

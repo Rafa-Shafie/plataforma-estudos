@@ -88,10 +88,10 @@ def test_por_e_tirar_uma_area_do_foco(cliente: TestClient) -> None:
     cliente.post("/api/conceitos", json={"nome": "TCP", "area": "Redes"})
 
     assert cliente.put("/api/foco", json={"area": "Redes", "em_foco": True}).status_code == 204
-    assert cliente.get("/api/foco").json() == {"areas": ["Redes"]}
+    assert cliente.get("/api/foco").json() == {"areas": ["Redes"], "cursos": []}
 
     cliente.put("/api/foco", json={"area": "Redes", "em_foco": False})
-    assert cliente.get("/api/foco").json() == {"areas": []}
+    assert cliente.get("/api/foco").json() == {"areas": [], "cursos": []}
 
     _erro(
         cliente.put("/api/foco", json={"area": "Culinária", "em_foco": True}),
@@ -445,3 +445,19 @@ def test_cards_de_conceito_que_nao_existe_e_404(cliente: TestClient) -> None:
     resposta = cliente.get("/api/conceitos/00000000-0000-0000-0000-000000000000/cards")
 
     _erro(resposta, 404, "conceito_inexistente")
+
+
+def test_ligar_conceito_ao_modulo_e_focar_o_curso(cliente: TestClient) -> None:
+    curso_id = cliente.post("/api/cursos", json={"nome": "Redes", "origem": "autoral"}).json()["id"]
+    modulos = f"/api/cursos/{curso_id}/modulos"
+    modulo_id = cliente.post(modulos, json={"nome": "Transporte"}).json()["id"]
+    inexistente = {"conceito_ids": ["00000000-0000-0000-0000-000000000999"]}
+    _erro(
+        cliente.put(f"{modulos}/{modulo_id}/conceitos", json=inexistente),
+        422,
+        "conceito_indisponivel",
+    )
+
+    foco = {"curso_id": curso_id, "em_foco": True}
+    assert cliente.put("/api/foco/curso", json=foco).status_code == 204
+    assert cliente.get("/api/foco").json() == {"areas": [], "cursos": [curso_id]}

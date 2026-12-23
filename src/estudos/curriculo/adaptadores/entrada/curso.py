@@ -23,6 +23,7 @@ class ModuloOut(BaseModel):
     nome: str
     removido: bool
     materiais: list[MaterialOut]
+    conceito_ids: list[UUID]
 
 
 class CursoOut(BaseModel):
@@ -63,6 +64,7 @@ def curso_out(curso: Curso) -> CursoOut:
                 nome=m.nome,
                 removido=m.removido,
                 materiais=[_material_out(x) for x in m.materiais],
+                conceito_ids=sorted(m.conceitos),
             )
             for m in curso.modulos
         ],

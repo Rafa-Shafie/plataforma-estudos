@@ -1,18 +1,47 @@
-"""Casos de uso do foco (ADR 0059). São atos do Rafael, só na PWA."""
+"""Casos de uso do foco (ADR 0059 e ADR 0061). Marcar é ato do Rafael, só na PWA."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from estudos.conhecimento.contratos.conceito import ConsultaDeConceitos
-from estudos.pratica.aplicacao.erros import AreaInexistente
+from estudos.curriculo.contratos.curso import ConsultaDeCursos, CursoId
+from estudos.pratica.aplicacao.erros import AreaInexistente, CursoSemFoco
 from estudos.pratica.aplicacao.portas import RepositorioDoFoco
+from estudos.pratica.dominio.foco import FocoDoMomento
+
+
+def foco_do_momento(foco: RepositorioDoFoco, cursos: ConsultaDeCursos) -> FocoDoMomento:
+    """Junta o que foi marcado com os conceitos dos cursos.
+
+    Um curso marcado que foi removido, ou virou "só acompanhar", não conta.
+    """
+    marcado = foco.obter()
+    valendo = cursos.para_o_foco(marcado.cursos)
+    return FocoDoMomento(
+        areas=marcado.areas,
+        conceitos=frozenset().union(*(c.conceito_ids for c in valendo.values())),
+        ligado=bool(marcado.areas or valendo),
+    )
+
+
+@dataclass(frozen=True)
+class FocoMarcado:
+    areas: tuple[str, ...]
+    cursos: tuple[CursoId, ...]
 
 
 class ConsultarFoco:
-    def __init__(self, *, foco: RepositorioDoFoco) -> None:
+    def __init__(self, *, foco: RepositorioDoFoco, cursos: ConsultaDeCursos) -> None:
         self._foco = foco
+        self._cursos = cursos
 
-    def executar(self) -> tuple[str, ...]:
-        return tuple(sorted(self._foco.obter().areas, key=lambda area: (area.casefold(), area)))
+    def executar(self) -> FocoMarcado:
+        marcado = self._foco.obter()
+        return FocoMarcado(
+            areas=tuple(sorted(marcado.areas, key=lambda area: (area.casefold(), area))),
+            cursos=tuple(sorted(self._cursos.para_o_foco(marcado.cursos))),
+        )
 
 
 class PorAreaEmFoco:
@@ -34,3 +63,23 @@ class TirarAreaDoFoco:
     def executar(self, *, area: str) -> None:
         """Vale também para uma área que já não existe: ela não pode ficar presa no foco."""
         self._foco.retirar(area)
+
+
+class PorCursoEmFoco:
+    def __init__(self, *, foco: RepositorioDoFoco, cursos: ConsultaDeCursos) -> None:
+        self._foco = foco
+        self._cursos = cursos
+
+    def executar(self, *, curso_id: CursoId) -> None:
+        """Repetir não muda nada."""
+        if curso_id not in self._cursos.para_o_foco([curso_id]):
+            raise CursoSemFoco
+        self._foco.incluir_curso(curso_id)
+
+
+class TirarCursoDoFoco:
+    def __init__(self, *, foco: RepositorioDoFoco) -> None:
+        self._foco = foco
+
+    def executar(self, *, curso_id: CursoId) -> None:
+        self._foco.retirar_curso(curso_id)

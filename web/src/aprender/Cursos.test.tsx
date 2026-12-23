@@ -34,8 +34,8 @@ describe("Cursos", () => {
         codigo: "DGT0284",
         nivel_alvo: "avancado",
         modulos: [
-          { id: "m1", nome: "Transporte", removido: false, materiais: [] },
-          { id: "m2", nome: "Antigo", removido: true, materiais: [] },
+          { id: "m1", nome: "Transporte", removido: false, materiais: [], conceito_ids: [] },
+          { id: "m2", nome: "Antigo", removido: true, materiais: [], conceito_ids: [] },
         ],
       }),
     );
@@ -66,7 +66,7 @@ describe("Cursos", () => {
     };
     const api = com(
       umCurso("c1", {
-        modulos: [{ id: "m1", nome: "HTTP", removido: false, materiais: [rfc] }],
+        modulos: [{ id: "m1", nome: "HTTP", removido: false, materiais: [rfc], conceito_ids: [] }],
       }),
     );
     const usuario = userEvent.setup();
@@ -86,6 +86,31 @@ describe("Cursos", () => {
       "adicionarMaterial:c1:m1:Aula:video:null",
       "removerMaterial:c1:m1:x1",
     ]);
+  });
+
+  it("liga conceitos a um módulo e põe o curso em foco", async () => {
+    const api = com(
+      umCurso("c1", {
+        nome: "Redes",
+        modulos: [{ id: "m1", nome: "HTTP", removido: false, materiais: [], conceito_ids: [] }],
+      }),
+    );
+    api.conceitos = [
+      { id: "k1", nome: "Verbos", area: "Web", situacao: "aprovado", nivel: null },
+      { id: "k2", nome: "Heap", area: "Dados", situacao: "aprovado", nivel: null },
+    ];
+    const usuario = userEvent.setup();
+    render(<Cursos api={api} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Ligar conceitos a HTTP" }));
+    await usuario.type(screen.getByLabelText("Buscar conceito ou área"), "web");
+    expect(screen.queryByRole("checkbox", { name: /Heap/ })).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole("checkbox", { name: /Verbos/ }));
+    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    await usuario.click(screen.getByRole("button", { name: "Foco em Redes" }));
+
+    expect(await screen.findByText(/sem conceito ligado/)).toBeInTheDocument();
+    expect(api.acoes).toEqual(["ligarConceitos:c1:m1:k1", "mudarFocoDoCurso:c1:true"]);
   });
 
   it("só remove o curso depois de confirmar, e o removido pode voltar", async () => {

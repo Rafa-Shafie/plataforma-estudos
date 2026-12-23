@@ -16,6 +16,7 @@ import {
   type Curso,
   type DadosDoCurso,
   type DadosDoMaterial,
+  type Foco,
   type Duvida,
   type DuvidaRegistrada,
   type AparelhoDoLembrete,
@@ -548,8 +549,21 @@ export class ApiFalsa implements Api {
 
   foco: string[] = [];
 
-  buscarFoco(): Promise<string[]> {
-    return Promise.resolve(this.foco);
+  cursosEmFoco: string[] = [];
+
+  buscarFoco(): Promise<Foco> {
+    return Promise.resolve({ areas: this.foco, cursos: this.cursosEmFoco });
+  }
+
+  mudarFocoDoCurso(cursoId: string, emFoco: boolean): Promise<void> {
+    return this.acao(`mudarFocoDoCurso:${cursoId}:${String(emFoco)}`).then(() => {
+      const outros = this.cursosEmFoco.filter((c) => c !== cursoId);
+      this.cursosEmFoco = emFoco ? [...outros, cursoId] : outros;
+    });
+  }
+
+  ligarConceitos(cursoId: string, moduloId: string, conceitoIds: string[]): Promise<void> {
+    return this.acao(`ligarConceitos:${cursoId}:${moduloId}:${conceitoIds.join(",")}`);
   }
 
   mudarFoco(area: string, emFoco: boolean): Promise<void> {

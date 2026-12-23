@@ -32,6 +32,11 @@ class ModuloRemovido(ErroDeDominio):
         super().__init__("O módulo foi removido. Restaure antes de mexer nele.")
 
 
+class CursoSoAcompanha(ErroDeDominio):
+    def __init__(self) -> None:
+        super().__init__("Este curso é só para acompanhar: não se liga a conceitos.")
+
+
 class ModuloRepetido(ErroDeDominio):
     def __init__(self) -> None:
         super().__init__("Este curso já tem um módulo com esse nome.")

@@ -187,7 +187,7 @@ export const TELAS: { nome: string; faz: string[] }[] = [
     faz: [
       "Para estudar: o que falta aprender. Você muda prioridade e andamento, ou descarta (dá para restaurar).",
       "Dúvidas: anote, resolva escrevendo o que entendeu, reabra ou descarte.",
-      "Cursos: cadastre disciplinas e cursos, com o nível que quer alcançar, os módulos em ordem e os materiais de cada um. Não cria conceito nem card. O que você remover pode voltar.",
+      "Cursos: cadastre disciplinas e cursos, com o nível que quer alcançar, os módulos em ordem e os materiais de cada um. Em cada módulo, “+ Conceitos” liga o que ele cobre; “Focar” no curso faz os cards novos virem desses conceitos (e das áreas em foco). Não cria conceito nem card. O que você remover pode voltar.",
     ],
   },
   {

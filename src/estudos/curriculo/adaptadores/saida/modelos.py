@@ -62,3 +62,12 @@ class MaterialRegistro(Base):
     tipo: Mapped[str] = mapped_column(String(10))
     endereco: Mapped[str | None] = mapped_column(String(500))
     removido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ConceitoDoModuloRegistro(Base):
+    """A ligação módulo ↔ conceito. O conceito é de outro esquema: sem chave estrangeira."""
+
+    __tablename__ = "modulo_conceito"
+
+    modulo_id: Mapped[UUID] = mapped_column(ForeignKey("curriculo.modulo.id"), primary_key=True)
+    conceito_id: Mapped[UUID] = mapped_column(primary_key=True)

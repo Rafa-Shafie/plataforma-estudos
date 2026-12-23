@@ -5,13 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { lerNivel, NIVEIS } from "../aprovacao/nivel";
 import {
   mensagemDe,
+  type ApiDeConceitos,
   type ApiDeCursos,
+  type Conceito,
   type Curso,
   type DadosDoCurso,
   type Modulo,
   type OrigemDoCurso,
 } from "../api/cliente";
 import { ChaveDeAprender } from "../Chave";
+import { ConceitosDoModulo } from "./ConceitosDoModulo";
 import { Materiais } from "./Materiais";
 
 const ORIGENS: Record<OrigemDoCurso, string> = {
@@ -19,6 +22,9 @@ const ORIGENS: Record<OrigemDoCurso, string> = {
   autoral: "Meu",
   externo: "Externo",
 };
+
+type ApiDaTela = ApiDeCursos &
+  Pick<ApiDeConceitos, "listarConceitos" | "buscarFoco" | "mudarFocoDoCurso">;
 
 type Carga =
   | { fase: "carregando" }
@@ -29,18 +35,40 @@ type Carga =
 type Executar = (acao: () => Promise<unknown>, aoDarCerto?: () => void) => void;
 
 interface Props {
-  api: ApiDeCursos;
+  api: ApiDaTela;
   ocupado: boolean;
   executar: Executar;
 }
 
-export function Cursos({ api }: { api: ApiDeCursos }) {
+export function Cursos({ api }: { api: ApiDaTela }) {
   const [carga, setCarga] = useState<Carga>({ fase: "carregando" });
   const [versao, setVersao] = useState(0);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
   const emAndamento = useRef(false);
+  const [conceitos, setConceitos] = useState<Conceito[]>([]);
+  const [emFoco, setEmFoco] = useState<string[]>([]);
+
+  // Sem a lista de conceitos ou o foco, a tela dos cursos funciona do mesmo jeito.
+  useEffect(() => {
+    let ignorar = false;
+    api.listarConceitos().then(
+      (lista) => {
+        if (!ignorar) setConceitos(lista);
+      },
+      () => undefined,
+    );
+    api.buscarFoco().then(
+      (foco) => {
+        if (!ignorar) setEmFoco(foco.cursos);
+      },
+      () => undefined,
+    );
+    return () => {
+      ignorar = true;
+    };
+  }, [api, versao]);
 
   useEffect(() => {
     let ignorar = false;
@@ -137,7 +165,13 @@ export function Cursos({ api }: { api: ApiDeCursos }) {
         </p>
       )}
       {presentes.map((curso) => (
-        <CartaoDoCurso key={curso.id} curso={curso} {...props} />
+        <CartaoDoCurso
+          key={curso.id}
+          curso={curso}
+          conceitos={conceitos}
+          emFoco={emFoco.includes(curso.id)}
+          {...props}
+        />
       ))}
       {removidos.length > 0 && (
         <details className="descartados">
@@ -165,12 +199,15 @@ export function Cursos({ api }: { api: ApiDeCursos }) {
   );
 }
 
-function CartaoDoCurso({ curso, api, ocupado, executar }: Props & { curso: Curso }) {
+type PropsDoCartao = Props & { curso: Curso; conceitos: Conceito[]; emFoco: boolean };
+
+function CartaoDoCurso({ curso, conceitos, emFoco, api, ocupado, executar }: PropsDoCartao) {
   const [editando, setEditando] = useState(false);
   const [removendo, setRemovendo] = useState(false);
   const [modulo, setModulo] = useState("");
   const presentes = curso.modulos.filter((m) => !m.removido);
   const removidos = curso.modulos.filter((m) => m.removido);
+  const semConceito = presentes.every((m) => m.conceito_ids.length === 0);
 
   if (editando) {
     return (
@@ -195,8 +232,29 @@ function CartaoDoCurso({ curso, api, ocupado, executar }: Props & { curso: Curso
 
   return (
     <article className="grupo" aria-label={curso.nome}>
-      <h2 className="nome-do-curso">{curso.nome}</h2>
+      <div className="cabeca-da-area cabeca-do-curso">
+        <h2 className="nome-do-curso">{curso.nome}</h2>
+        {!curso.so_acompanhar && (
+          <button
+            type="button"
+            className="focar"
+            aria-pressed={emFoco}
+            aria-label={`Foco em ${curso.nome}`}
+            disabled={ocupado}
+            onClick={() => {
+              executar(() => api.mudarFocoDoCurso(curso.id, !emFoco));
+            }}
+          >
+            {emFoco ? "Em foco" : "Focar"}
+          </button>
+        )}
+      </div>
       <p className="dica">{resumo(curso)}</p>
+      {emFoco && semConceito && (
+        <p className="dica">
+          Este curso está em foco, mas sem conceito ligado: nenhum card novo vem dele.
+        </p>
+      )}
       {presentes.length > 0 && (
         <ol className="modulos">
           {presentes.map((item) => (
@@ -204,6 +262,7 @@ function CartaoDoCurso({ curso, api, ocupado, executar }: Props & { curso: Curso
               key={item.id}
               cursoId={curso.id}
               modulo={item}
+              conceitos={curso.so_acompanhar ? null : conceitos}
               api={api}
               ocupado={ocupado}
               executar={executar}
@@ -318,9 +377,15 @@ function resumo(curso: Curso): string {
   return partes.join(" · ");
 }
 
-type PropsDoModulo = Props & { cursoId: string; modulo: Modulo };
+type PropsDoModulo = Props & {
+  cursoId: string;
+  modulo: Modulo;
+  /** null: o curso é só para acompanhar e não se liga a conceitos. */
+  conceitos: Conceito[] | null;
+};
 
-function ItemDeModulo({ cursoId, modulo, api, ocupado, executar }: PropsDoModulo) {
+function ItemDeModulo(props: PropsDoModulo) {
+  const { cursoId, modulo, conceitos, api, ocupado, executar } = props;
   const [nome, setNome] = useState<string | null>(null);
 
   if (nome !== null) {
@@ -399,6 +464,16 @@ function ItemDeModulo({ cursoId, modulo, api, ocupado, executar }: PropsDoModulo
         ocupado={ocupado}
         executar={executar}
       />
+      {conceitos !== null && (
+        <ConceitosDoModulo
+          modulo={modulo}
+          conceitos={conceitos}
+          ocupado={ocupado}
+          salvar={(ids, aoDarCerto) => {
+            executar(() => api.ligarConceitos(cursoId, modulo.id, ids), aoDarCerto);
+          }}
+        />
+      )}
     </li>
   );
 }

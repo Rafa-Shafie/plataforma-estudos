@@ -1026,6 +1026,23 @@
         "title": "ConceitoOut",
         "type": "object"
       },
+      "ConceitosDoModuloIn": {
+        "properties": {
+          "conceito_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Conceito Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conceito_ids"
+        ],
+        "title": "ConceitosDoModuloIn",
+        "type": "object"
+      },
       "ConferenciaDaEntradaOut": {
         "properties": {
           "antes_frente": {
@@ -1191,6 +1208,25 @@
           "id"
         ],
         "title": "CriadoOut",
+        "type": "object"
+      },
+      "CursoDoFocoIn": {
+        "properties": {
+          "curso_id": {
+            "format": "uuid",
+            "title": "Curso Id",
+            "type": "string"
+          },
+          "em_foco": {
+            "title": "Em Foco",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "curso_id",
+          "em_foco"
+        ],
+        "title": "CursoDoFocoIn",
         "type": "object"
       },
       "CursoIn": {
@@ -1754,7 +1790,7 @@
         "type": "string"
       },
       "FocoOut": {
-        "description": "As áreas em foco, por nome. Vazio: os cards novos vêm de todas.",
+        "description": "As áreas e os cursos em foco. Os dois vazios: os cards novos vêm de todo lugar.",
         "properties": {
           "areas": {
             "items": {
@@ -1762,10 +1798,19 @@
             },
             "title": "Areas",
             "type": "array"
+          },
+          "cursos": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Cursos",
+            "type": "array"
           }
         },
         "required": [
-          "areas"
+          "areas",
+          "cursos"
         ],
         "title": "FocoOut",
         "type": "object"
@@ -2051,6 +2096,14 @@
       },
       "ModuloOut": {
         "properties": {
+          "conceito_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Conceito Ids",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2076,7 +2129,8 @@
           "id",
           "nome",
           "removido",
-          "materiais"
+          "materiais",
+          "conceito_ids"
         ],
         "title": "ModuloOut",
         "type": "object"
@@ -4984,6 +5038,83 @@
         ]
       }
     },
+    "/api/cursos/{curso_id}/modulos/{modulo_id}/conceitos": {
+      "put": {
+        "description": "Os conceitos do módulo passam a ser exatamente estes.",
+        "operationId": "ligar_conceitos",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "curso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Curso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "modulo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Modulo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConceitosDoModuloIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Ligar Conceitos",
+        "tags": [
+          "Currículo"
+        ]
+      }
+    },
     "/api/cursos/{curso_id}/modulos/{modulo_id}/materiais": {
       "post": {
         "operationId": "adicionar_material",
@@ -6289,6 +6420,61 @@
           }
         },
         "summary": "Mudar Foco",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/foco/curso": {
+      "put": {
+        "description": "Põe um curso em foco ou o tira dele.",
+        "operationId": "mudar_foco_do_curso",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CursoDoFocoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Mudar Foco Do Curso",
         "tags": [
           "Prática"
         ]

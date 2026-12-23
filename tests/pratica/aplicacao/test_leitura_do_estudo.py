@@ -65,6 +65,7 @@ def _revisoes(cenario: Cenario) -> ConsultarRevisoes:
         revisoes=cenario.revisoes,
         conceitos=cenario.conceitos,
         foco=cenario.foco,
+        cursos=cenario.cursos,
         relogio=cenario.relogio,
         parametros=cenario.parametros,
     )

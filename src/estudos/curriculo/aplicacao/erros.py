@@ -28,6 +28,11 @@ class CursoGrandeDemais(ErroDeAplicacao):
         )
 
 
+class ConceitoIndisponivel(ErroDeAplicacao):
+    def __init__(self) -> None:
+        super().__init__("Um dos conceitos não existe ou foi descartado.")
+
+
 class CursoRepetido(ErroDeAplicacao):
     def __init__(self) -> None:
         super().__init__("Já existe um curso com esse nome.")

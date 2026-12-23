@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from estudos.conhecimento.contratos.conceito import NivelDoConceito
+from estudos.conhecimento.contratos.conceito import ConceitoId, NivelDoConceito
 from estudos.curriculo.adaptadores.entrada.curso import CursoOut, curso_out
 from estudos.curriculo.aplicacao.cursos import (
     AdicionarMaterial,
@@ -18,6 +18,7 @@ from estudos.curriculo.aplicacao.cursos import (
     CriarCurso,
     EditarCurso,
     EditarMaterial,
+    LigarConceitos,
     ListarCursos,
     RemoverCurso,
     RemoverMaterial,
@@ -28,6 +29,7 @@ from estudos.curriculo.aplicacao.cursos import (
     RestaurarModulo,
 )
 from estudos.curriculo.aplicacao.erros import (
+    ConceitoIndisponivel,
     CursoNaoEncontrado,
     CursoRepetido,
     MaterialNaoEncontrado,
@@ -43,6 +45,7 @@ from estudos.curriculo.dominio.curso import (
 from estudos.curriculo.dominio.erros import (
     CursoInvalido,
     CursoRemovido,
+    CursoSoAcompanha,
     DadoPessoalNoCurso,
     EnderecoInvalido,
     MaterialRepetido,
@@ -57,6 +60,8 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     CursoRepetido: 409,
     ModuloRepetido: 409,
     CursoRemovido: 409,
+    CursoSoAcompanha: 409,
+    ConceitoIndisponivel: 422,
     CursoInvalido: 422,
     MaterialNaoEncontrado: 404,
     MaterialRepetido: 409,
@@ -93,6 +98,8 @@ class CasosDeUsoDeCurriculo(Protocol):
 
     def restaurar_material(self) -> RestaurarMaterial: ...
 
+    def ligar_conceitos(self) -> LigarConceitos: ...
+
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDeCurriculo]]
 
@@ -113,6 +120,10 @@ class MaterialIn(BaseModel):
     titulo: str
     tipo: TipoDeMaterial
     endereco: str | None = None
+
+
+class ConceitosDoModuloIn(BaseModel):
+    conceito_ids: list[UUID]
 
 
 class CriadoOut(BaseModel):
@@ -234,6 +245,16 @@ def criar_router(transacao: Transacao) -> APIRouter:
                 curso_id=CursoId(curso_id),
                 modulo_id=ModuloId(modulo_id),
                 material_id=MaterialId(material_id),
+            )
+
+    @router.put("/cursos/{curso_id}/modulos/{modulo_id}/conceitos", status_code=204)
+    def ligar_conceitos(curso_id: UUID, modulo_id: UUID, pedido: ConceitosDoModuloIn) -> None:
+        """Os conceitos do módulo passam a ser exatamente estes."""
+        with transacao() as casos:
+            casos.ligar_conceitos().executar(
+                curso_id=CursoId(curso_id),
+                modulo_id=ModuloId(modulo_id),
+                conceito_ids=[ConceitoId(c) for c in pedido.conceito_ids],
             )
 
     return router

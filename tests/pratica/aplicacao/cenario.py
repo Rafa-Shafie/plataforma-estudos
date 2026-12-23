@@ -32,6 +32,7 @@ from tests.fakes.comum import GeradorDeIdsSequencial, PublicadorEmMemoria, Relog
 from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
     ConsultaDeConceitosFalsa,
+    ConsultaDeCursosFalsa,
     FontesDosCardsEmMemoria,
     RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
@@ -52,6 +53,7 @@ class Cenario:
         self.agendador = AgendadorDeTeste()
         self.politica = RepositorioDaPoliticaEmMemoria()
         self.foco = RepositorioDoFocoEmMemoria()
+        self.cursos = ConsultaDeCursosFalsa()
         self.fontes = FontesDosCardsEmMemoria()
         self.conceitos = ConsultaDeConceitosFalsa(self.ids)
         self.publicador = PublicadorEmMemoria()
@@ -178,6 +180,7 @@ class Cenario:
             conceitos=self.conceitos,
             revisoes=self.revisoes,
             foco=self.foco,
+            cursos=self.cursos,
             agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,
