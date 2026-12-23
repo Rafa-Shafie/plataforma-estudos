@@ -12,7 +12,7 @@ Em 2026-12-23 há 46 revisões no histórico e 42 cards ativos. Não dá para es
 ### Relação entre conceitos
 1. **Só pré-requisito** ("A precisa de B"). É a única relação que muda o que a plataforma faz. "Parte de", "relacionado", "ponte" e "explica" entram quando tiverem uso.
 2. A relação é do Conhecimento, entre conceitos não descartados. Um conceito não precisa de si mesmo, direta nem indiretamente: a plataforma recusa o ciclo.
-3. **O assistente liga e a ligação entra direto.** Duas ferramentas do MCP: `ligar_prerequisitos` e `consultar_prerequisitos`. O Rafael liga e tira pela tela do conceito, com volta; o que ele tirou o assistente não recria. Como nas ADRs 0060 e 0061, diverge do adendo (tudo nasce proposto): uma ligação errada não apaga nada nem muda agenda já calculada.
+3. **O assistente liga e a ligação entra direto.** Duas ferramentas do MCP: `registrar_prerequisitos` e `consultar_prerequisitos`. O Rafael liga e tira pela tela do conceito, com volta; o que ele tirou o assistente não recria. Como nas ADRs 0060 e 0061, diverge do adendo (tudo nasce proposto): uma ligação errada não apaga nada nem muda agenda já calculada.
 4. Fica no Postgres. **Sem Neo4j neste corte:** com centenas de conceitos, consulta recursiva basta (briefing, seção 4).
 
 ### Nível de evidência
