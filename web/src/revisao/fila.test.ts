@@ -21,6 +21,7 @@ function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     dia_de_estudo: "2026-12-02",
     vencidos: [],
     novos: [],
+    aquecimento: [],
     aguardando: 0,
     proximo_vencimento: null,
     novos_hoje: 0,
@@ -44,7 +45,7 @@ describe("reduzir", () => {
         carregada(umaSessao({ vencidos: [umCard("a"), umCard("b")] })),
         { tipo: "revelar" },
         { tipo: "enviando" },
-        { tipo: "respondido" },
+        { tipo: "respondido", nota: "bom" },
         { tipo: "revelar" },
         { tipo: "desfeito", card: umCard("a") },
       );
@@ -149,7 +150,7 @@ describe("reduzir", () => {
       carregada(umaSessao({ vencidos: [umCard("a"), umCard("b")] })),
       { tipo: "revelar" },
       { tipo: "enviando" },
-      { tipo: "respondido" },
+      { tipo: "respondido", nota: "bom" },
     );
 
     expect(estado).toMatchObject({
@@ -168,7 +169,7 @@ describe("reduzir", () => {
       carregada(umaSessao({ vencidos: [umCard("a")] })),
       { tipo: "revelar" },
       { tipo: "enviando" },
-      { tipo: "respondido" },
+      { tipo: "respondido", nota: "bom" },
     );
 
     expect(estado).toEqual({ fase: "carregando", feitos: 1 });
@@ -198,7 +199,7 @@ describe("reduzir", () => {
       { tipo: "revelar" },
     );
 
-    expect(reduzir(revelado, { tipo: "respondido" })).toBe(revelado);
+    expect(reduzir(revelado, { tipo: "respondido", nota: "bom" })).toBe(revelado);
   });
 
   it("recarregar não interrompe uma revisão em andamento", () => {

@@ -398,6 +398,8 @@ class CasosDeUso:
             revisoes=self._portas.revisoes,
             foco=self._portas.foco,
             cursos=self._consulta_de_cursos,
+            prerequisitos=self.consultar_prerequisitos(),
+            tentativas=self._portas.tentativas,
             agendador=self._portas.agendador,
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,

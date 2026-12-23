@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
 
-import {
-  mensagemDe,
-  type ApiDeRevisao,
-  type CardParaRevisar,
-  type Confianca,
-  type Nota,
-} from "../api/cliente";
+import { mensagemDe, type ApiDeRevisao, type Confianca, type Nota } from "../api/cliente";
 import { alternativasDe, embaralhar } from "../cards/detalhes";
 import { Icone } from "../Icones";
 import { contar } from "../texto";
-import { descreverEspera, estadoInicial, reduzir, type Novos } from "./fila";
+import { jaPulou, lembrarQuePulou } from "./aquecimento";
+import { descreverEspera, estadoInicial, reduzir, type CardNaFila, type Novos } from "./fila";
 import { formatarIntervalo } from "./previa";
 
 const NOTAS: readonly { nota: Nota; rotulo: string; tecla: string }[] = [
@@ -32,9 +27,14 @@ const CONFIANCAS: readonly { confianca: Confianca; rotulo: string; tecla: string
 /** A última resposta dada, enquanto dá para desfazê-la (ADR 0032). */
 interface Ultima {
   revisaoId: string;
-  card: CardParaRevisar;
+  card: CardNaFila;
   nota: Nota;
 }
+
+const MOTIVOS = {
+  nao_testado: "ainda não testado",
+  errou: "você errou na última vez",
+} as const;
 
 const relogioDoNavegador = (): Date => new Date();
 const UMA_HORA = 60 * 60_000;
@@ -61,12 +61,22 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
     despachar({ tipo: "parar" });
   }, []);
 
+  const diaDaSessao = useRef("");
+  const pularAquecimento = useCallback(() => {
+    lembrarQuePulou(diaDaSessao.current);
+    despachar({ tipo: "pular-aquecimento" });
+  }, []);
+
   useEffect(() => {
     if (estado.fase !== "carregando") return;
     let ignorar = false;
     api.buscarSessao(continuando).then(
       (sessao) => {
-        if (!ignorar) despachar({ tipo: "sessao-carregada", sessao });
+        if (ignorar) return;
+        // Pulado uma vez, o aquecimento não volta no mesmo dia de estudo.
+        const semPulado = jaPulou(sessao.dia_de_estudo) ? { ...sessao, aquecimento: [] } : sessao;
+        diaDaSessao.current = sessao.dia_de_estudo;
+        despachar({ tipo: "sessao-carregada", sessao: semPulado });
       },
       (erro: unknown) => {
         if (!ignorar) despachar({ tipo: "falhou-ao-carregar", mensagem: mensagemDe(erro) });
@@ -92,12 +102,12 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
       if (card === undefined || !revelado || emEnvio.current) return;
       emEnvio.current = true;
       despachar({ tipo: "enviando" });
-      api.responder(card.card_id, nota, confianca ?? undefined).then(
+      api.responder(card.card_id, nota, confianca ?? undefined, card.doAquecimento).then(
         (resposta) => {
           emEnvio.current = false;
           setErroAoDesfazer(null);
           setUltima({ revisaoId: resposta.revisao_id, card, nota });
-          despachar({ tipo: "respondido" });
+          despachar({ tipo: "respondido", nota });
         },
         (erro: unknown) => {
           emEnvio.current = false;
@@ -313,6 +323,23 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
         </Aguardando>
       )}
 
+      {card?.doAquecimento === true && estado.fase === "revisando" && (
+        <div className="aquecimento">
+          <p>
+            <strong>Aquecimento</strong> ·{" "}
+            {contar(
+              estado.fila.filter((c) => c.doAquecimento).length,
+              "card de pré-requisito",
+              "cards de pré-requisitos",
+            )}{" "}
+            antes da revisão.
+          </p>
+          <button type="button" disabled={enviando} onClick={pularAquecimento}>
+            Pular aquecimento
+          </button>
+        </div>
+      )}
+
       {card !== undefined && (
         <CardDaVez
           key={card.card_id}
@@ -356,7 +383,7 @@ function ContinuarComNovos({ novos, aoContinuar }: { novos: Novos; aoContinuar: 
 }
 
 interface PropsDoCard {
-  card: CardParaRevisar;
+  card: CardNaFila;
   /** Muda a ordem das alternativas de um dia para o outro. */
   dia: string;
   revelado: boolean;
@@ -391,6 +418,18 @@ function CardDaVez(props: PropsDoCard) {
         <p className="pedido-de-explicacao">Explique com as suas palavras:</p>
       )}
       <p className="nome-do-conceito">{card.conceito}</p>
+      {card.atencao !== undefined && card.atencao.length > 0 && (
+        <p className="trava-leve">
+          Antes deste assunto:{" "}
+          {card.atencao.map((a, i) => (
+            <span key={a.conceito_id}>
+              {i > 0 && ", "}
+              <strong>{a.nome}</strong> ({MOTIVOS[a.motivo]})
+            </span>
+          ))}
+          .
+        </p>
+      )}
       <p className="frente">{card.frente}</p>
       {eMultipla && (
         <ol className="alternativas" aria-label="Alternativas">

@@ -34,9 +34,11 @@ from tests.pratica.aplicacao.fakes import (
     ConsultaDeConceitosFalsa,
     ConsultaDeCursosFalsa,
     FontesDosCardsEmMemoria,
+    PrerequisitosFalsos,
     RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
     RepositorioDeRevisoesEmMemoria,
+    RepositorioDeTentativasEmMemoria,
     RepositorioDoFocoEmMemoria,
 )
 
@@ -55,6 +57,8 @@ class Cenario:
         self.foco = RepositorioDoFocoEmMemoria()
         self.cursos = ConsultaDeCursosFalsa()
         self.fontes = FontesDosCardsEmMemoria()
+        self.prerequisitos = PrerequisitosFalsos()
+        self.tentativas = RepositorioDeTentativasEmMemoria()
         self.conceitos = ConsultaDeConceitosFalsa(self.ids)
         self.publicador = PublicadorEmMemoria()
         self.parametros = ParametrosDeRevisao(
@@ -181,6 +185,8 @@ class Cenario:
             revisoes=self.revisoes,
             foco=self.foco,
             cursos=self.cursos,
+            prerequisitos=self.prerequisitos,
+            tentativas=self.tentativas,
             agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,

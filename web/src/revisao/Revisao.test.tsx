@@ -32,6 +32,7 @@ function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     dia_de_estudo: "2026-12-02",
     vencidos: [],
     novos: [],
+    aquecimento: [],
     aguardando: 0,
     proximo_vencimento: null,
     novos_hoje: 0,
@@ -74,10 +75,18 @@ class ApiFalsa implements ApiDeRevisao {
     return Promise.resolve();
   }
 
-  responder(cardId: string, nota: Nota, confianca?: Confianca): Promise<Resposta> {
+  readonly doAquecimento: string[] = [];
+
+  responder(
+    cardId: string,
+    nota: Nota,
+    confianca?: Confianca,
+    aquecimento?: boolean,
+  ): Promise<Resposta> {
     const falha = this.falhasAoResponder.shift();
     if (falha !== undefined) return Promise.reject(new ErroDaApi(falha));
     this.respostas.push({ cardId, nota, confianca });
+    if (aquecimento === true) this.doAquecimento.push(cardId);
     return Promise.resolve({
       revisao_id: `revisao-${String(this.respostas.length)}`,
       vence_em: "2026-12-05T12:00:00-03:00",
@@ -765,5 +774,72 @@ describe("Revisao de múltipla escolha e de termo (ADR 0056)", () => {
     expect(screen.getByText("Uma chave evita aplicar duas vezes.")).toBeInTheDocument();
     expect(screen.getByText("Pagamentos.")).toBeInTheDocument();
     expect(screen.queryByText("sugerido")).not.toBeInTheDocument();
+  });
+});
+
+describe("aquecimento (ADR 0062)", () => {
+  const sessao = () => umaSessao({ aquecimento: [umCard("base")], vencidos: [umCard("assunto")] });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("vem antes da fila e a resposta vai marcada", async () => {
+    const api = new ApiFalsa(sessao());
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+
+    expect(await screen.findByText("base")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Pular aquecimento" })).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+
+    expect(await screen.findByText("assunto")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pular aquecimento" })).not.toBeInTheDocument();
+    expect(api.doAquecimento).toEqual(["id-base"]);
+  });
+
+  it("pulado, não volta no mesmo dia", async () => {
+    const api = new ApiFalsa(sessao());
+    const usuario = userEvent.setup();
+    const { unmount } = render(<Revisao api={api} />);
+
+    await usuario.click(await screen.findByRole("button", { name: "Pular aquecimento" }));
+    expect(screen.getByText("assunto")).toBeInTheDocument();
+    expect(api.respostas).toEqual([]);
+
+    unmount();
+    render(<Revisao api={api} />);
+    expect(await screen.findByText("assunto")).toBeInTheDocument();
+    expect(screen.queryByText("base")).not.toBeInTheDocument();
+  });
+
+  it("avisa do pré-requisito e tira o aviso quando ele é acertado", async () => {
+    const aviso = { conceito_id: "base", nome: "Árvore", motivo: "errou" as const };
+    const api = new ApiFalsa(
+      umaSessao({
+        vencidos: [
+          { ...umCard("da base"), conceito_id: "base" },
+          { ...umCard("assunto"), atencao: [aviso] },
+        ],
+      }),
+    );
+    const usuario = userEvent.setup();
+    render(<Revisao api={api} />);
+    await screen.findByText("da base");
+    await usuario.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    await usuario.click(screen.getByRole("button", { name: /bom/i }));
+
+    expect(await screen.findByText("assunto")).toBeInTheDocument();
+    expect(screen.queryByText(/Antes deste assunto/)).not.toBeInTheDocument();
+  });
+
+  it("mostra o aviso com o nome", async () => {
+    const atencao = [{ conceito_id: "x", nome: "Árvore", motivo: "nao_testado" as const }];
+    const api = new ApiFalsa(umaSessao({ novos: [{ ...umCard("assunto"), atencao }] }));
+    render(<Revisao api={api} />);
+
+    const aviso = await screen.findByText(/Antes deste assunto/);
+    expect(aviso).toHaveTextContent("Árvore (ainda não testado)");
   });
 });

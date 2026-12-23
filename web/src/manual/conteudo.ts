@@ -192,6 +192,8 @@ export const TELAS: { nome: string; faz: string[] }[] = [
     faz: [
       "Antes de ver a resposta, marque a confiança (opcional); depois dê a nota. Cada botão diz em quanto tempo o card volta.",
       "Desfazer anula a última resposta.",
+      "Aquecimento: antes da fila, até 5 cards por dia de pré-requisitos do que você vai revisar. Vale como revisão e dá para pular.",
+      "Se um pré-requisito nunca foi testado ou você errou na última vez, o card avisa com o nome. Nada é bloqueado.",
       "Múltipla escolha: toque numa alternativa para ver a resposta; o app sugere “Errei” se você errou ou pulou, mas a nota é sua. Termo: explique com as suas palavras e depois veja as três camadas.",
       "“Está errado” tira o card da revisão sem apagar.",
       "“Não quero este assunto” tira da revisão todos os cards do conceito; dá para trazer de volta em Conceitos.",

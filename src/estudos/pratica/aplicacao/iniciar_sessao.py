@@ -13,12 +13,15 @@ from estudos.conhecimento.contratos.conceito import (
     ConsultaDeConceitos,
     ResumoDeConceito,
 )
+from estudos.conhecimento.contratos.prerequisito import ConsultaDePrerequisitos
 from estudos.curriculo.contratos.curso import ConsultaDeCursos
+from estudos.pratica.aplicacao.aquecimento import Atencao, MontarAquecimento
 from estudos.pratica.aplicacao.foco import foco_do_momento
 from estudos.pratica.aplicacao.portas import (
     Agendador,
     RepositorioDeCards,
     RepositorioDeRevisoes,
+    RepositorioDeTentativas,
     RepositorioDoFoco,
 )
 from estudos.pratica.contratos.card import CardId
@@ -41,6 +44,8 @@ class CardParaRevisar:
     detalhes: Mapping[str, Any] = field(default_factory=dict)
     conceito: str = ""
     """O nome do conceito do card, para o Rafael saber de que assunto é."""
+    atencao: tuple[Atencao, ...] = ()
+    """Os pré-requisitos do conceito que pedem aviso (ADR 0062). Não bloqueia nada."""
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,8 @@ class SessaoDeRevisao:
     ha_mais_novos: bool
     aguardando: int = 0
     proximo_vencimento: datetime | None = None
+    aquecimento: tuple[CardParaRevisar, ...] = ()
+    """Até 5 cards de pré-requisitos, para antes da fila; pode ser pulado (ADR 0062)."""
 
     @property
     def cards(self) -> tuple[CardParaRevisar, ...]:
@@ -79,6 +86,8 @@ class IniciarSessao:
         revisoes: RepositorioDeRevisoes,
         foco: RepositorioDoFoco,
         cursos: ConsultaDeCursos,
+        prerequisitos: ConsultaDePrerequisitos,
+        tentativas: RepositorioDeTentativas,
         agendador: Agendador,
         relogio: Relogio,
         parametros: ParametrosDeRevisao,
@@ -91,6 +100,13 @@ class IniciarSessao:
         self._agendador = agendador
         self._relogio = relogio
         self._parametros = parametros
+        self._aquecimento = MontarAquecimento(
+            cards=cards,
+            revisoes=revisoes,
+            tentativas=tentativas,
+            prerequisitos=prerequisitos,
+            conceitos=conceitos,
+        )
 
     def executar(self, *, continuar: bool = False) -> SessaoDeRevisao:
         """Vencidos nunca são cortados; a meta vale só para cards novos (ADRs 0018 e 0048)."""
@@ -108,14 +124,37 @@ class IniciarSessao:
             agora=agora, fim_do_dia_de_estudo=fim_do_dia
         )
 
-        nomes = self._conceitos.resumos({c.conceito_id for c in (*vencidos, *novos)})
+        aquecimento = self._aquecimento.executar(fila=(*vencidos, *novos), dia=dia)
+
+        nomes = self._conceitos.resumos(
+            {c.conceito_id for c in (*vencidos, *novos, *aquecimento.cards)}
+        )
 
         return SessaoDeRevisao(
             dia_de_estudo=dia,
-            vencidos=tuple(
-                self._para_revisar(card, agora, nomes, e_novo=False) for card in vencidos
+            aquecimento=tuple(
+                self._para_revisar(card, agora, nomes, e_novo=False) for card in aquecimento.cards
             ),
-            novos=tuple(self._para_revisar(card, agora, nomes, e_novo=True) for card in novos),
+            vencidos=tuple(
+                self._para_revisar(
+                    card,
+                    agora,
+                    nomes,
+                    e_novo=False,
+                    atencao=aquecimento.atencoes.get(card.conceito_id, ()),
+                )
+                for card in vencidos
+            ),
+            novos=tuple(
+                self._para_revisar(
+                    card,
+                    agora,
+                    nomes,
+                    e_novo=True,
+                    atencao=aquecimento.atencoes.get(card.conceito_id, ()),
+                )
+                for card in novos
+            ),
             novos_hoje=ja_iniciados_hoje,
             meta_de_novos=self._parametros.meta_de_novos_por_dia,
             ha_mais_novos=ha_mais_novos,
@@ -157,6 +196,7 @@ class IniciarSessao:
         nomes: Mapping[ConceitoId, ResumoDeConceito],
         *,
         e_novo: bool,
+        atencao: tuple[Atencao, ...] = (),
     ) -> CardParaRevisar:
         agendas = self._agendador.previa(card.agenda, agora)
         return CardParaRevisar(
@@ -169,4 +209,5 @@ class IniciarSessao:
             detalhes=card.conteudo.detalhes,
             conceito=nomes[card.conceito_id].nome if card.conceito_id in nomes else "",
             previa={nota: agenda.vence_em - agora for nota, agenda in agendas.items()},
+            atencao=atencao,
         )

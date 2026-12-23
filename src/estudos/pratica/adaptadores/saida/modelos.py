@@ -147,6 +147,7 @@ class RevisaoRegistro(Base):
     agenda_anterior_por_dia: Mapped[bool | None] = mapped_column(Boolean)
     agenda_anterior_dados: Mapped[str | None] = mapped_column(Text)
     anulada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    aquecimento: Mapped[bool] = mapped_column(Boolean, server_default=false())
 
 
 class DuvidaRegistro(Base):

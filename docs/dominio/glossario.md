@@ -76,9 +76,9 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Aguardando** | Card que ainda vence hoje, mais tarde: em geral um card errado, que volta em minutos (agenda por hora). Quando a fila acaba, a sessão espera por ele, como no Anki. | PRA |
 | **Agendador** | Porta que decide quando revisar de novo (FSRS por trás). | PRA |
 | **Sessão** | Período de estudo: aquecimento, revisões e novidades, dentro do orçamento. | PRA |
-| **Aquecimento** | 3 a 5 minutos de recuperação dos pré-requisitos antes de estudar um assunto. | PRA |
+| **Aquecimento** | Recuperação dos pré-requisitos antes da revisão do dia: até 5 cards por dia, dos pré-requisitos diretos do que está na fila, só cards já respondidos. Pode ser pulado e vale como revisão (ADR 0062). | PRA |
 | **Sondagem** | Pergunta sobre conceito ainda não testado, misturada ao aquecimento ou à revisão, para gerar evidência. | PRA |
-| **Trava leve** | Aviso e sugestão de reforço quando um pré-requisito está fraco. Nunca bloqueia. | PRA |
+| **Trava leve** | Aviso no card quando um pré-requisito nunca foi testado ou teve "errei" na última resposta, com o nome. Nunca bloqueia (ADR 0062). | PRA |
 | **Orçamento diário** | Teto fixo de revisões por dia; a plataforma escolhe as de maior valor. | PRA |
 | **Meta de retenção** | Percentual de lembrança desejado por importância (central ~90%, periférico ~80%). | PRA |
 | **Intercalação** | Misturar assuntos na mesma sessão em vez de agrupá-los. | PRA |

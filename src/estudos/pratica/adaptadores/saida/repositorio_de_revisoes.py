@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date
 
 from sqlalchemy import func, select, update
@@ -41,6 +41,7 @@ class RepositorioDeRevisoesPostgres:
                 agenda_anterior_por_dia=None if agenda is None else agenda.por_dia,
                 agenda_anterior_dados=None if agenda is None else agenda.dados_do_algoritmo,
                 anulada_em=revisao.anulada_em,
+                aquecimento=revisao.aquecimento,
             )
         )
         self._sessao.flush()
@@ -66,6 +67,34 @@ class RepositorioDeRevisoesPostgres:
             .values(anulada_em=revisao.anulada_em)
         )
         self._sessao.flush()
+
+    def contar_aquecimentos_no_dia(self, dia_de_estudo: date) -> int:
+        consulta = (
+            select(func.count())
+            .select_from(RevisaoRegistro)
+            .where(
+                RevisaoRegistro.aquecimento.is_(True),
+                RevisaoRegistro.dia_de_estudo == dia_de_estudo,
+                RevisaoRegistro.anulada_em.is_(None),
+            )
+        )
+        return self._sessao.execute(consulta).scalar_one()
+
+    def ultimas_dos_conceitos(self, conceito_ids: Collection[ConceitoId]) -> Sequence[Revisao]:
+        consulta = (
+            select(RevisaoRegistro)
+            .where(
+                RevisaoRegistro.conceito_id.in_(list(conceito_ids)),
+                RevisaoRegistro.anulada_em.is_(None),
+            )
+            .distinct(RevisaoRegistro.card_id)
+            .order_by(
+                RevisaoRegistro.card_id,
+                RevisaoRegistro.revisada_em.desc(),
+                RevisaoRegistro.id.desc(),
+            )
+        )
+        return [_para_dominio(registro) for registro in self._sessao.scalars(consulta)]
 
     def contar_novas_no_dia(self, dia_de_estudo: date) -> int:
         consulta = (
@@ -109,6 +138,7 @@ def _para_dominio(registro: RevisaoRegistro) -> Revisao:
         confianca=None if registro.confianca is None else Confianca(registro.confianca),
         agenda_anterior=_agenda_anterior(registro),
         anulada_em=registro.anulada_em,
+        aquecimento=registro.aquecimento,
     )
 
 

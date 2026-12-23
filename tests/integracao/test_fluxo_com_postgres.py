@@ -14,8 +14,12 @@ from estudos.compartilhado.evento import EventoDeDominio, PublicadorDeEventos
 from estudos.conhecimento.adaptadores.saida.repositorio_de_conceitos import (
     RepositorioDeConceitosPostgres,
 )
+from estudos.conhecimento.adaptadores.saida.repositorio_de_prerequisitos import (
+    RepositorioDePrerequisitosPostgres,
+)
 from estudos.conhecimento.aplicacao.consulta_de_conceitos import ConsultaDeConceitosPeloRepositorio
 from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
+from estudos.conhecimento.aplicacao.prerequisitos import ConsultarPrerequisitos, LigarPrerequisito
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.curriculo.adaptadores.saida.repositorio_de_cursos import RepositorioDeCursosPostgres
 from estudos.curriculo.aplicacao.consultas import ConsultaDeCursosPeloRepositorio
@@ -24,6 +28,9 @@ from estudos.pratica.adaptadores.saida.agendador_fsrs import AgendadorFsrs
 from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDeCardsPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
+)
+from estudos.pratica.adaptadores.saida.repositorio_de_tentativas import (
+    RepositorioDeTentativasPostgres,
 )
 from estudos.pratica.adaptadores.saida.repositorio_do_foco import RepositorioDoFocoPostgres
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard
@@ -61,6 +68,10 @@ class Sistema:
         self.cards = RepositorioDeCardsPostgres(sessao)
         self.revisoes = RepositorioDeRevisoesPostgres(sessao)
         self.foco = RepositorioDoFocoPostgres(sessao)
+        self.tentativas = RepositorioDeTentativasPostgres(sessao)
+        self.prerequisitos = ConsultarPrerequisitos(
+            prerequisitos=RepositorioDePrerequisitosPostgres(sessao), conceitos=self.conceitos
+        )
         self.cursos = ConsultaDeCursosPeloRepositorio(cursos=RepositorioDeCursosPostgres(sessao))
         self.consulta = ConsultaDeConceitosPeloRepositorio(conceitos=self.conceitos)
         self.publicador: PublicadorDeEventos = publicador or PublicadorNoOutbox(sessao)
@@ -94,12 +105,14 @@ class Sistema:
             revisoes=self.revisoes,
             foco=self.foco,
             cursos=self.cursos,
+            prerequisitos=self.prerequisitos,
+            tentativas=self.tentativas,
             agendador=self.agendador,
             relogio=self.relogio,
             parametros=self.parametros,
         ).executar()
 
-    def responder(self, card_id: CardId, nota: Nota) -> None:
+    def responder(self, card_id: CardId, nota: Nota, *, aquecimento: bool = False) -> None:
         ResponderCard(
             cards=self.cards,
             revisoes=self.revisoes,
@@ -108,7 +121,7 @@ class Sistema:
             ids=self.ids,
             relogio=self.relogio,
             parametros=self.parametros,
-        ).executar(card_id=card_id, nota=nota)
+        ).executar(card_id=card_id, nota=nota, aquecimento=aquecimento)
 
 
 def test_um_dia_de_estudo_do_comeco_ao_fim(fabrica: sessionmaker[Session]) -> None:
@@ -209,3 +222,48 @@ def test_o_tipo_do_evento_e_o_esperado_pelo_consumidor(fabrica: sessionmaker[Ses
         tipos = sessao.execute(text("select tipo from plataforma.outbox")).scalars().all()
 
     assert tipos == ["pratica.revisao_registrada.v3"]
+
+
+def test_o_aquecimento_sai_do_banco_e_conta_no_limite_do_dia(
+    fabrica: sessionmaker[Session],
+) -> None:
+    relogio = RelogioFixo(MEIO_DIA)
+    ids = GeradorDeIdsSequencial()
+    with fabrica.begin() as sessao:
+        sistema = Sistema(sessao, relogio=relogio, ids=ids, meta_de_novos=3)
+        card_ids = sistema.preparar_cards_ativos()
+        for card_id in card_ids:
+            sistema.responder(card_id, Nota.FACIL)
+
+    relogio.definir(MEIO_DIA.replace(day=3))
+    with fabrica.begin() as sessao:
+        sistema = Sistema(sessao, relogio=relogio, ids=ids)
+        heap = sistema.cards.obter(card_ids[0])
+        assert heap is not None
+        assunto = ProporConceito(conceitos=sistema.conceitos, ids=ids).executar(nome="Heapsort")
+        AprovarConceito(conceitos=sistema.conceitos).executar(conceito_id=assunto)
+        [novo] = ProporCards(
+            cards=sistema.cards, conceitos=sistema.consulta, ids=ids, relogio=relogio
+        ).executar(
+            conceito_id=assunto,
+            cards=[CardProposto(frente="O que o heapsort usa?", verso="Um heap.")],
+            origem=OrigemDoCard.DESPEJO,
+        )
+        AprovarCard(cards=sistema.cards, conceitos=sistema.consulta, relogio=relogio).executar(
+            card_id=novo
+        )
+        LigarPrerequisito(
+            prerequisitos=RepositorioDePrerequisitosPostgres(sessao), conceitos=sistema.conceitos
+        ).executar(conceito_id=assunto, prerequisito_id=heap.conceito_id)
+
+    with fabrica.begin() as sessao:
+        sistema = Sistema(sessao, relogio=relogio, ids=ids)
+        do_dia = sistema.iniciar_sessao()
+        assert sorted(c.card_id for c in do_dia.aquecimento) == sorted(card_ids)
+        sistema.responder(do_dia.aquecimento[0].card_id, Nota.BOM, aquecimento=True)
+
+    with fabrica.begin() as sessao:
+        sistema = Sistema(sessao, relogio=relogio, ids=ids)
+        assert len(sistema.iniciar_sessao().aquecimento) == 2
+        dia = sistema.parametros.dia_de_estudo(relogio.agora())
+        assert sistema.revisoes.contar_aquecimentos_no_dia(dia) == 1
