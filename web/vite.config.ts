@@ -1,15 +1,34 @@
 /// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
+import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const COR_DO_TEMA = "#2f5bd3";
 
+// O iPhone busca o ícone da tela de início sem o login, e atrás do Cloudflare Access (ADR 0026)
+// recebia a tela de login no lugar da imagem. Dentro da página, o ícone chega junto com ela.
+function iconeNaPagina(): Plugin {
+  return {
+    name: "icone-na-pagina",
+    transformIndexHtml(html) {
+      const png = readFileSync(new URL("./public/apple-touch-icon.png", import.meta.url));
+      return html.replace(
+        'href="/apple-touch-icon.png"',
+        `href="data:image/png;base64,${png.toString("base64")}"`,
+      );
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
+    iconeNaPagina(),
     VitePWA({
       registerType: "autoUpdate",
+      // Pede o manifest com o login; sem isso, o navegador também recebe a tela de login.
+      useCredentials: true,
       includeAssets: ["favicon.svg", "passaro.svg", "apple-touch-icon.png"],
       manifest: {
         name: "Plataforma de Estudos",
