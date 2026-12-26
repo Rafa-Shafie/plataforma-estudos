@@ -2025,3 +2025,161 @@ kbd {
   color: var(--texto-suave);
   font-size: 0.9rem;
 }
+
+/* Tela de início (ADR 0063): o azul em cima no celular, e metade da tela no notebook. */
+.entrada {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--superficie);
+}
+
+.entrada-marca {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: hidden;
+  padding: calc(env(safe-area-inset-top) + 3rem) 1.75rem 3.5rem;
+  background: #2f5bd3;
+  color: #ffffff;
+}
+
+/* As duas bolas decorativas. */
+.entrada-marca::before,
+.entrada-marca::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+
+.entrada-marca::before {
+  top: -90px;
+  right: -90px;
+  width: 260px;
+  height: 260px;
+  background: #3a66dd;
+}
+
+.entrada-marca::after {
+  top: -30px;
+  right: -20px;
+  width: 150px;
+  height: 150px;
+  background: #ef7d2d;
+  opacity: 0.9;
+}
+
+.entrada-marca > * {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+}
+
+.entrada-marca img {
+  width: 5.25rem;
+  height: 5.25rem;
+  border-radius: 22%;
+  box-shadow: 0 14px 34px rgb(10 25 80 / 35%);
+}
+
+.entrada-marca h1 {
+  font-size: 2.75rem;
+  line-height: 1;
+}
+
+.entrada-marca p {
+  color: #e3eafd;
+}
+
+.entrada-convite {
+  position: relative;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  margin-top: -1.5rem;
+  padding: 2rem 1.5rem max(1.75rem, env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
+  background: var(--superficie);
+}
+
+.entrada-convite > div {
+  width: 100%;
+  max-width: 25rem;
+}
+
+.entrada-convite h2 {
+  margin: 0 0 0.5rem;
+  font-size: 2.125rem;
+  line-height: 1.15;
+}
+
+.entrada-convite p {
+  margin: 0 0 1.25rem;
+  color: var(--texto-suave);
+}
+
+.entrada-convite button {
+  width: 100%;
+  min-height: 3.5rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--destaque);
+  color: var(--destaque-texto);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+@media (min-width: 64rem) {
+  .entrada {
+    flex-direction: row;
+    background: var(--fundo);
+  }
+
+  .entrada-marca {
+    flex: 1;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 4.5rem 4rem;
+  }
+
+  .entrada-marca::before {
+    top: auto;
+    right: -170px;
+    bottom: -200px;
+    width: 560px;
+    height: 560px;
+  }
+
+  .entrada-marca::after {
+    top: auto;
+    right: -60px;
+    bottom: -110px;
+    width: 340px;
+    height: 340px;
+  }
+
+  .entrada-marca img {
+    width: 15rem;
+    height: 15rem;
+  }
+
+  .entrada-marca h1 {
+    font-size: 6rem;
+  }
+
+  .entrada-marca p {
+    font-size: 1.375rem;
+  }
+
+  .entrada-convite {
+    align-items: center;
+    margin-top: 0;
+    border-radius: 0;
+    background: var(--fundo);
+  }
+}
