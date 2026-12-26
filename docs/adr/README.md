@@ -70,4 +70,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0060](0060-aprovar-sem-cobranca.md) | O Rafael tira o que não quer, em vez de aprovar o que quer | Aceita |
 | [0061](0061-primeiro-corte-do-curriculo.md) | Primeiro corte do Currículo: curso, módulo, material e foco por curso | Aceita |
 | [0062](0062-primeiro-corte-do-grafo.md) | Primeiro corte do grafo: pré-requisitos, nível de evidência e aquecimento | Aceita |
-| [0063](0063-tela-de-inicio.md) | Tela de início depois do login | Proposta |
+| [0063](0063-tela-de-inicio.md) | Tela de início depois do login | Aceita |

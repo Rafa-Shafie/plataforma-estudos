@@ -1,6 +1,6 @@
 # 0063 — Tela de início depois do login
 
-- **Status:** Proposta · **Data:** 2026-12-26 · **Origem:** pedido do Rafael em 2026-12-26; muda o ponto 5 da ADR 0057
+- **Status:** Aceita (2026-12-26) · **Data:** 2026-12-26 · **Origem:** pedido do Rafael em 2026-12-26; muda o ponto 5 da ADR 0057
 
 ## Contexto
 A ADR 0057 deixou a tela de entrada para quando o Sabiá tiver login próprio, na nuvem. O Rafael quer vê-la já: entra pelo código do Cloudflare Access e cai direto na revisão, sem a tela que aprovou no desenho.
