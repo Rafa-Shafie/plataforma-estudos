@@ -33,6 +33,10 @@ class ParametrosDeRevisaoInvalidos(ErroDeDominio):
     """Os parâmetros de revisão não fazem sentido."""
 
 
+class MetaDeNovosInvalida(ErroDeDominio):
+    """A meta de cards novos de um espaço está fora do intervalo."""
+
+
 class ParecerInvalido(ErroDeDominio):
     """O parecer da conferência está incompleto."""
 

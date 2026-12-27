@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from copy import copy
+from uuid import UUID
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.espaco import EspacoId
 from estudos.conhecimento.dominio.conceito import Conceito
+from estudos.conhecimento.dominio.espaco import Espaco
 from estudos.conhecimento.dominio.fila_de_aprendizado import ItemDaFila, ItemId
 from estudos.conhecimento.dominio.prerequisito import Prerequisito
 
@@ -30,6 +33,31 @@ class RepositorioDeConceitosEmMemoria:
     def listar(self, *, situacao: SituacaoDeAprovacao) -> Sequence[Conceito]:
         na_situacao = [c for c in self._conceitos.values() if c.situacao is situacao]
         return sorted(na_situacao, key=lambda conceito: (conceito.nome.casefold(), conceito.id))
+
+
+class RepositorioDeEspacosEmMemoria:
+    """Já nasce com o espaço padrão, como o banco depois da migração."""
+
+    def __init__(self) -> None:
+        padrao = Espaco(id=EspacoId(UUID(int=64_000)), nome="Tecnologia", ordem=0, padrao=True)
+        self._espacos: dict[EspacoId, Espaco] = {padrao.id: padrao}
+        self._areas: dict[str, EspacoId] = {}
+
+    def listar(self) -> Sequence[Espaco]:
+        return sorted(self._espacos.values(), key=lambda espaco: (espaco.ordem, espaco.id))
+
+    def salvar(self, espaco: Espaco) -> None:
+        self._espacos[espaco.id] = espaco
+
+    def remover(self, espaco_id: EspacoId) -> None:
+        self._espacos.pop(espaco_id, None)
+        self._areas = {a: dono for a, dono in self._areas.items() if dono != espaco_id}
+
+    def areas(self) -> Mapping[str, EspacoId]:
+        return dict(self._areas)
+
+    def dar_area(self, area: str, espaco_id: EspacoId) -> None:
+        self._areas[area] = espaco_id
 
 
 class RepositorioDaFilaEmMemoria:

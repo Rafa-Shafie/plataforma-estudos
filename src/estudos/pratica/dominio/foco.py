@@ -23,6 +23,8 @@ class FocoDoMomento:
     areas: frozenset[str] = frozenset()
     conceitos: frozenset[ConceitoId] = frozenset()
     ligado: bool = False
+    curso_vazio: bool = False
+    """Há curso em foco ainda sem conceito ligado: ele não traz card novo nenhum."""
 
     def inclui(self, conceito_id: ConceitoId, area: str | None) -> bool:
         return not self.ligado or area in self.areas or conceito_id in self.conceitos

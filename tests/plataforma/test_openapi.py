@@ -81,6 +81,15 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "consultar_evidencia",
         "consultar_prerequisitos_com_dificuldade",
         "mudar_foco_do_curso",
+        # Espaços (ADR 0064)
+        "listar_espacos",
+        "criar_espaco",
+        "renomear_espaco",
+        "ordenar_espacos",
+        "tirar_espaco",
+        "mover_area",
+        "consultar_revisao_dos_espacos",
+        "mudar_meta_do_espaco",
         # Foco (ADR 0059)
         "consultar_foco",
         "mudar_foco",

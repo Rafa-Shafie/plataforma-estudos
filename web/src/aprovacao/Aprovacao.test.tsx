@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ErroDaApi } from "../api/cliente";
 import { ApiFalsa, umaAutomacao, umaProposta, umCardProposto, umSuspenso } from "../teste/apiFalsa";
 import { Aprovacao } from "./Aprovacao";
+import { contarEspera, type Espera } from "./formulario";
 
 const HEAP = umaProposta("c1", {
   nome: "Heap",
@@ -36,9 +37,10 @@ describe("Aprovacao", () => {
 
   it("aprovar tudo manda uma decisão só e recarrega a lista", async () => {
     const api = new ApiFalsa([HEAP], []);
-    const aoMudarPendentes = vi.fn();
+    const aoCarregar = vi.fn<(espera: Espera) => void>();
+    const pendentes = () => aoCarregar.mock.calls.map(([espera]) => contarEspera(espera));
     const usuario = userEvent.setup();
-    render(<Aprovacao api={api} aoMudarPendentes={aoMudarPendentes} />);
+    render(<Aprovacao api={api} aoCarregar={aoCarregar} />);
 
     await usuario.click(
       within(await grupo("Heap")).getByRole("button", { name: "Aprovar tudo (2 cards)" }),
@@ -46,7 +48,7 @@ describe("Aprovacao", () => {
 
     expect(await screen.findByText("Nada esperando você")).toBeInTheDocument();
     expect(api.acoes).toEqual(["aprovarConceitoComCards:c1"]);
-    expect(aoMudarPendentes.mock.calls).toEqual([[3], [0]]);
+    expect(pendentes()).toEqual([3, 0]);
   });
 
   it("dá para aprovar só o conceito", async () => {
@@ -471,21 +473,23 @@ describe("Ficaram de fora (ADR 0060)", () => {
   it("com a automação ligada, o retido fica recolhido e não cobra", async () => {
     const api = new ApiFalsa([proposta]);
     api.automacao = umaAutomacao({ ligada: true });
-    const aoMudarPendentes = vi.fn();
-    render(<Aprovacao api={api} aoMudarPendentes={aoMudarPendentes} />);
+    const aoCarregar = vi.fn<(espera: Espera) => void>();
+    const pendentes = () => aoCarregar.mock.calls.map(([espera]) => contarEspera(espera));
+    render(<Aprovacao api={api} aoCarregar={aoCarregar} />);
 
     expect(await screen.findByText("Ficaram de fora (1 card)")).toBeInTheDocument();
     expect(screen.getByText("Nada esperando você")).toBeInTheDocument();
-    expect(aoMudarPendentes).toHaveBeenLastCalledWith(0);
+    expect(pendentes().at(-1)).toBe(0);
   });
 
   it("com a automação desligada, continua esperando por ele", async () => {
-    const aoMudarPendentes = vi.fn();
-    render(<Aprovacao api={new ApiFalsa([proposta])} aoMudarPendentes={aoMudarPendentes} />);
+    const aoCarregar = vi.fn<(espera: Espera) => void>();
+    const pendentes = () => aoCarregar.mock.calls.map(([espera]) => contarEspera(espera));
+    render(<Aprovacao api={new ApiFalsa([proposta])} aoCarregar={aoCarregar} />);
 
     await grupo("Heap");
     expect(screen.queryByText(/Ficaram de fora/)).not.toBeInTheDocument();
-    expect(aoMudarPendentes).toHaveBeenLastCalledWith(2);
+    expect(pendentes().at(-1)).toBe(2);
   });
 });
 

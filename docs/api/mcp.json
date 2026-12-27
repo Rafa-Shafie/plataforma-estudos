@@ -1207,7 +1207,7 @@
             "type": "string"
           },
           "limite_de_novos_por_dia": {
-            "description": "Meta diária de cards novos; o Rafael pode passar dela.",
+            "description": "Meta diária de cards novos, somando os espaços; o Rafael pode passar dela.",
             "title": "Limite De Novos Por Dia",
             "type": "integer"
           },

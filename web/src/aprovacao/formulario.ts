@@ -67,6 +67,40 @@ export function separarRetidas<P extends Proposta>(
   };
 }
 
+/** Tudo o que a aba Aprovar pode cobrar, de todos os espaços. */
+export interface Espera {
+  propostas: readonly (Proposta & { conceito_id: string; area: string | null })[];
+  tentativas: readonly { situacao: string; conceito_id: string }[];
+  /** Os aprovados: dizem a área de cada resultado. */
+  conceitos: readonly { id: string; area: string | null }[];
+  automatica: boolean;
+}
+
+type DoEspaco = (area: string | null) => boolean;
+
+/** Os resultados cujo conceito é do espaço; o conceito que não se acha conta como sem área. */
+export function tentativasDoEspaco<T extends { conceito_id: string }>(
+  tentativas: readonly T[],
+  { propostas, conceitos }: Pick<Espera, "propostas" | "conceitos">,
+  doEspaco: DoEspaco,
+): T[] {
+  const areas = new Map([
+    ...propostas.map((p) => [p.conceito_id, p.area] as const),
+    ...conceitos.map((c) => [c.id, c.area] as const),
+  ]);
+  return tentativas.filter((t) => doEspaco(areas.get(t.conceito_id) ?? null));
+}
+
+/** Quantas decisões esperam num espaço (ADR 0064). */
+export function contarEspera(espera: Espera, doEspaco: DoEspaco = () => true): number {
+  return (
+    contarPendentes(
+      espera.propostas.filter((p) => doEspaco(p.area)),
+      espera.automatica,
+    ) + contarResultados(tentativasDoEspaco(espera.tentativas, espera, doEspaco))
+  );
+}
+
 /** Os resultados de lista e simulado que esperam confirmação. */
 export function contarResultados(tentativas: readonly { situacao: string }[]): number {
   return tentativas.filter((t) => t.situacao === "proposta").length;

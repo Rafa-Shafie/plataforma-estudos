@@ -2183,3 +2183,113 @@ kbd {
     background: var(--fundo);
   }
 }
+
+/* Espaços (ADR 0064) */
+.seletor-de-espaco {
+  position: relative;
+  margin-bottom: 1rem;
+}
+
+.espaco-atual {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.aviso-dos-outros {
+  display: inline-block;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: 0.5rem;
+  border-radius: 999px;
+  background: var(--destaque);
+}
+
+.seletor-de-espaco ul {
+  position: absolute;
+  z-index: 9;
+  min-width: min(20rem, 100%);
+  margin: 0.35rem 0 0;
+  padding: 0.35rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+  list-style: none;
+}
+
+.seletor-de-espaco li button,
+.seletor-de-espaco li a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  text-decoration: none;
+}
+
+.seletor-de-espaco li button[aria-current="true"] {
+  background: var(--borda);
+  font-weight: 600;
+}
+
+.seletor-de-espaco li a {
+  color: var(--destaque);
+}
+
+.seletor-de-espaco button:focus-visible,
+.seletor-de-espaco a:focus-visible {
+  outline: 3px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+.espera-do-espaco {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.areas-do-espaco {
+  padding: 0;
+  list-style: none;
+}
+
+.areas-do-espaco li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.35rem 0;
+}
+
+.areas-do-espaco select {
+  min-height: 2.75rem;
+  font-size: 1rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.meta-do-espaco input {
+  max-width: 6rem;
+}
+
+.de-todos {
+  margin: 0.5rem auto 0;
+  text-align: center;
+}

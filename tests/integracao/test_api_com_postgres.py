@@ -106,6 +106,35 @@ def test_um_dia_de_estudo_pela_api(fabrica: sessionmaker[Session]) -> None:
     assert eventos[0].dados["confianca"] is None
 
 
+def test_um_espaco_novo_separa_a_revisao_no_banco(fabrica: sessionmaker[Session]) -> None:
+    """ADR 0064: criar o espaço, a área cair nele, a meta própria e a volta."""
+    aplicacao = _aplicacao(fabrica, RelogioFixo(MEIO_DIA), GeradorDeIdsSequencial())
+    cliente = cliente_local(criar_app(aplicacao.transacao))
+    _preparar_cards_ativos(cliente)
+    [padrao] = cliente.get("/api/espacos").json()
+    assert (padrao["nome"], padrao["padrao"]) == ("Tecnologia", True)
+
+    ingles = cliente.post("/api/espacos", json={"nome": "Inglês"}).json()["id"]
+    criado = cliente.post(
+        "/api/propostas",
+        json={"nome": "Conectivos", "area": "ingles", "cards": CARDS["cards"]},
+    ).json()
+    cliente.post(f"/api/conceitos/{criado['conceito_id']}/aprovar-com-cards")
+    cliente.put(f"/api/espacos/{ingles}/meta", json={"meta": 1})
+
+    assert cliente.get("/api/espacos/revisao").json() == [
+        {"espaco_id": padrao["id"], "meta_de_novos": 2, "para_revisar": 2},
+        {"espaco_id": ingles, "meta_de_novos": 1, "para_revisar": 1},
+    ]
+    sessao = cliente.get("/api/sessao", params={"espaco_id": ingles}).json()
+    assert [card["conceito"] for card in sessao["novos"]] == ["Conectivos"]
+
+    assert cliente.post(f"/api/espacos/{ingles}/remover").status_code == 409
+    cliente.put(f"/api/espacos/{padrao['id']}/areas", json={"area": "ingles"})
+    assert cliente.post(f"/api/espacos/{ingles}/remover").status_code == 204
+    assert [e["nome"] for e in cliente.get("/api/espacos").json()] == ["Tecnologia"]
+
+
 def test_a_confianca_marcada_fica_na_revisao_e_no_evento(fabrica: sessionmaker[Session]) -> None:
     cliente = cliente_local(
         criar_app(_aplicacao(fabrica, RelogioFixo(MEIO_DIA), GeradorDeIdsSequencial()).transacao)

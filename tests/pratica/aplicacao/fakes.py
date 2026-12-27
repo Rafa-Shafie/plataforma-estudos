@@ -6,6 +6,7 @@ from collections.abc import Collection, Mapping, Sequence
 from copy import copy
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from uuid import UUID
 
 from estudos.compartilhado.identificador import GeradorDeIds
 from estudos.conhecimento.contratos.conceito import (
@@ -15,6 +16,7 @@ from estudos.conhecimento.contratos.conceito import (
     ResumoDeConceito,
     SituacaoDeAprovacao,
 )
+from estudos.conhecimento.contratos.espaco import EspacoId, ResumoDeEspaco
 from estudos.conhecimento.contratos.prerequisito import LigacaoDePrerequisito
 from estudos.curriculo.contratos.curso import CursoId, CursoNoFoco
 from estudos.pratica.aplicacao.portas import ResultadoDoEnvio
@@ -354,6 +356,38 @@ class RepositorioDoFocoEmMemoria:
 
     def retirar_curso(self, curso_id: CursoId) -> None:
         self._foco = replace(self._foco, cursos=self._foco.cursos - {curso_id})
+
+
+class RepositorioDeMetasEmMemoria:
+    def __init__(self) -> None:
+        self._metas: dict[EspacoId, int] = {}
+
+    def obter(self) -> Mapping[EspacoId, int]:
+        return dict(self._metas)
+
+    def salvar(self, espaco_id: EspacoId, meta: int) -> None:
+        self._metas[espaco_id] = meta
+
+
+class ConsultaDeEspacosFalsa:
+    """Começa só com o padrão. A regra de verdade é testada em Conhecimento."""
+
+    def __init__(self) -> None:
+        self.padrao = EspacoId(UUID(int=64_000))
+        self._espacos = [ResumoDeEspaco(self.padrao, "Tecnologia", padrao=True)]
+        self._areas: dict[str | None, EspacoId] = {}
+
+    def criar(self, nome: str, *areas: str) -> EspacoId:
+        espaco_id = EspacoId(UUID(int=64_000 + len(self._espacos)))
+        self._espacos.append(ResumoDeEspaco(espaco_id, nome, padrao=False))
+        self._areas.update(dict.fromkeys(areas, espaco_id))
+        return espaco_id
+
+    def listar(self) -> Sequence[ResumoDeEspaco]:
+        return list(self._espacos)
+
+    def das_areas(self, areas: Collection[str | None]) -> Mapping[str | None, EspacoId]:
+        return {area: self._areas.get(area, self.padrao) for area in areas}
 
 
 class ConsultaDeCursosFalsa:

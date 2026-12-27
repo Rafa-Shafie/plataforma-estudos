@@ -42,10 +42,15 @@ const UMA_HORA = 60 * 60_000;
 interface Props {
   api: ApiDeRevisao;
   relogio?: () => Date;
+  /** O espaço da sessão (ADR 0064). Trocou o espaço, a tela recomeça: dê-lhe outra `key`. */
+  espacoId?: string;
+  seletor?: ReactNode;
+  /** A fila acabou: o que espera em cada espaço mudou. */
+  aoAcabar?: () => void;
 }
 
 /** A revisão do dia: frente, verso, nota; quando a fila acaba, pergunta de novo ao servidor. */
-export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
+export function Revisao({ api, relogio = relogioDoNavegador, espacoId, seletor, aoAcabar }: Props) {
   const [estado, despachar] = useReducer(reduzir, estadoInicial);
   const recarregar = useCallback(() => {
     despachar({ tipo: "recarregar" });
@@ -63,18 +68,20 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
 
   const diaDaSessao = useRef("");
   const pularAquecimento = useCallback(() => {
-    lembrarQuePulou(diaDaSessao.current);
+    lembrarQuePulou(diaDaSessao.current, espacoId);
     despachar({ tipo: "pular-aquecimento" });
-  }, []);
+  }, [espacoId]);
 
   useEffect(() => {
     if (estado.fase !== "carregando") return;
     let ignorar = false;
-    api.buscarSessao(continuando).then(
+    api.buscarSessao(continuando, espacoId).then(
       (sessao) => {
         if (ignorar) return;
         // Pulado uma vez, o aquecimento não volta no mesmo dia de estudo.
-        const semPulado = jaPulou(sessao.dia_de_estudo) ? { ...sessao, aquecimento: [] } : sessao;
+        const semPulado = jaPulou(sessao.dia_de_estudo, espacoId)
+          ? { ...sessao, aquecimento: [] }
+          : sessao;
         diaDaSessao.current = sessao.dia_de_estudo;
         despachar({ tipo: "sessao-carregada", sessao: semPulado });
       },
@@ -85,7 +92,12 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
     return () => {
       ignorar = true;
     };
-  }, [api, estado.fase, continuando]);
+  }, [api, estado.fase, continuando, espacoId]);
+
+  const acabou = estado.feitos > 0 && (estado.fase === "fim" || estado.fase === "aguardando");
+  useEffect(() => {
+    if (acabou) aoAcabar?.();
+  }, [acabou, aoAcabar]);
 
   const [ultima, setUltima] = useState<Ultima | null>(null);
   const [erroAoDesfazer, setErroAoDesfazer] = useState<string | null>(null);
@@ -241,6 +253,7 @@ export function Revisao({ api, relogio = relogioDoNavegador }: Props) {
           <Icone nome="sino" />
         </a>
       </header>
+      {seletor}
       <aside className="atalhos" aria-label="Atalhos">
         <h2>Atalhos</h2>
         <ul>

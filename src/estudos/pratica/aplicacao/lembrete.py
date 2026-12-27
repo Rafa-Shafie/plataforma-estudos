@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from estudos.compartilhado.relogio import Relogio
 from estudos.pratica.aplicacao.erros import InscricaoNaoEncontrada, LembreteIndisponivel
-from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
+from estudos.pratica.aplicacao.filas_dos_espacos import SepararPorEspaco
 from estudos.pratica.aplicacao.portas import (
     EnviadorDeAvisos,
     RepositorioDeLembrete,
@@ -126,13 +126,13 @@ class EnviarLembrete:
         *,
         lembretes: RepositorioDeLembrete,
         enviador: EnviadorDeAvisos,
-        sessao: IniciarSessao,
+        filas: SepararPorEspaco,
         relogio: Relogio,
         parametros: ParametrosDeRevisao,
     ) -> None:
         self._lembretes = lembretes
         self._enviador = enviador
-        self._sessao = sessao
+        self._filas = filas
         self._relogio = relogio
         self._parametros = parametros
 
@@ -146,8 +146,8 @@ class EnviarLembrete:
         inscricoes = self._lembretes.inscricoes()
         if not inscricoes:
             return Rodada(ResultadoDaRodada.SEM_APARELHO)
-        # A mesma conta da tela de revisão: os vencidos e os novos que faltam para a meta.
-        quantos = len(self._sessao.executar().cards)
+        # A mesma conta da tela de revisão, somando os espaços (ADR 0064).
+        quantos = sum(fila.para_revisar for fila in self._filas.executar())
         if quantos == 0:
             self._lembretes.salvar(lembrete.olhado_em(agora.date()))
             return Rodada(ResultadoDaRodada.NADA_PARA_REVISAR)

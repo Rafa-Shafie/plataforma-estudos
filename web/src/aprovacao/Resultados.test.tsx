@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ApiFalsa, umaTentativa } from "../teste/apiFalsa";
 import { Aprovacao } from "./Aprovacao";
+import { contarEspera, type Espera } from "./formulario";
 
 const CONCEITOS = [
   { id: "c1", nome: "TCP", area: null, situacao: "aprovado" as const, nivel: null },
@@ -24,12 +25,12 @@ describe("Resultados para confirmar", () => {
       umaTentativa("t2", { questao: 2 }),
       umaTentativa("t3", { questao: 3, conceito_aprovado: false, conceito: "DNS" }),
     );
-    const aoMudarPendentes = vi.fn();
+    const aoCarregar = vi.fn<(espera: Espera) => void>();
     const usuario = userEvent.setup();
-    render(<Aprovacao api={api} aoMudarPendentes={aoMudarPendentes} />);
+    render(<Aprovacao api={api} aoCarregar={aoCarregar} />);
 
     const lista = await screen.findByRole("region", { name: "Lista: Lista 2 · 10/12" });
-    expect(aoMudarPendentes).toHaveBeenLastCalledWith(3);
+    expect(aoCarregar.mock.calls.map(([espera]) => contarEspera(espera)).at(-1)).toBe(3);
     expect(screen.queryByText("Nada esperando você")).not.toBeInTheDocument();
     const terceira = within(lista).getByRole("article", { name: "Questão 3" });
     expect(within(terceira).getByRole("button", { name: "Confirmar" })).toBeDisabled();

@@ -188,6 +188,16 @@ export const NUNCA = [
 
 export const TELAS: { nome: string; faz: string[] }[] = [
   {
+    nome: "Espaços",
+    faz: [
+      "Um espaço junta áreas que você estuda à parte, como Inglês. Tem fila, meta de cards novos e foco próprios: um não aparece nem gasta a meta do outro.",
+      "O botão no alto de Revisar, Conceitos e Aprovar troca de espaço e mostra o que espera em cada um. O aparelho lembra o último.",
+      "Em “Gerenciar espaços” você cria, renomeia, muda a ordem e a meta (zero pausa os cards novos) e move áreas. Mover não muda a agenda dos cards.",
+      "Um espaço novo já fica com a área de mesmo nome. Área sem espaço vai para o espaço padrão, que não sai.",
+      "Aprender e Progresso ainda mostram tudo junto.",
+    ],
+  },
+  {
     nome: "Revisar",
     faz: [
       "Antes de ver a resposta, marque a confiança (opcional); depois dê a nota. Cada botão diz em quanto tempo o card volta.",

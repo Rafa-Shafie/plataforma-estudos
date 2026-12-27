@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Protocol
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, SituacaoDeAprovacao
+from estudos.conhecimento.contratos.espaco import EspacoId
 from estudos.conhecimento.dominio.conceito import Conceito
+from estudos.conhecimento.dominio.espaco import Espaco
 from estudos.conhecimento.dominio.fila_de_aprendizado import ItemDaFila, ItemId
 from estudos.conhecimento.dominio.prerequisito import Prerequisito
 
@@ -62,4 +64,26 @@ class RepositorioDePrerequisitos(Protocol):
 
     def listar(self) -> Sequence[Prerequisito]:
         """Todas, pela ordem dos identificadores."""
+        ...
+
+
+class RepositorioDeEspacos(Protocol):
+    """Os espaços e as áreas de cada um (ADR 0064)."""
+
+    def listar(self) -> Sequence[Espaco]:
+        """Na ordem do Rafael; empate pelo id. O padrão está sempre aqui."""
+        ...
+
+    def salvar(self, espaco: Espaco) -> None: ...
+
+    def remover(self, espaco_id: EspacoId) -> None:
+        """Tira o espaço e solta as áreas que eram dele."""
+        ...
+
+    def areas(self) -> Mapping[str, EspacoId]:
+        """O espaço de cada área que tem um, pela chave da área."""
+        ...
+
+    def dar_area(self, area: str, espaco_id: EspacoId) -> None:
+        """Uma área é de um espaço só: dar a outro a tira do anterior."""
         ...
