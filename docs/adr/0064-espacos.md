@@ -1,6 +1,6 @@
 # 0064 — Espaços: estudos separados que não competem entre si
 
-- **Status:** Proposta · **Data:** 2026-12-27 · **Origem:** conversa com o Rafael em 2026-12-27; muda, por espaço, a meta das ADRs 0018 e 0048, o foco das ADRs 0059 e 0061, o aquecimento da ADR 0062 e o texto do lembrete da ADR 0055
+- **Status:** Aceita (2026-12-27) · **Data:** 2026-12-27 · **Origem:** conversa com o Rafael em 2026-12-27; muda, por espaço, a meta das ADRs 0018 e 0048, o foco das ADRs 0059 e 0061, o aquecimento da ADR 0062 e o texto do lembrete da ADR 0055
 
 ## Contexto
 O Rafael vai estudar inglês no Sabiá, com o vocabulário das aulas que faz, e não quer que isso dispute lugar com tecnologia. Hoje há uma fila só, uma meta de 10 cards novos e um foco para o app inteiro. O foco não resolve: ele escolhe quais cards novos ocupam a mesma meta, e os vencidos aparecem todos juntos.
