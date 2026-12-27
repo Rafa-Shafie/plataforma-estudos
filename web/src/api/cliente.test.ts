@@ -52,6 +52,30 @@ describe("criarApi", () => {
     expect(enderecos).toEqual(["http://servidor/api/sessao?continuar=true"]);
   });
 
+  it("pede a sessão de um espaço (ADR 0064)", async () => {
+    const enderecos: string[] = [];
+    const api = criarApi("http://servidor", (entrada, opcoes) => {
+      enderecos.push(new Request(entrada, opcoes).url);
+      return Promise.resolve(json(200, {}));
+    });
+
+    await api.buscarSessao(false, "e1");
+
+    expect(enderecos).toEqual(["http://servidor/api/sessao?espaco_id=e1"]);
+  });
+
+  it("move a área e muda a meta no endereço do espaço", async () => {
+    const { api, pedidos } = servidor(() => new Response(null, { status: 204 }));
+
+    await api.moverArea("Inglês", "e1");
+    await api.mudarMetaDoEspaco("e1", 0);
+
+    expect(pedidos).toEqual([
+      { metodo: "PUT", caminho: "/api/espacos/e1/areas", corpo: '{"area":"Inglês"}' },
+      { metodo: "PUT", caminho: "/api/espacos/e1/meta", corpo: '{"meta":0}' },
+    ]);
+  });
+
   it("edita um card com PUT e aceita a resposta 204 sem corpo", async () => {
     const { api, pedidos } = servidor(() => new Response(null, { status: 204 }));
 

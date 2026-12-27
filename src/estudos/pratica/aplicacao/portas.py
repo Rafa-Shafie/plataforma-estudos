@@ -8,6 +8,7 @@ from enum import StrEnum
 from typing import Protocol
 
 from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.conhecimento.contratos.espaco import EspacoId
 from estudos.curriculo.contratos.curso import CursoId
 from estudos.pratica.contratos.card import CardId, RevisaoId
 from estudos.pratica.contratos.nota import Nota
@@ -126,6 +127,18 @@ class RepositorioDoFoco(Protocol):
 
     def retirar_curso(self, curso_id: CursoId) -> None:
         """Retirar um curso que não está no foco não muda nada."""
+        ...
+
+
+class RepositorioDeMetas(Protocol):
+    """A meta de cards novos por dia de cada espaço (ADR 0064)."""
+
+    def obter(self) -> Mapping[EspacoId, int]:
+        """Só as que o Rafael já escolheu; as outras ficam de fora."""
+        ...
+
+    def salvar(self, espaco_id: EspacoId, meta: int) -> None:
+        """Salvar de novo substitui."""
         ...
 
 

@@ -20,12 +20,11 @@ def tem_as_palavras(texto: str, termo: str) -> bool:
 
 def e_o_mesmo(conceito: Conceito, outro: Conceito) -> bool:
     """Mesmo nome e mesma área; acento, maiúscula e espaço sobrando não contam (ADR 0040)."""
-    return _chave(conceito.nome) == _chave(outro.nome) and _chave(conceito.area) == _chave(
-        outro.area
-    )
+    return chave(conceito.nome) == chave(outro.nome) and chave(conceito.area) == chave(outro.area)
 
 
-def _chave(texto: str | None) -> str:
+def chave(texto: str | None) -> str:
+    """O texto para comparar: sem acento, maiúscula nem espaço sobrando."""
     return " ".join(_sem_acento_nem_maiuscula(texto or "").split())
 
 

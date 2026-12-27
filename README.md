@@ -62,6 +62,7 @@ A revisão (F1) está no ar; falta a semana de revisão diária que fecha a fase
 - cards de pergunta e resposta, de múltipla escolha e de termo;
 - aprovação do que foi proposto (conceitos e cards), com aprovação automática opcional, e um Arquivo para o que não se está estudando;
 - cursos e disciplinas, com módulos, materiais e os conceitos que cada módulo cobre;
+- espaços: áreas estudadas à parte (idiomas, por exemplo), cada um com fila, meta de cards novos e foco próprios;
 - foco por área ou curso, que escolhe de onde vêm os cards novos;
 - pré-requisitos entre conceitos, nível de evidência de cada um (não testado, pouca evidência, estimativa firme), aquecimento antes da revisão e aviso quando a base está fraca;
 - fila de aprendizado (o que falta estudar);
@@ -179,6 +180,7 @@ As ferramentas de leitura nunca devolvem o verso de um card (ADR 0043). Num desp
 Precisa do Node 24 (`web/.nvmrc`). Na primeira vez, em `web/`: `npm ci`.
 
 - **Usar:** na raiz do projeto, `npm --prefix web run build`; depois suba a API (acima) e abra **`http://127.0.0.1:8000/`**. As duas coisas num comando só: `npm --prefix web run build; uv run python scripts/servir.py`. O build só precisa ser refeito quando a PWA muda.
+  - **Espaços:** o botão no alto de Revisar, Conceitos e Aprovar troca de espaço e mostra o que espera em cada um. Em **Gerenciar espaços** você cria, renomeia, ordena, muda a meta de cards novos e move áreas; o assistente não faz nada disso. Aprender e Progresso ainda mostram tudo junto (ADR 0064).
   - Aba **Revisar:** barra de espaço mostra a resposta; teclas 1 a 4 dão a nota (errei, difícil, bom, fácil), e cada botão diz em quanto tempo o card volta. Antes da fila pode vir um **Aquecimento**, com até 5 cards de pré-requisitos, que dá para pular; e o card avisa quando um pré-requisito nunca foi testado ou foi errado na última vez (ADR 0062). **Desfazer** (tecla Z) anula a última resposta, sem apagá-la (ADR 0032 e 0052). Card com erro: **"Está errado"** tira da revisão na hora, sem apagar. **“Não quero este assunto”** tira da revisão todos os cards do conceito, com volta (ADR 0060). **Lembrete**, no alto, liga o aviso diário no iPhone e escolhe a hora (ADR 0055).
   - Aba **Progresso:** quantas respostas hoje, na semana, no mês e no ano; o acerto por área, conceito e grau de confiança; e o que você achava que sabia (ADR 0049). De 15/12 a 15/01 ela chama para a **retrospectiva do ano** (ADR 0051).
   - Aba **Aprender:** o que falta estudar, com o porquê e a origem. Você muda a prioridade (alta, média, baixa) e o andamento (pendente, em estudo, estudado, adiado). Nada ali vira card sozinho (ADR 0047). **Descartar** tira da fila um assunto que você não quer, com volta, e o assistente não o registra de novo (ADR 0050). A chave no topo troca para **Dúvidas**: anote o que ficou sem entender, resolva escrevendo (se quiser) o que entendeu, reabra ou descarte. Dúvida não vira card nem entra no Progresso (ADR 0053). Há ainda **Cursos**: disciplinas e cursos com nível-alvo, módulos, materiais e conceitos; **Focar** num curso faz os cards novos virem dele (ADR 0061).

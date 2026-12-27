@@ -8,7 +8,6 @@ from uuid import UUID
 import pytest
 
 from estudos.curriculo.contratos.curso import CursoId
-from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
 from estudos.pratica.aplicacao.erros import AreaInexistente, CursoSemFoco
 from estudos.pratica.aplicacao.foco import (
     ConsultarFoco,
@@ -126,15 +125,7 @@ def test_a_consulta_conta_os_novos_de_hoje_pela_mesma_regra() -> None:
     _duas_areas(cenario)
     _focar(cenario, "Dados")
 
-    panorama = ConsultarRevisoes(
-        cards=cenario.cards,
-        revisoes=cenario.revisoes,
-        conceitos=cenario.conceitos,
-        foco=cenario.foco,
-        cursos=cenario.cursos,
-        relogio=cenario.relogio,
-        parametros=cenario.parametros,
-    ).executar()
+    panorama = cenario.consultar_revisoes().executar()
 
     assert panorama.novos_disponiveis_hoje == 2
     assert panorama.novos_na_fila == 4

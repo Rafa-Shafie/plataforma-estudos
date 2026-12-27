@@ -22,6 +22,7 @@ def foco_do_momento(foco: RepositorioDoFoco, cursos: ConsultaDeCursos) -> FocoDo
         areas=marcado.areas,
         conceitos=frozenset().union(*(c.conceito_ids for c in valendo.values())),
         ligado=bool(marcado.areas or valendo),
+        curso_vazio=any(not curso.conceito_ids for curso in valendo.values()),
     )
 
 

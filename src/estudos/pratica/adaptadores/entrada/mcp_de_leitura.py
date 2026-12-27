@@ -83,7 +83,7 @@ class RevisoesOut(BaseModel):
     proximo_vencimento: datetime | None
     feitas_hoje: int
     limite_de_novos_por_dia: int = Field(
-        description="Meta diária de cards novos; o Rafael pode passar dela."
+        description="Meta diária de cards novos, somando os espaços; o Rafael pode passar dela."
     )
     novos_disponiveis_hoje: int = Field(description="No app inteiro, mesmo com filtro.")
     novos_na_fila: int

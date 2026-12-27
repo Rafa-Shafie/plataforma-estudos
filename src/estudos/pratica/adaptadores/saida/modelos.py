@@ -235,6 +235,16 @@ class CursoEmFocoRegistro(Base):
     curso_id: Mapped[UUID] = mapped_column(primary_key=True)
 
 
+class MetaDoEspacoRegistro(Base):
+    """A meta de novos de um espaço (ADR 0064). O espaço é de outro esquema: sem chave."""
+
+    __tablename__ = "meta_do_espaco"
+    __table_args__ = (CheckConstraint("meta between 0 and 100", name="ck_meta_do_espaco"),)
+
+    espaco_id: Mapped[UUID] = mapped_column(primary_key=True)
+    meta: Mapped[int]
+
+
 class InscricaoDeAvisoRegistro(Base):
     """Um aparelho que recebe o lembrete. O endereço é secreto: não vai para registro."""
 

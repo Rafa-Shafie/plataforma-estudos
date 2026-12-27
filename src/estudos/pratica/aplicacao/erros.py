@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from estudos.compartilhado.erros import ErroDeAplicacao
 from estudos.conhecimento.contratos.conceito import ConceitoId
+from estudos.conhecimento.contratos.espaco import EspacoId
 from estudos.pratica.contratos.card import CardId, RevisaoId
 
 
@@ -47,6 +48,12 @@ class AreaInexistente(ErroDeAplicacao):
     def __init__(self, area: str) -> None:
         super().__init__("Nenhum conceito está nessa área.")
         self.area = area
+
+
+class EspacoInexistente(ErroDeAplicacao):
+    def __init__(self, espaco_id: EspacoId) -> None:
+        super().__init__("Esse espaço não existe.")
+        self.espaco_id = espaco_id
 
 
 class CursoSemFoco(ErroDeAplicacao):

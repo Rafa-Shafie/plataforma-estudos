@@ -14,6 +14,8 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 |---|---|---|
 | **Conceito** | Unidade fina de conhecimento (ex.: "rotação em AVL"). Nunca é apagado. | CON |
 | **Área** | Agrupamento de conceitos (ex.: "Árvores"). As métricas vivem no conceito fino e são exibidas somadas por área. Até a F3 é texto livre. | CON |
+| **Espaço** | Conjunto de áreas que o Rafael estuda à parte (ex.: Tecnologia, Inglês), com fila, meta de novos e foco próprios. Ele cria quantos quiser. Cada área está em um espaço só, e o conceito segue a sua área (ADR 0064). | CON |
+| **Espaço padrão** | O espaço que recebe a área ainda sem espaço e o conceito sem área. Existe sempre e não pode ser tirado (ADR 0064). | CON |
 | **Eixo de fundamentos** | Agrupamento transversal às disciplinas: hardware e arquitetura, sistemas operacionais, redes, algoritmos e matemática, dados, engenharia de software. | CON |
 | **Relação entre conceitos** | Ligação que forma o grafo: pré-requisito ("A precisa de B"), parte de, relacionado, ponte (entre disciplinas) e explica (ferramenta → mecanismo → fundamento). | CON |
 | **Pré-requisito** | O conceito que é preciso saber antes de outro ("A precisa de B"). Ninguém precisa de si mesmo, direta nem indiretamente. O assistente liga; o Rafael liga e tira, e o que ele tirou o assistente não recria (ADR 0062). | CON |
@@ -69,14 +71,14 @@ Contextos: **CON** Conhecimento · **PRA** Prática · **AVA** Avaliação · **
 | **Card novo** | Card aprovado que nunca foi respondido. A meta de novos vale só para ele. | PRA |
 | **Card de múltipla escolha** | Card com enunciado, de 3 a 5 alternativas, uma certa, e a explicação dela. Só com questão escrita pelo Rafael ou pela IA, nunca copiada de lista, simulado ou prova (ADR 0056). | PRA |
 | **Card de termo** | Card de uma palavra de mecanismo, com três camadas: o que é, como funciona e onde aparece. O teste é explicar, nunca reconhecer (ADR 0056). | PRA |
-| **Meta de novos** | Quantos cards novos o Rafael quer ver por dia (10). Não é teto: cumprida, "Continuar com cards novos" traz mais, um por vez (ADR 0048). | PRA |
-| **Foco** | As áreas e os cursos que o Rafael marcou como os do momento: a meta de novos do dia só usa cards delas e dos conceitos ligados a eles. Os vencidos vêm de qualquer lugar (ADR 0059 e ADR 0061). | PRA |
+| **Meta de novos** | Quantos cards novos o Rafael quer ver por dia, em cada espaço (ADR 0064). Não é teto: cumprida, "Continuar com cards novos" traz mais, um por vez (ADR 0048). | PRA |
+| **Foco** | As áreas e os cursos que o Rafael marcou como os do momento: a meta de novos do dia só usa cards delas e dos conceitos ligados a eles. Vale dentro de cada espaço; os vencidos vêm do espaço inteiro (ADR 0059, 0061 e 0064). | PRA |
 | **Não quero este assunto** | Suspender de uma vez todos os cards ativos de um conceito, com volta (ADR 0060). | PRA |
 | **Ficaram de fora** | Os retidos, quando a aprovação automática está ligada: ficam recolhidos e não cobram (ADR 0060). | PRA |
 | **Aguardando** | Card que ainda vence hoje, mais tarde: em geral um card errado, que volta em minutos (agenda por hora). Quando a fila acaba, a sessão espera por ele, como no Anki. | PRA |
 | **Agendador** | Porta que decide quando revisar de novo (FSRS por trás). | PRA |
-| **Sessão** | Período de estudo: aquecimento, revisões e novidades, dentro do orçamento. | PRA |
-| **Aquecimento** | Recuperação dos pré-requisitos antes da revisão do dia: até 5 cards por dia, dos pré-requisitos diretos do que está na fila, só cards já respondidos. Pode ser pulado e vale como revisão (ADR 0062). | PRA |
+| **Sessão** | Período de estudo de um espaço: aquecimento, revisões e novidades, dentro do orçamento. | PRA |
+| **Aquecimento** | Recuperação dos pré-requisitos antes da revisão do dia: até 5 cards por dia em cada espaço, dos pré-requisitos diretos do que está na fila e do mesmo espaço, só cards já respondidos. Pode ser pulado e vale como revisão (ADR 0062 e 0064). | PRA |
 | **Sondagem** | Pergunta sobre conceito ainda não testado, misturada ao aquecimento ou à revisão, para gerar evidência. | PRA |
 | **Trava leve** | Aviso no card quando um pré-requisito nunca foi testado ou teve "errei" na última resposta, com o nome. Nunca bloqueia (ADR 0062). | PRA |
 | **Orçamento diário** | Teto fixo de revisões por dia; a plataforma escolhe as de maior valor. | PRA |

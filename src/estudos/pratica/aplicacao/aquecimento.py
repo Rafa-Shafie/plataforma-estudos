@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from datetime import date
 
 from estudos.conhecimento.contratos.conceito import ConceitoId, ConsultaDeConceitos
+from estudos.conhecimento.contratos.espaco import ConsultaDeEspacos, EspacoId
 from estudos.conhecimento.contratos.prerequisito import ConsultaDePrerequisitos
+from estudos.pratica.aplicacao.filas_dos_espacos import espacos_dos_conceitos
 from estudos.pratica.aplicacao.portas import (
     RepositorioDeCards,
     RepositorioDeRevisoes,
@@ -52,15 +54,23 @@ class MontarAquecimento:
         tentativas: RepositorioDeTentativas,
         prerequisitos: ConsultaDePrerequisitos,
         conceitos: ConsultaDeConceitos,
+        espacos: ConsultaDeEspacos,
     ) -> None:
         self._cards = cards
         self._revisoes = revisoes
         self._tentativas = tentativas
         self._prerequisitos = prerequisitos
         self._conceitos = conceitos
+        self._espacos = espacos
 
-    def executar(self, *, fila: Collection[Card], dia: date) -> Aquecimento:
-        """`fila` são os cards da sessão; o que já está nela não se repete no aquecimento."""
+    def executar(
+        self, *, fila: Collection[Card], dia: date, espaco_id: EspacoId, ja_feitos: int
+    ) -> Aquecimento:
+        """`fila` são os cards da sessão; o que já está nela não se repete no aquecimento.
+
+        O card vem só do espaço da sessão; o aviso vale para pré-requisito de qualquer um
+        (ADR 0064). `ja_feitos` são os aquecimentos de hoje nesse espaço.
+        """
         da_fila = {card.conceito_id for card in fila}
         ligacoes = [p for p in self._prerequisitos.ativas() if p.conceito_id in da_fila]
         if not ligacoes:
@@ -71,9 +81,13 @@ class MontarAquecimento:
         ultimas = {revisao.card_id: revisao for revisao in revisoes}
 
         ja_na_fila = {card.id for card in fila}
+        espaco_do = espacos_dos_conceitos(
+            necessarios, conceitos=self._conceitos, espacos=self._espacos
+        )
         candidatos = [
             card
             for conceito_id in necessarios
+            if espaco_do[conceito_id] == espaco_id
             for card in self._cards.listar_do_conceito(
                 conceito_id=conceito_id, situacao=SituacaoDoCard.ATIVO
             )
@@ -83,7 +97,7 @@ class MontarAquecimento:
             and card.id in ultimas
             and ultimas[card.id].dia_de_estudo != dia
         ]
-        quantos = MAXIMO_DE_CARDS_NO_AQUECIMENTO - self._revisoes.contar_aquecimentos_no_dia(dia)
+        quantos = MAXIMO_DE_CARDS_NO_AQUECIMENTO - ja_feitos
 
         por_conceito = {
             revisao.conceito_id: revisao

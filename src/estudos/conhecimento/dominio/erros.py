@@ -13,6 +13,10 @@ class TransicaoDeConceitoInvalida(ErroDeDominio):
     """A situação atual do conceito não permite a mudança pedida."""
 
 
+class NomeDeEspacoInvalido(ErroDeDominio):
+    """O nome do espaço está vazio ou é longo demais."""
+
+
 class ItemDaFilaInvalido(ErroDeDominio):
     """Um texto do item da fila está vazio ou é longo demais."""
 

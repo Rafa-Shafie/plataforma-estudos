@@ -12,6 +12,7 @@ from estudos.pratica.aplicacao.aprovacao_automatica import (
     MudarAprovacaoAutomatica,
 )
 from estudos.pratica.aplicacao.conferencia import DarParecer, ListarParaConferir
+from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
 from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
     AprovarConceitoComCards,
     DescartarConceitoComCards,
@@ -19,6 +20,7 @@ from estudos.pratica.aplicacao.decidir_conceito_com_cards import (
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard, DescartarCard
 from estudos.pratica.aplicacao.desfazer_resposta import DesfazerResposta
 from estudos.pratica.aplicacao.editar_card import EditarCard
+from estudos.pratica.aplicacao.filas_dos_espacos import SepararPorEspaco
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao
 from estudos.pratica.aplicacao.listar_cards import ListarCards
 from estudos.pratica.aplicacao.listar_propostas import ListarPropostas
@@ -33,10 +35,12 @@ from tests.pratica.aplicacao.fakes import (
     AgendadorDeTeste,
     ConsultaDeConceitosFalsa,
     ConsultaDeCursosFalsa,
+    ConsultaDeEspacosFalsa,
     FontesDosCardsEmMemoria,
     PrerequisitosFalsos,
     RepositorioDaPoliticaEmMemoria,
     RepositorioDeCardsEmMemoria,
+    RepositorioDeMetasEmMemoria,
     RepositorioDeRevisoesEmMemoria,
     RepositorioDeTentativasEmMemoria,
     RepositorioDoFocoEmMemoria,
@@ -56,6 +60,8 @@ class Cenario:
         self.politica = RepositorioDaPoliticaEmMemoria()
         self.foco = RepositorioDoFocoEmMemoria()
         self.cursos = ConsultaDeCursosFalsa()
+        self.espacos = ConsultaDeEspacosFalsa()
+        self.metas = RepositorioDeMetasEmMemoria()
         self.fontes = FontesDosCardsEmMemoria()
         self.prerequisitos = PrerequisitosFalsos()
         self.tentativas = RepositorioDeTentativasEmMemoria()
@@ -178,13 +184,36 @@ class Cenario:
     def listar_propostas(self) -> ListarPropostas:
         return ListarPropostas(cards=self.cards, conceitos=self.conceitos)
 
-    def iniciar_sessao(self) -> IniciarSessao:
-        return IniciarSessao(
+    def filas(self) -> SepararPorEspaco:
+        return SepararPorEspaco(
             cards=self.cards,
-            conceitos=self.conceitos,
             revisoes=self.revisoes,
+            conceitos=self.conceitos,
+            espacos=self.espacos,
+            metas=self.metas,
             foco=self.foco,
             cursos=self.cursos,
+            relogio=self.relogio,
+            parametros=self.parametros,
+        )
+
+    def consultar_revisoes(self) -> ConsultarRevisoes:
+        return ConsultarRevisoes(
+            cards=self.cards,
+            revisoes=self.revisoes,
+            conceitos=self.conceitos,
+            filas=self.filas(),
+            relogio=self.relogio,
+            parametros=self.parametros,
+        )
+
+    def iniciar_sessao(self) -> IniciarSessao:
+        return IniciarSessao(
+            filas=self.filas(),
+            cards=self.cards,
+            conceitos=self.conceitos,
+            espacos=self.espacos,
+            revisoes=self.revisoes,
             prerequisitos=self.prerequisitos,
             tentativas=self.tentativas,
             agendador=self.agendador,

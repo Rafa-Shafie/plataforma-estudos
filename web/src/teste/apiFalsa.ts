@@ -16,6 +16,8 @@ import {
   type Curso,
   type DadosDoCurso,
   type DadosDoMaterial,
+  type EspacoComAreas,
+  type RevisaoDoEspaco,
   type Foco,
   type Duvida,
   type DuvidaRegistrada,
@@ -51,6 +53,10 @@ export function umaSessao(parcial: Partial<Sessao> = {}): Sessao {
     ha_mais_novos: false,
     ...parcial,
   };
+}
+
+export function umEspaco(id: string, parcial: Partial<EspacoComAreas> = {}): EspacoComAreas {
+  return { id, nome: `Espaço ${id}`, padrao: false, areas: [], ...parcial };
 }
 
 export function umaTentativa(id: string, parcial: Partial<Tentativa> = {}): Tentativa {
@@ -241,8 +247,51 @@ export class ApiFalsa implements Api {
     this.listas = listas.length > 0 ? listas : [[]];
   }
 
-  buscarSessao(): Promise<Sessao> {
+  /** De que espaço foi pedida cada sessão. */
+  readonly sessoes: (string | undefined)[] = [];
+
+  buscarSessao(_continuar?: boolean, espacoId?: string): Promise<Sessao> {
+    this.sessoes.push(espacoId);
     return Promise.resolve(umaSessao());
+  }
+
+  espacos: EspacoComAreas[] | ErroDaApi = [umEspaco("tec", { nome: "Tecnologia", padrao: true })];
+  revisaoDosEspacos: RevisaoDoEspaco[] = [];
+
+  buscarEspacos(): Promise<EspacoComAreas[]> {
+    if (this.espacos instanceof ErroDaApi) return Promise.reject(this.espacos);
+    return Promise.resolve(this.espacos);
+  }
+
+  buscarRevisaoDosEspacos(): Promise<RevisaoDoEspaco[]> {
+    return Promise.resolve(this.revisaoDosEspacos);
+  }
+
+  criarEspaco(nome: string): Promise<void> {
+    return this.acao(`criarEspaco:${nome}`).then(() => {
+      if (this.espacos instanceof ErroDaApi) return;
+      this.espacos = [...this.espacos, umEspaco(nome, { nome })];
+    });
+  }
+
+  renomearEspaco(espacoId: string, nome: string): Promise<void> {
+    return this.acao(`renomearEspaco:${espacoId}:${nome}`);
+  }
+
+  ordenarEspacos(espacoIds: string[]): Promise<void> {
+    return this.acao(`ordenarEspacos:${espacoIds.join(",")}`);
+  }
+
+  tirarEspaco(espacoId: string): Promise<void> {
+    return this.acao(`tirarEspaco:${espacoId}`);
+  }
+
+  moverArea(area: string, espacoId: string): Promise<void> {
+    return this.acao(`moverArea:${area}:${espacoId}`);
+  }
+
+  mudarMetaDoEspaco(espacoId: string, meta: number): Promise<void> {
+    return this.acao(`mudarMetaDoEspaco:${espacoId}:${String(meta)}`);
   }
 
   readonly respostas: { cardId: string; nota: Nota; confianca?: Confianca }[] = [];

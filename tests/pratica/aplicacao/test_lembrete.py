@@ -45,7 +45,7 @@ class Mesa:
             EnviarLembrete(
                 lembretes=self.lembretes,
                 enviador=self.enviador,
-                sessao=self.cenario.iniciar_sessao(),
+                filas=self.cenario.filas(),
                 relogio=self.cenario.relogio,
                 parametros=self.cenario.parametros,
             )
@@ -68,6 +68,17 @@ def test_na_hora_manda_a_quantidade_de_cards_da_sessao() -> None:
     assert mesa.enviar() is ResultadoDaRodada.ENVIADO
     [(endereco, aviso)] = mesa.enviador.enviados
     assert (endereco, aviso.corpo) == (ENDERECO, "2 cards para revisar")
+
+
+def test_soma_o_que_ha_em_todos_os_espacos() -> None:
+    mesa = Mesa()
+    mesa.cenario.espacos.criar("Inglês", "Inglês")
+    mesa.card()
+    mesa.cenario.card_ativo(mesa.cenario.conceito(area="Inglês"))
+
+    mesa.enviar()
+
+    assert mesa.enviador.enviados[0][1].corpo == "2 cards para revisar"
 
 
 def test_antes_da_hora_nao_manda() -> None:

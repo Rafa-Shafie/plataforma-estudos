@@ -9,13 +9,11 @@ from datetime import date, datetime, timedelta
 from estudos.compartilhado.periodo import PeriodoInvalido
 from estudos.compartilhado.relogio import Relogio
 from estudos.conhecimento.contratos.conceito import ConceitoId, ConsultaDeConceitos
-from estudos.curriculo.contratos.curso import ConsultaDeCursos
+from estudos.pratica.aplicacao.filas_dos_espacos import SepararPorEspaco
 from estudos.pratica.aplicacao.filtro_de_conceito import FiltroDeConceito, normalizar
-from estudos.pratica.aplicacao.foco import foco_do_momento
 from estudos.pratica.aplicacao.portas import (
     RepositorioDeCards,
     RepositorioDeRevisoes,
-    RepositorioDoFoco,
 )
 from estudos.pratica.dominio.card import Card, SituacaoDoCard
 from estudos.pratica.dominio.parametros import ParametrosDeRevisao
@@ -49,8 +47,9 @@ class PanoramaDeRevisoes:
     proximo_vencimento: datetime | None
     feitas_hoje: int
     meta_de_novos_por_dia: int
+    """A soma das metas de todos os espaços (ADR 0064)."""
     novos_disponiveis_hoje: int
-    """Do app inteiro, não da área pedida. Com foco, só os das áreas dele (ADR 0059)."""
+    """Do app inteiro, não da área pedida: o que a sessão de cada espaço traria, somado."""
     novos_na_fila: int
     conceitos: tuple[RevisoesDoConceito, ...]
     """Na ordem em que a plataforma cobra: o vencimento mais antigo primeiro."""
@@ -65,16 +64,14 @@ class ConsultarRevisoes:
         cards: RepositorioDeCards,
         revisoes: RepositorioDeRevisoes,
         conceitos: ConsultaDeConceitos,
-        foco: RepositorioDoFoco,
-        cursos: ConsultaDeCursos,
+        filas: SepararPorEspaco,
         relogio: Relogio,
         parametros: ParametrosDeRevisao,
     ) -> None:
         self._cards = cards
         self._revisoes = revisoes
         self._conceitos = conceitos
-        self._foco = foco
-        self._cursos = cursos
+        self._filas = filas
         self._relogio = relogio
         self._parametros = parametros
 
@@ -117,13 +114,7 @@ class ConsultarRevisoes:
             if c.agenda is not None
         )
 
-        iniciados_hoje = self._revisoes.contar_novas_no_dia(hoje)
-        foco = foco_do_momento(self._foco, self._cursos)
-        areas = {conceito_id: resumo.area for conceito_id, resumo in resumos.items()}
-        do_foco = sum(
-            1 for c in ativos if c.e_novo and foco.inclui(c.conceito_id, areas.get(c.conceito_id))
-        )
-        restante = self._parametros.novos_da_sessao(iniciados_hoje=iniciados_hoje)
+        filas = self._filas.executar()
 
         return PanoramaDeRevisoes(
             gerado_em=agora.astimezone(self._parametros.fuso),
@@ -136,8 +127,8 @@ class ConsultarRevisoes:
             feitas_hoje=sum(
                 1 for r in feitas if filtro.aceita(r.conceito_id, resumos.get(r.conceito_id))
             ),
-            meta_de_novos_por_dia=self._parametros.meta_de_novos_por_dia,
-            novos_disponiveis_hoje=min(restante, do_foco),
+            meta_de_novos_por_dia=sum(fila.meta for fila in filas),
+            novos_disponiveis_hoje=sum(len(fila.novos_da_sessao()) for fila in filas),
             novos_na_fila=len(novos),
             conceitos=self._por_conceito(vencidos, aguardando, novos),
             proximos_dias=tuple(

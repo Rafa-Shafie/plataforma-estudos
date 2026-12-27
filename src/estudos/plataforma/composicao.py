@@ -35,6 +35,9 @@ from estudos.conhecimento.adaptadores.saida.repositorio_da_fila import Repositor
 from estudos.conhecimento.adaptadores.saida.repositorio_de_conceitos import (
     RepositorioDeConceitosPostgres,
 )
+from estudos.conhecimento.adaptadores.saida.repositorio_de_espacos import (
+    RepositorioDeEspacosPostgres,
+)
 from estudos.conhecimento.adaptadores.saida.repositorio_de_prerequisitos import (
     RepositorioDePrerequisitosPostgres,
 )
@@ -44,6 +47,15 @@ from estudos.conhecimento.aplicacao.comandos_de_conceitos import (
 from estudos.conhecimento.aplicacao.consulta_de_conceitos import ConsultaDeConceitosPeloRepositorio
 from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
 from estudos.conhecimento.aplicacao.editar_conceito import EditarConceito
+from estudos.conhecimento.aplicacao.espacos import (
+    ConsultaDeEspacosPeloRepositorio,
+    CriarEspaco,
+    ListarEspacos,
+    MoverArea,
+    OrdenarEspacos,
+    RenomearEspaco,
+    TirarEspaco,
+)
 from estudos.conhecimento.aplicacao.fila_de_aprendizado import (
     ConsultarFila,
     DescartarItemDaFila,
@@ -55,6 +67,7 @@ from estudos.conhecimento.aplicacao.listar_conceitos import ListarConceitos
 from estudos.conhecimento.aplicacao.portas import (
     RepositorioDaFila,
     RepositorioDeConceitos,
+    RepositorioDeEspacos,
     RepositorioDePrerequisitos,
 )
 from estudos.conhecimento.aplicacao.prerequisitos import (
@@ -104,6 +117,7 @@ from estudos.pratica.adaptadores.saida.repositorio_da_politica import (
 from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDeCardsPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_duvidas import RepositorioDeDuvidasPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_lembrete import RepositorioDeLembretePostgres
+from estudos.pratica.adaptadores.saida.repositorio_de_metas import RepositorioDeMetasPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
@@ -150,6 +164,12 @@ from estudos.pratica.aplicacao.duvidas import (
     RestaurarDuvida,
 )
 from estudos.pratica.aplicacao.editar_card import EditarCard
+from estudos.pratica.aplicacao.filas_dos_espacos import (
+    ConsultarRevisaoDosEspacos,
+    MudarMetaDoEspaco,
+    SepararPorEspaco,
+    soma_das_metas,
+)
 from estudos.pratica.aplicacao.foco import (
     ConsultarFoco,
     PorAreaEmFoco,
@@ -176,6 +196,7 @@ from estudos.pratica.aplicacao.portas import (
     RepositorioDeCards,
     RepositorioDeDuvidas,
     RepositorioDeLembrete,
+    RepositorioDeMetas,
     RepositorioDeRevisoes,
     RepositorioDeTentativas,
     RepositorioDoFoco,
@@ -201,12 +222,14 @@ class Portas:
     """Tudo o que os casos de uso precisam de fora. Testes montam isto com fakes."""
 
     conceitos: RepositorioDeConceitos
+    espacos: RepositorioDeEspacos
     fila: RepositorioDaFila
     prerequisitos: RepositorioDePrerequisitos
     cards: RepositorioDeCards
     revisoes: RepositorioDeRevisoes
     politica: RepositorioDaPolitica
     foco: RepositorioDoFoco
+    metas: RepositorioDeMetas
     cursos: RepositorioDeCursos
     duvidas: RepositorioDeDuvidas
     lembretes: RepositorioDeLembrete
@@ -232,6 +255,7 @@ class CasosDeUso:
         # Prática consulta e comanda Conhecimento só pelo que ele publica em `contratos`
         # (ADR 0005 e ADR 0025).
         self._consulta_de_conceitos = ConsultaDeConceitosPeloRepositorio(conceitos=portas.conceitos)
+        self._consulta_de_espacos = ConsultaDeEspacosPeloRepositorio(espacos=portas.espacos)
         self._consulta_de_cursos = ConsultaDeCursosPeloRepositorio(cursos=portas.cursos)
         self._comandos_de_conceitos = ComandosDeConceitosPelosCasosDeUso(
             conceitos=portas.conceitos, ids=portas.ids
@@ -249,6 +273,25 @@ class CasosDeUso:
 
     def listar_conceitos(self) -> ListarConceitos:
         return ListarConceitos(conceitos=self._portas.conceitos)
+
+    # Espaços (ADR 0064)
+    def listar_espacos(self) -> ListarEspacos:
+        return ListarEspacos(espacos=self._portas.espacos, conceitos=self._portas.conceitos)
+
+    def criar_espaco(self) -> CriarEspaco:
+        return CriarEspaco(espacos=self._portas.espacos, ids=self._portas.ids)
+
+    def renomear_espaco(self) -> RenomearEspaco:
+        return RenomearEspaco(espacos=self._portas.espacos)
+
+    def ordenar_espacos(self) -> OrdenarEspacos:
+        return OrdenarEspacos(espacos=self._portas.espacos)
+
+    def tirar_espaco(self) -> TirarEspaco:
+        return TirarEspaco(espacos=self._portas.espacos, conceitos=self._portas.conceitos)
+
+    def mover_area(self) -> MoverArea:
+        return MoverArea(espacos=self._portas.espacos, conceitos=self._portas.conceitos)
 
     # Pré-requisitos (ADR 0062)
     def ligar_prerequisito(self) -> LigarPrerequisito:
@@ -385,19 +428,38 @@ class CasosDeUso:
         return EnviarLembrete(
             lembretes=self._portas.lembretes,
             enviador=self._portas.enviador,
-            sessao=self.iniciar_sessao(),
+            filas=self._filas_dos_espacos(),
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
         )
 
     # Prática
-    def iniciar_sessao(self) -> IniciarSessao:
-        return IniciarSessao(
+    def _filas_dos_espacos(self) -> SepararPorEspaco:
+        return SepararPorEspaco(
             cards=self._portas.cards,
-            conceitos=self._consulta_de_conceitos,
             revisoes=self._portas.revisoes,
+            conceitos=self._consulta_de_conceitos,
+            espacos=self._consulta_de_espacos,
+            metas=self._portas.metas,
             foco=self._portas.foco,
             cursos=self._consulta_de_cursos,
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
+    def consultar_revisao_dos_espacos(self) -> ConsultarRevisaoDosEspacos:
+        return ConsultarRevisaoDosEspacos(filas=self._filas_dos_espacos())
+
+    def mudar_meta_do_espaco(self) -> MudarMetaDoEspaco:
+        return MudarMetaDoEspaco(metas=self._portas.metas, espacos=self._consulta_de_espacos)
+
+    def iniciar_sessao(self) -> IniciarSessao:
+        return IniciarSessao(
+            filas=self._filas_dos_espacos(),
+            cards=self._portas.cards,
+            conceitos=self._consulta_de_conceitos,
+            espacos=self._consulta_de_espacos,
+            revisoes=self._portas.revisoes,
             prerequisitos=self.consultar_prerequisitos(),
             tentativas=self._portas.tentativas,
             agendador=self._portas.agendador,
@@ -606,8 +668,7 @@ class CasosDeUso:
             cards=self._portas.cards,
             revisoes=self._portas.revisoes,
             conceitos=self._consulta_de_conceitos,
-            foco=self._portas.foco,
-            cursos=self._consulta_de_cursos,
+            filas=self._filas_dos_espacos(),
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
         )
@@ -638,7 +699,10 @@ class CasosDeUso:
             cards=ConsultaDeCardsPeloRepositorio(cards=self._portas.cards),
             relogio=self._portas.relogio,
             calendario=self._portas.parametros,
-            meta_de_novos=self._portas.parametros.meta_de_novos_por_dia,
+            # Até o Progresso se separar por espaço, vale a soma (ADR 0064, entrega 2).
+            meta_de_novos=soma_das_metas(
+                self._portas.metas, self._consulta_de_espacos, self._portas.parametros
+            ),
         )
 
     def consultar_evidencia(self) -> ConsultarEvidencia:
@@ -764,12 +828,14 @@ class Aplicacao:
             yield CasosDeUso(
                 Portas(
                     conceitos=RepositorioDeConceitosPostgres(sessao),
+                    espacos=RepositorioDeEspacosPostgres(sessao),
                     fila=RepositorioDaFilaPostgres(sessao),
                     prerequisitos=RepositorioDePrerequisitosPostgres(sessao),
                     cards=RepositorioDeCardsPostgres(sessao),
                     revisoes=RepositorioDeRevisoesPostgres(sessao),
                     politica=RepositorioDaPoliticaPostgres(sessao),
                     foco=RepositorioDoFocoPostgres(sessao),
+                    metas=RepositorioDeMetasPostgres(sessao),
                     cursos=RepositorioDeCursosPostgres(sessao),
                     duvidas=RepositorioDeDuvidasPostgres(sessao),
                     lembretes=RepositorioDeLembretePostgres(sessao),

@@ -60,15 +60,7 @@ def _revisao(cenario: Cenario, numero: int, nota: Nota, *, card: int = 1, ha_dia
 
 
 def _revisoes(cenario: Cenario) -> ConsultarRevisoes:
-    return ConsultarRevisoes(
-        cards=cenario.cards,
-        revisoes=cenario.revisoes,
-        conceitos=cenario.conceitos,
-        foco=cenario.foco,
-        cursos=cenario.cursos,
-        relogio=cenario.relogio,
-        parametros=cenario.parametros,
-    )
+    return cenario.consultar_revisoes()
 
 
 def _historico(cenario: Cenario) -> ConsultarHistorico:

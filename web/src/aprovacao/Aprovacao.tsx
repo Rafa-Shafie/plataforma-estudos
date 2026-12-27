@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
 
 import {
   mensagemDe,
@@ -23,10 +30,11 @@ import { contar } from "../texto";
 import { SecaoDoArquivo } from "./Arquivo";
 import { AprovarTudo, EntrouSozinho, Interruptor, UltimoLote } from "./Automacao";
 import {
-  contarPendentes,
   contarResultados,
   montarProposta,
   separarRetidas,
+  tentativasDoEspaco,
+  type Espera,
   type LinhaDeCard,
 } from "./formulario";
 import { lerNivel, NIVEIS } from "./nivel";
@@ -50,11 +58,25 @@ export type Executar = (acao: () => Promise<void>) => Promise<boolean>;
 
 interface Props {
   api: ApiDeAprovacao & ApiDeTentativas;
-  aoMudarPendentes?: (quantos: number) => void;
+  /** A cada carga, o que espera em todos os espaços: o contador da aba sai daqui. */
+  aoCarregar?: (espera: Espera) => void;
+  /** Se a área é do espaço aberto (ADR 0064). Sem isso, a tela mostra tudo. */
+  doEspaco?: (area: string | null) => boolean;
+  /** A área que o “+ Conceito” sugere, para ele nascer no espaço aberto. */
+  areaSugerida?: string;
+  seletor?: ReactNode;
 }
 
+const DE_TODOS = () => true;
+
 /** A tela de aprovação: o que a IA (ou o próprio Rafael) propôs, agrupado por conceito. */
-export function Aprovacao({ api, aoMudarPendentes }: Props) {
+export function Aprovacao({
+  api,
+  aoCarregar,
+  doEspaco = DE_TODOS,
+  areaSugerida = "",
+  seletor,
+}: Props) {
   const [carga, setCarga] = useState<Carga>({ fase: "carregando" });
   const [versao, setVersao] = useState(0);
   const [ocupado, setOcupado] = useState(false);
@@ -83,9 +105,7 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
           tentativas,
           conceitos,
         });
-        aoMudarPendentes?.(
-          contarPendentes(propostas, automacao.ligada) + contarResultados(tentativas),
-        );
+        aoCarregar?.({ propostas, tentativas, conceitos, automatica: automacao.ligada });
       },
       (falha: unknown) => {
         if (!ignorar) setCarga({ fase: "falha", mensagem: mensagemDe(falha) });
@@ -94,7 +114,7 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
     return () => {
       ignorar = true;
     };
-  }, [api, versao, aoMudarPendentes]);
+  }, [api, versao, aoCarregar]);
 
   const recarregar = useCallback(() => {
     setVersao((anterior) => anterior + 1);
@@ -124,8 +144,16 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
 
   const { esperando, retidas } =
     carga.fase === "pronta"
-      ? separarRetidas(carga.propostas, carga.automacao.ligada)
+      ? separarRetidas(
+          carga.propostas.filter((proposta) => doEspaco(proposta.area)),
+          carga.automacao.ligada,
+        )
       : { esperando: [], retidas: [] };
+  const tentativas =
+    carga.fase === "pronta" ? tentativasDoEspaco(carga.tentativas, carga, doEspaco) : [];
+  const entraram =
+    carga.fase === "pronta" ? carga.automacao.entraram.filter((e) => doEspaco(e.area)) : [];
+  const suspensos = carga.fase === "pronta" ? carga.suspensos.filter((c) => doEspaco(c.area)) : [];
 
   return (
     <main className="aprovacao">
@@ -144,6 +172,7 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
           </button>
         )}
       </header>
+      {seletor}
 
       {erro !== null && (
         <p role="alert" className="erro">
@@ -153,6 +182,7 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
 
       {criando && (
         <FormularioDeProposta
+          areaSugerida={areaSugerida}
           ocupado={ocupado}
           aoEnviar={async (proposta) => {
             if (await executar(() => api.proporConceitoComCards(proposta))) setCriando(false);
@@ -198,7 +228,7 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
 
       {carga.fase === "pronta" &&
         esperando.length === 0 &&
-        contarResultados(carga.tentativas) === 0 &&
+        contarResultados(tentativas) === 0 &&
         !criando && (
           <section className="aviso">
             <h2>Nada esperando você</h2>
@@ -211,7 +241,7 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
 
       {carga.fase === "pronta" && (
         <Resultados
-          tentativas={carga.tentativas}
+          tentativas={tentativas}
           conceitos={carga.conceitos}
           api={api}
           ocupado={ocupado}
@@ -255,26 +285,24 @@ export function Aprovacao({ api, aoMudarPendentes }: Props) {
         </details>
       )}
 
-      {carga.fase === "pronta" && carga.automacao.entraram.length > 0 && (
-        <EntrouSozinho
-          entraram={carga.automacao.entraram}
-          api={api}
-          ocupado={ocupado}
-          executar={executar}
-        />
+      {entraram.length > 0 && (
+        <EntrouSozinho entraram={entraram} api={api} ocupado={ocupado} executar={executar} />
       )}
 
-      {carga.fase === "pronta" && carga.suspensos.length > 0 && (
-        <ForaDaRevisao
-          suspensos={carga.suspensos}
-          api={api}
-          ocupado={ocupado}
-          executar={executar}
-        />
+      {suspensos.length > 0 && (
+        <ForaDaRevisao suspensos={suspensos} api={api} ocupado={ocupado} executar={executar} />
       )}
 
       {carga.fase === "pronta" && (
-        <SecaoDoArquivo arquivo={carga.arquivo} api={api} ocupado={ocupado} executar={executar} />
+        <SecaoDoArquivo
+          arquivo={{
+            em_uso: carga.arquivo.em_uso.filter((a) => doEspaco(a.area)),
+            arquivadas: carga.arquivo.arquivadas.filter((a) => doEspaco(a.area)),
+          }}
+          api={api}
+          ocupado={ocupado}
+          executar={executar}
+        />
       )}
     </main>
   );
@@ -813,14 +841,20 @@ function FormularioDeCard(props: PropsDoFormularioDeCard) {
 }
 
 interface PropsDoFormularioDeProposta {
+  areaSugerida: string;
   ocupado: boolean;
   aoEnviar: (proposta: PropostaNova) => Promise<void>;
   aoCancelar: () => void;
 }
 
-function FormularioDeProposta({ ocupado, aoEnviar, aoCancelar }: PropsDoFormularioDeProposta) {
+function FormularioDeProposta({
+  areaSugerida,
+  ocupado,
+  aoEnviar,
+  aoCancelar,
+}: PropsDoFormularioDeProposta) {
   const [nome, setNome] = useState("");
-  const [area, setArea] = useState("");
+  const [area, setArea] = useState(areaSugerida);
   const [nivel, setNivel] = useState<NivelDoConceito | null>(null);
   const [linhas, setLinhas] = useState<LinhaDeCard[]>([{ chave: 0, frente: "", verso: "" }]);
   const [aviso, setAviso] = useState<string | null>(null);

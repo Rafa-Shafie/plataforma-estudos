@@ -15,7 +15,7 @@ TABELAS = (
     "pratica.card, pratica.card_versao, pratica.revisao, "
     "pratica.politica_de_aprovacao, "
     "curriculo.curso, curriculo.modulo, curriculo.material, curriculo.modulo_conceito, "
-    "pratica.curso_em_foco, "
+    "pratica.curso_em_foco, pratica.meta_do_espaco, conhecimento.area_do_espaco, "
     "ingestao.despejo, ingestao.proposta_do_despejo, avaliacao.resposta, plataforma.outbox"
 )
 
@@ -41,3 +41,5 @@ def desmigrar(engine: Engine, destino: str = "base") -> None:
 def limpar_tabelas(engine: Engine) -> None:
     with engine.begin() as conexao:
         conexao.execute(text(f"TRUNCATE {TABELAS} RESTART IDENTITY"))
+        # O espaço padrão nasce na migração e nunca sai (ADR 0064).
+        conexao.execute(text("DELETE FROM conhecimento.espaco WHERE NOT padrao"))

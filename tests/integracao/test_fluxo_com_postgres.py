@@ -14,11 +14,15 @@ from estudos.compartilhado.evento import EventoDeDominio, PublicadorDeEventos
 from estudos.conhecimento.adaptadores.saida.repositorio_de_conceitos import (
     RepositorioDeConceitosPostgres,
 )
+from estudos.conhecimento.adaptadores.saida.repositorio_de_espacos import (
+    RepositorioDeEspacosPostgres,
+)
 from estudos.conhecimento.adaptadores.saida.repositorio_de_prerequisitos import (
     RepositorioDePrerequisitosPostgres,
 )
 from estudos.conhecimento.aplicacao.consulta_de_conceitos import ConsultaDeConceitosPeloRepositorio
 from estudos.conhecimento.aplicacao.decidir_proposta_de_conceito import AprovarConceito
+from estudos.conhecimento.aplicacao.espacos import ConsultaDeEspacosPeloRepositorio
 from estudos.conhecimento.aplicacao.prerequisitos import ConsultarPrerequisitos, LigarPrerequisito
 from estudos.conhecimento.aplicacao.propor_conceito import ProporConceito
 from estudos.curriculo.adaptadores.saida.repositorio_de_cursos import RepositorioDeCursosPostgres
@@ -26,6 +30,7 @@ from estudos.curriculo.aplicacao.consultas import ConsultaDeCursosPeloRepositori
 from estudos.plataforma.persistencia.outbox import PublicadorNoOutbox
 from estudos.pratica.adaptadores.saida.agendador_fsrs import AgendadorFsrs
 from estudos.pratica.adaptadores.saida.repositorio_de_cards import RepositorioDeCardsPostgres
+from estudos.pratica.adaptadores.saida.repositorio_de_metas import RepositorioDeMetasPostgres
 from estudos.pratica.adaptadores.saida.repositorio_de_revisoes import (
     RepositorioDeRevisoesPostgres,
 )
@@ -34,6 +39,7 @@ from estudos.pratica.adaptadores.saida.repositorio_de_tentativas import (
 )
 from estudos.pratica.adaptadores.saida.repositorio_do_foco import RepositorioDoFocoPostgres
 from estudos.pratica.aplicacao.decidir_proposta_de_card import AprovarCard
+from estudos.pratica.aplicacao.filas_dos_espacos import SepararPorEspaco
 from estudos.pratica.aplicacao.iniciar_sessao import IniciarSessao, SessaoDeRevisao
 from estudos.pratica.aplicacao.propor_cards import ProporCards
 from estudos.pratica.aplicacao.responder_card import ResponderCard
@@ -68,6 +74,10 @@ class Sistema:
         self.cards = RepositorioDeCardsPostgres(sessao)
         self.revisoes = RepositorioDeRevisoesPostgres(sessao)
         self.foco = RepositorioDoFocoPostgres(sessao)
+        self.metas = RepositorioDeMetasPostgres(sessao)
+        self.espacos = ConsultaDeEspacosPeloRepositorio(
+            espacos=RepositorioDeEspacosPostgres(sessao)
+        )
         self.tentativas = RepositorioDeTentativasPostgres(sessao)
         self.prerequisitos = ConsultarPrerequisitos(
             prerequisitos=RepositorioDePrerequisitosPostgres(sessao), conceitos=self.conceitos
@@ -100,11 +110,21 @@ class Sistema:
 
     def iniciar_sessao(self) -> SessaoDeRevisao:
         return IniciarSessao(
+            filas=SepararPorEspaco(
+                cards=self.cards,
+                revisoes=self.revisoes,
+                conceitos=self.consulta,
+                espacos=self.espacos,
+                metas=self.metas,
+                foco=self.foco,
+                cursos=self.cursos,
+                relogio=self.relogio,
+                parametros=self.parametros,
+            ),
             cards=self.cards,
             conceitos=self.consulta,
+            espacos=self.espacos,
             revisoes=self.revisoes,
-            foco=self.foco,
-            cursos=self.cursos,
             prerequisitos=self.prerequisitos,
             tentativas=self.tentativas,
             agendador=self.agendador,

@@ -5,7 +5,16 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, MetaData, String, Text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ESQUEMA = "conhecimento"
@@ -77,3 +86,26 @@ class PrerequisitoRegistro(Base):
     conceito_id: Mapped[UUID] = mapped_column(ForeignKey(ConceitoRegistro.id), primary_key=True)
     prerequisito_id: Mapped[UUID] = mapped_column(ForeignKey(ConceitoRegistro.id), primary_key=True)
     removido: Mapped[bool]
+
+
+class EspacoRegistro(Base):
+    """Um espaço (ADR 0064). O índice garante um padrão só."""
+
+    __tablename__ = "espaco"
+    __table_args__ = (
+        Index("uq_espaco_padrao", "padrao", unique=True, postgresql_where=text("padrao")),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(String(40))
+    ordem: Mapped[int]
+    padrao: Mapped[bool]
+
+
+class AreaDoEspacoRegistro(Base):
+    """De que espaço é uma área. A área vai pela chave: sem acento nem maiúscula."""
+
+    __tablename__ = "area_do_espaco"
+
+    area: Mapped[str] = mapped_column(Text, primary_key=True)
+    espaco_id: Mapped[UUID] = mapped_column(ForeignKey(EspacoRegistro.id))

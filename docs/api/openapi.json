@@ -94,6 +94,24 @@
         "title": "AproveitamentoOut",
         "type": "object"
       },
+      "AreaDoEspacoOut": {
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          },
+          "conceitos": {
+            "title": "Conceitos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "area",
+          "conceitos"
+        ],
+        "title": "AreaDoEspacoOut",
+        "type": "object"
+      },
       "AreaDoFocoIn": {
         "properties": {
           "area": {
@@ -134,6 +152,19 @@
           "aproveitamento"
         ],
         "title": "AreaOut",
+        "type": "object"
+      },
+      "AreaParaMoverIn": {
+        "properties": {
+          "area": {
+            "title": "Area",
+            "type": "string"
+          }
+        },
+        "required": [
+          "area"
+        ],
+        "title": "AreaParaMoverIn",
         "type": "object"
       },
       "AreasIn": {
@@ -1845,6 +1876,53 @@
         "title": "ErrosDoTipoOut",
         "type": "object"
       },
+      "EspacoCriadoOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "EspacoCriadoOut",
+        "type": "object"
+      },
+      "EspacoOut": {
+        "description": "Um espaço e as áreas dele (ADR 0064). A área que não estiver em nenhum é do padrão.",
+        "properties": {
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaDoEspacoOut"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "padrao": {
+            "title": "Padrao",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "padrao",
+          "areas"
+        ],
+        "title": "EspacoOut",
+        "type": "object"
+      },
       "EvidenciaDoConceitoOut": {
         "properties": {
           "conceito_id": {
@@ -2176,6 +2254,19 @@
         "title": "MesDeRevisaoOut",
         "type": "object"
       },
+      "MetaDoEspacoIn": {
+        "properties": {
+          "meta": {
+            "title": "Meta",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "meta"
+        ],
+        "title": "MetaDoEspacoIn",
+        "type": "object"
+      },
       "ModuloIn": {
         "properties": {
           "nome": {
@@ -2284,6 +2375,19 @@
         "title": "NivelDoConceito",
         "type": "string"
       },
+      "NomeDoEspacoIn": {
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "NomeDoEspacoIn",
+        "type": "object"
+      },
       "Nota": {
         "description": "Quatro notas, na ordem do pior para o melhor desempenho de recuperação.",
         "enum": [
@@ -2321,6 +2425,23 @@
           "facil"
         ],
         "title": "NotasOut",
+        "type": "object"
+      },
+      "OrdemDosEspacosIn": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "OrdemDosEspacosIn",
         "type": "object"
       },
       "OrigemDaDuvida": {
@@ -2965,6 +3086,31 @@
           "achava_que_nao"
         ],
         "title": "RetrospectivaOut",
+        "type": "object"
+      },
+      "RevisaoDoEspacoOut": {
+        "description": "A meta de um espaço e quantos cards a sessão dele traria agora (ADR 0064).",
+        "properties": {
+          "espaco_id": {
+            "format": "uuid",
+            "title": "Espaco Id",
+            "type": "string"
+          },
+          "meta_de_novos": {
+            "title": "Meta De Novos",
+            "type": "integer"
+          },
+          "para_revisar": {
+            "title": "Para Revisar",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "espaco_id",
+          "meta_de_novos",
+          "para_revisar"
+        ],
+        "title": "RevisaoDoEspacoOut",
         "type": "object"
       },
       "RodadaOut": {
@@ -6476,6 +6622,491 @@
         ]
       }
     },
+    "/api/espacos": {
+      "get": {
+        "description": "Os espaços, na ordem do Rafael, com as áreas que têm conceito.",
+        "operationId": "listar_espacos",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EspacoOut"
+                  },
+                  "title": "Response Listar Espacos",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Listar Espacos",
+        "tags": [
+          "Conhecimento"
+        ]
+      },
+      "post": {
+        "description": "Cria um espaço, que já fica com a área de mesmo nome.",
+        "operationId": "criar_espaco",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NomeDoEspacoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EspacoCriadoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Criar Espaco",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/espacos/ordem": {
+      "put": {
+        "description": "A nova ordem, com todos os espaços.",
+        "operationId": "ordenar_espacos",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrdemDosEspacosIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Ordenar Espacos",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/espacos/revisao": {
+      "get": {
+        "description": "O que há para revisar em cada espaço, na ordem do Rafael.",
+        "operationId": "consultar_revisao_dos_espacos",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RevisaoDoEspacoOut"
+                  },
+                  "title": "Response Consultar Revisao Dos Espacos",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Consultar Revisao Dos Espacos",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/espacos/{espaco_id}/areas": {
+      "put": {
+        "description": "Traz uma área para este espaço, com os conceitos e os cards dela.",
+        "operationId": "mover_area",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "espaco_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Espaco Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaParaMoverIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Mover Area",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/espacos/{espaco_id}/meta": {
+      "put": {
+        "description": "Quantos cards novos por dia ele quer ver neste espaço; zero pausa os novos.",
+        "operationId": "mudar_meta_do_espaco",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "espaco_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Espaco Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetaDoEspacoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Mudar Meta Do Espaco",
+        "tags": [
+          "Prática"
+        ]
+      }
+    },
+    "/api/espacos/{espaco_id}/nome": {
+      "put": {
+        "description": "Muda o nome. As áreas ficam onde estão.",
+        "operationId": "renomear_espaco",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "espaco_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Espaco Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NomeDoEspacoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Renomear Espaco",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
+    "/api/espacos/{espaco_id}/remover": {
+      "post": {
+        "description": "Só sai um espaço vazio, e nunca o padrão.",
+        "operationId": "tirar_espaco",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "espaco_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Espaco Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Tirar Espaco",
+        "tags": [
+          "Conhecimento"
+        ]
+      }
+    },
     "/api/evidencia": {
       "get": {
         "description": "O nível de evidência de cada conceito pedido (ADR 0062). Não é o domínio.",
@@ -7806,9 +8437,26 @@
     },
     "/api/sessao": {
       "get": {
-        "description": "Os cards do dia. Vencidos nunca são cortados; a meta vale só para os novos.\n\nCom `continuar`, cumprida a meta vem mais um card novo (ADR 0048).",
+        "description": "Os cards do dia de um espaço; sem dizer qual, do padrão (ADR 0064).\n\nVencidos nunca são cortados; a meta vale só para os novos.\n\nCom `continuar`, cumprida a meta vem mais um card novo (ADR 0048).",
         "operationId": "iniciar_sessao",
         "parameters": [
+          {
+            "in": "query",
+            "name": "espaco_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Espaco Id"
+            }
+          },
           {
             "in": "query",
             "name": "continuar",

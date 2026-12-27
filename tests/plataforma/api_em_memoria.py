@@ -21,6 +21,7 @@ from tests.avaliacao.aplicacao.fakes import (
 from tests.conhecimento.aplicacao.fakes import (
     RepositorioDaFilaEmMemoria,
     RepositorioDeConceitosEmMemoria,
+    RepositorioDeEspacosEmMemoria,
     RepositorioDePrerequisitosEmMemoria,
 )
 from tests.curriculo.aplicacao.fakes import RepositorioDeCursosEmMemoria
@@ -34,6 +35,7 @@ from tests.pratica.aplicacao.fakes import (
     RepositorioDeCardsEmMemoria,
     RepositorioDeDuvidasEmMemoria,
     RepositorioDeLembreteEmMemoria,
+    RepositorioDeMetasEmMemoria,
     RepositorioDeRevisoesEmMemoria,
     RepositorioDeTentativasEmMemoria,
     RepositorioDoFocoEmMemoria,
@@ -60,12 +62,14 @@ class AplicacaoEmMemoria:
         self.casos = CasosDeUso(
             Portas(
                 conceitos=RepositorioDeConceitosEmMemoria(),
+                espacos=RepositorioDeEspacosEmMemoria(),
                 fila=RepositorioDaFilaEmMemoria(),
                 prerequisitos=RepositorioDePrerequisitosEmMemoria(),
                 cards=RepositorioDeCardsEmMemoria(),
                 revisoes=RepositorioDeRevisoesEmMemoria(),
                 politica=RepositorioDaPoliticaEmMemoria(),
                 foco=RepositorioDoFocoEmMemoria(),
+                metas=RepositorioDeMetasEmMemoria(),
                 cursos=RepositorioDeCursosEmMemoria(),
                 duvidas=RepositorioDeDuvidasEmMemoria(),
                 lembretes=RepositorioDeLembreteEmMemoria(),

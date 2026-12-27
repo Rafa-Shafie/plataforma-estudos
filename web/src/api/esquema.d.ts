@@ -846,6 +846,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/espacos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Espacos
+         * @description Os espaços, na ordem do Rafael, com as áreas que têm conceito.
+         */
+        get: operations["listar_espacos"];
+        put?: never;
+        /**
+         * Criar Espaco
+         * @description Cria um espaço, que já fica com a área de mesmo nome.
+         */
+        post: operations["criar_espaco"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espacos/ordem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Ordenar Espacos
+         * @description A nova ordem, com todos os espaços.
+         */
+        put: operations["ordenar_espacos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espacos/revisao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consultar Revisao Dos Espacos
+         * @description O que há para revisar em cada espaço, na ordem do Rafael.
+         */
+        get: operations["consultar_revisao_dos_espacos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espacos/{espaco_id}/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mover Area
+         * @description Traz uma área para este espaço, com os conceitos e os cards dela.
+         */
+        put: operations["mover_area"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espacos/{espaco_id}/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mudar Meta Do Espaco
+         * @description Quantos cards novos por dia ele quer ver neste espaço; zero pausa os novos.
+         */
+        put: operations["mudar_meta_do_espaco"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espacos/{espaco_id}/nome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Renomear Espaco
+         * @description Muda o nome. As áreas ficam onde estão.
+         */
+        put: operations["renomear_espaco"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/espacos/{espaco_id}/remover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tirar Espaco
+         * @description Só sai um espaço vazio, e nunca o padrão.
+         */
+        post: operations["tirar_espaco"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/evidencia": {
         parameters: {
             query?: never;
@@ -1254,7 +1398,9 @@ export interface paths {
         };
         /**
          * Iniciar Sessao
-         * @description Os cards do dia. Vencidos nunca são cortados; a meta vale só para os novos.
+         * @description Os cards do dia de um espaço; sem dizer qual, do padrão (ADR 0064).
+         *
+         *     Vencidos nunca são cortados; a meta vale só para os novos.
          *
          *     Com `continuar`, cumprida a meta vem mais um card novo (ADR 0048).
          */
@@ -1413,6 +1559,13 @@ export interface components {
             /** Respostas */
             respostas: number;
         };
+        /** AreaDoEspacoOut */
+        AreaDoEspacoOut: {
+            /** Area */
+            area: string;
+            /** Conceitos */
+            conceitos: number;
+        };
         /** AreaDoFocoIn */
         AreaDoFocoIn: {
             /** Area */
@@ -1425,6 +1578,11 @@ export interface components {
             aproveitamento: components["schemas"]["AproveitamentoOut"];
             /** Area */
             area: string | null;
+        };
+        /** AreaParaMoverIn */
+        AreaParaMoverIn: {
+            /** Area */
+            area: string;
         };
         /** AreasIn */
         AreasIn: {
@@ -2056,6 +2214,31 @@ export interface components {
             /** @description Nada: errou sem dizer o tipo. */
             tipo: components["schemas"]["TipoDeErro"] | null;
         };
+        /** EspacoCriadoOut */
+        EspacoCriadoOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * EspacoOut
+         * @description Um espaço e as áreas dele (ADR 0064). A área que não estiver em nenhum é do padrão.
+         */
+        EspacoOut: {
+            /** Areas */
+            areas: components["schemas"]["AreaDoEspacoOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Padrao */
+            padrao: boolean;
+        };
         /** EvidenciaDoConceitoOut */
         EvidenciaDoConceitoOut: {
             /**
@@ -2194,6 +2377,11 @@ export interface components {
             /** Respostas */
             respostas: number;
         };
+        /** MetaDoEspacoIn */
+        MetaDoEspacoIn: {
+            /** Meta */
+            meta: number;
+        };
         /** ModuloIn */
         ModuloIn: {
             /** Nome */
@@ -2241,6 +2429,11 @@ export interface components {
          * @enum {string}
          */
         NivelDoConceito: "basico" | "intermediario" | "avancado";
+        /** NomeDoEspacoIn */
+        NomeDoEspacoIn: {
+            /** Nome */
+            nome: string;
+        };
         /**
          * Nota
          * @description Quatro notas, na ordem do pior para o melhor desempenho de recuperação.
@@ -2257,6 +2450,11 @@ export interface components {
             errei: number;
             /** Facil */
             facil: number;
+        };
+        /** OrdemDosEspacosIn */
+        OrdemDosEspacosIn: {
+            /** Ids */
+            ids: string[];
         };
         /**
          * OrigemDaDuvida
@@ -2496,6 +2694,21 @@ export interface components {
             /** Ultimo Dia */
             ultimo_dia: string | null;
             volume: components["schemas"]["VolumeOut"];
+        };
+        /**
+         * RevisaoDoEspacoOut
+         * @description A meta de um espaço e quantos cards a sessão dele traria agora (ADR 0064).
+         */
+        RevisaoDoEspacoOut: {
+            /**
+             * Espaco Id
+             * Format: uuid
+             */
+            espaco_id: string;
+            /** Meta De Novos */
+            meta_de_novos: number;
+            /** Para Revisar */
+            para_revisar: number;
         };
         /** RodadaOut */
         RodadaOut: {
@@ -5117,6 +5330,400 @@ export interface operations {
             };
         };
     };
+    listar_espacos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EspacoOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    criar_espaco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NomeDoEspacoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EspacoCriadoOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    ordenar_espacos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrdemDosEspacosIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    consultar_revisao_dos_espacos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevisaoDoEspacoOut"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    mover_area: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                espaco_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaParaMoverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    mudar_meta_do_espaco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                espaco_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetaDoEspacoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    renomear_espaco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                espaco_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NomeDoEspacoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    tirar_espaco: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                espaco_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
     consultar_evidencia: {
         parameters: {
             query?: {
@@ -6233,6 +6840,7 @@ export interface operations {
     iniciar_sessao: {
         parameters: {
             query?: {
+                espaco_id?: string | null;
                 continuar?: boolean;
             };
             header?: never;

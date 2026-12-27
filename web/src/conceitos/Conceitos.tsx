@@ -1,5 +1,5 @@
 // A aba Conceitos (ADR 0030): os conceitos aprovados, os cards de cada um e o "Novo card".
-import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useState, type ReactNode, type SyntheticEvent } from "react";
 
 import {
   mensagemDe,
@@ -19,7 +19,12 @@ interface Props {
   /** Vem do endereço (#/conceitos/<id>); sem ele, a lista. */
   conceitoId: string | null;
   aoCriarCard?: () => void;
+  /** Se a área é do espaço aberto (ADR 0064). Sem isso, a lista mostra tudo. */
+  doEspaco?: (area: string | null) => boolean;
+  seletor?: ReactNode;
 }
+
+const DE_TODOS = () => true;
 
 type Carga<T> =
   { fase: "carregando" } | { fase: "pronta"; dados: T } | { fase: "falha"; mensagem: string };
@@ -110,7 +115,7 @@ function useFoco(api: ApiDeConceitos): Foco | null {
     : { areas: marcado.areas, cursos: marcado.cursos.length, erro, mudar };
 }
 
-export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
+export function Conceitos({ api, conceitoId, aoCriarCard, doEspaco = DE_TODOS, seletor }: Props) {
   const [conceitos, recarregar] = useCarga(useCallback(() => api.listarConceitos(), [api]));
   const totais = useTotais(api);
   const foco = useFoco(api);
@@ -127,11 +132,16 @@ export function Conceitos({ api, conceitoId, aoCriarCard }: Props) {
           <h1>Conceitos</h1>
         </header>
       )}
+      {conceitoId === null && seletor}
 
       {conceitos.fase === "carregando" && <p role="status">Carregando…</p>}
       {conceitos.fase === "falha" && <Falha mensagem={conceitos.mensagem} aoTentar={recarregar} />}
       {conceitos.fase === "pronta" && conceitoId === null && (
-        <Lista conceitos={conceitos.dados} totais={totais} foco={foco} />
+        <Lista
+          conceitos={conceitos.dados.filter((conceito) => doEspaco(conceito.area))}
+          totais={totais}
+          foco={foco && { ...foco, areas: foco.areas.filter(doEspaco) }}
+        />
       )}
       {conceitos.fase === "pronta" && conceitoId !== null && (
         <Pagina
@@ -176,7 +186,9 @@ function Lista({ conceitos, totais, foco }: PropsDaLista) {
 
   if (conceitos.length === 0) {
     return (
-      <p className="dica">Nenhum conceito aprovado ainda. Os propostos ficam na aba Aprovar.</p>
+      <p className="dica">
+        Nenhum conceito aprovado ainda por aqui. Os propostos ficam na aba Aprovar.
+      </p>
     );
   }
 

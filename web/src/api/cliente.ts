@@ -49,6 +49,8 @@ export type Material = components["schemas"]["MaterialOut"];
 export type DadosDoMaterial = components["schemas"]["MaterialIn"];
 export type TipoDeMaterial = components["schemas"]["TipoDeMaterial"];
 export type Foco = components["schemas"]["FocoOut"];
+export type EspacoComAreas = components["schemas"]["EspacoOut"];
+export type RevisaoDoEspaco = components["schemas"]["RevisaoDoEspacoOut"];
 export type Duvida = components["schemas"]["DuvidaOut"];
 export type Tentativa = components["schemas"]["TentativaOut"];
 export type CorrecaoDeTentativa = components["schemas"]["CorrecaoDeTentativaIn"];
@@ -72,8 +74,11 @@ export class ErroDaApi extends Error {
 
 /** O que a tela de revisão precisa do servidor. Os testes usam uma versão falsa. */
 export interface ApiDeRevisao {
-  /** `continuar`: cumprida a meta, traz mais um card novo (ADR 0048). */
-  buscarSessao(continuar?: boolean): Promise<Sessao>;
+  /**
+   * `continuar`: cumprida a meta, traz mais um card novo (ADR 0048). Sem `espacoId`, vem a
+   * sessão do espaço padrão (ADR 0064).
+   */
+  buscarSessao(continuar?: boolean, espacoId?: string): Promise<Sessao>;
   /** `confianca` é a marcada antes de revelar; fica de fora se ele pulou (ADR 0037). */
   responder(
     cardId: string,
@@ -129,6 +134,24 @@ export interface ApiDeAprovacao {
   buscarArquivo(): Promise<Arquivo>;
   arquivarAreas(areas: (string | null)[]): Promise<void>;
   trazerDeVolta(areas: (string | null)[]): Promise<void>;
+}
+
+/** Os espaços: áreas estudadas à parte, com fila e meta próprias (ADR 0064). */
+export interface ApiDeEspacos {
+  /** Na ordem do Rafael, com as áreas que têm conceito. */
+  buscarEspacos(): Promise<EspacoComAreas[]>;
+  /** A meta de cada um e quantos cards a sessão dele traria agora. */
+  buscarRevisaoDosEspacos(): Promise<RevisaoDoEspaco[]>;
+  /** O espaço novo já fica com a área de mesmo nome. */
+  criarEspaco(nome: string): Promise<void>;
+  renomearEspaco(espacoId: string, nome: string): Promise<void>;
+  /** Todos os espaços, na nova ordem. */
+  ordenarEspacos(espacoIds: string[]): Promise<void>;
+  /** Só sai um espaço vazio, e nunca o padrão. */
+  tirarEspaco(espacoId: string): Promise<void>;
+  /** Leva junto os conceitos e os cards da área. */
+  moverArea(area: string, espacoId: string): Promise<void>;
+  mudarMetaDoEspaco(espacoId: string, meta: number): Promise<void>;
 }
 
 /** O que falta estudar (ADR 0047). Nada aqui cria conceito nem card. */
@@ -245,6 +268,7 @@ export interface ApiDeProgresso {
 
 export type Api = ApiDeRevisao &
   ApiDeAprovacao &
+  ApiDeEspacos &
   ApiDaFila &
   ApiDeCursos &
   ApiDeDuvidas &
@@ -259,6 +283,7 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
   const noConceito = (conceitoId: string) => ({ params: { path: { conceito_id: conceitoId } } });
   const noCard = (cardId: string) => ({ params: { path: { card_id: cardId } } });
   const naDuvida = (duvidaId: string) => ({ params: { path: { duvida_id: duvidaId } } });
+  const noEspaco = (espacoId: string) => ({ params: { path: { espaco_id: espacoId } } });
   const noCurso = (cursoId: string) => ({ params: { path: { curso_id: cursoId } } });
   const noModulo = (cursoId: string, moduloId: string) => ({
     params: { path: { curso_id: cursoId, modulo_id: moduloId } },
@@ -297,9 +322,34 @@ export function criarApi(baseUrl = "", buscar?: typeof fetch): Api {
       ),
     buscarPrerequisitosComDificuldade: () =>
       comDados(() => cliente.GET("/api/prerequisitos-com-dificuldade")),
-    buscarSessao: (continuar) =>
+    buscarSessao: (continuar, espacoId) =>
       comDados(() =>
-        cliente.GET("/api/sessao", { params: { query: continuar ? { continuar } : {} } }),
+        cliente.GET("/api/sessao", {
+          params: {
+            query: {
+              ...(espacoId !== undefined && { espaco_id: espacoId }),
+              ...(continuar && { continuar }),
+            },
+          },
+        }),
+      ),
+    buscarEspacos: () => comDados(() => cliente.GET("/api/espacos")),
+    buscarRevisaoDosEspacos: () => comDados(() => cliente.GET("/api/espacos/revisao")),
+    criarEspaco: (nome) => semDados(() => cliente.POST("/api/espacos", { body: { nome } })),
+    renomearEspaco: (espacoId, nome) =>
+      semDados(() =>
+        cliente.PUT("/api/espacos/{espaco_id}/nome", { ...noEspaco(espacoId), body: { nome } }),
+      ),
+    ordenarEspacos: (ids) => semDados(() => cliente.PUT("/api/espacos/ordem", { body: { ids } })),
+    tirarEspaco: (espacoId) =>
+      semDados(() => cliente.POST("/api/espacos/{espaco_id}/remover", noEspaco(espacoId))),
+    moverArea: (area, espacoId) =>
+      semDados(() =>
+        cliente.PUT("/api/espacos/{espaco_id}/areas", { ...noEspaco(espacoId), body: { area } }),
+      ),
+    mudarMetaDoEspaco: (espacoId, meta) =>
+      semDados(() =>
+        cliente.PUT("/api/espacos/{espaco_id}/meta", { ...noEspaco(espacoId), body: { meta } }),
       ),
     buscarFila: () => comDados(() => cliente.GET("/api/fila-de-aprendizado")),
     buscarRetrospectiva: () => comDados(() => cliente.GET("/api/retrospectiva")),

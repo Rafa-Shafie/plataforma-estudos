@@ -20,6 +20,7 @@ from estudos.conhecimento.contratos.conceito import (
     NivelDoConceito,
     SituacaoDeAprovacao,
 )
+from estudos.conhecimento.contratos.espaco import EspacoId
 from estudos.curriculo.contratos.curso import CursoId
 from estudos.pratica.aplicacao.aprovacao_automatica import (
     AprovarTudoDaFila,
@@ -59,6 +60,7 @@ from estudos.pratica.aplicacao.erros import (
     CursoSemFoco,
     DuvidaNaoEncontrada,
     DuvidasDemais,
+    EspacoInexistente,
     InscricaoNaoEncontrada,
     LembreteIndisponivel,
     PedidoGrandeDemais,
@@ -66,6 +68,10 @@ from estudos.pratica.aplicacao.erros import (
     RevisaoNaoEncontrada,
     TentativaNaoEncontrada,
     TentativasDemais,
+)
+from estudos.pratica.aplicacao.filas_dos_espacos import (
+    ConsultarRevisaoDosEspacos,
+    MudarMetaDoEspaco,
 )
 from estudos.pratica.aplicacao.foco import (
     ConsultarFoco,
@@ -96,6 +102,7 @@ from estudos.pratica.dominio.erros import (
     DuvidaInvalida,
     HoraDoLembreteInvalida,
     InscricaoInvalida,
+    MetaDeNovosInvalida,
     ParecerInvalido,
     RespostaNaoPodeSerDesfeita,
     TentativaInvalida,
@@ -107,6 +114,8 @@ ERROS_HTTP: Mapping[type[Exception], int] = {
     CardNaoEncontrado: 404,
     AreaInexistente: 404,
     CursoSemFoco: 404,
+    EspacoInexistente: 404,
+    MetaDeNovosInvalida: 422,
     RevisaoNaoEncontrada: 404,
     RespostaNaoEhAUltima: 409,
     RespostaNaoPodeSerDesfeita: 409,
@@ -138,6 +147,10 @@ class CasosDeUsoDePratica(Protocol):
     """Os casos de uso que as rotas chamam. Quem os entrega é a raiz de composição."""
 
     def iniciar_sessao(self) -> IniciarSessao: ...
+
+    def consultar_revisao_dos_espacos(self) -> ConsultarRevisaoDosEspacos: ...
+
+    def mudar_meta_do_espaco(self) -> MudarMetaDoEspaco: ...
 
     def responder_card(self) -> ResponderCard: ...
 
@@ -277,6 +290,18 @@ class SessaoOut(BaseModel):
     aquecimento: list[CardParaRevisarOut] = Field(
         description="Cards de pré-requisitos para antes da fila; pode ser pulado (ADR 0062)."
     )
+
+
+class RevisaoDoEspacoOut(BaseModel):
+    """A meta de um espaço e quantos cards a sessão dele traria agora (ADR 0064)."""
+
+    espaco_id: UUID
+    meta_de_novos: int
+    para_revisar: int
+
+
+class MetaDoEspacoIn(BaseModel):
+    meta: int
 
 
 class RespostaIn(BaseModel):
@@ -577,13 +602,17 @@ def criar_router(transacao: Transacao) -> APIRouter:
     router = APIRouter(tags=["Prática"])
 
     @router.get("/sessao")
-    def iniciar_sessao(continuar: bool = False) -> SessaoOut:
-        """Os cards do dia. Vencidos nunca são cortados; a meta vale só para os novos.
+    def iniciar_sessao(espaco_id: UUID | None = None, continuar: bool = False) -> SessaoOut:
+        """Os cards do dia de um espaço; sem dizer qual, do padrão (ADR 0064).
+
+        Vencidos nunca são cortados; a meta vale só para os novos.
 
         Com `continuar`, cumprida a meta vem mais um card novo (ADR 0048).
         """
         with transacao() as casos:
-            sessao = casos.iniciar_sessao().executar(continuar=continuar)
+            sessao = casos.iniciar_sessao().executar(
+                espaco_id=None if espaco_id is None else EspacoId(espaco_id), continuar=continuar
+            )
         return SessaoOut(
             dia_de_estudo=sessao.dia_de_estudo,
             vencidos=[_para_revisar(card) for card in sessao.vencidos],
@@ -595,6 +624,19 @@ def criar_router(transacao: Transacao) -> APIRouter:
             proximo_vencimento=sessao.proximo_vencimento,
             aquecimento=[_para_revisar(card) for card in sessao.aquecimento],
         )
+
+    @router.get("/espacos/revisao")
+    def consultar_revisao_dos_espacos() -> list[RevisaoDoEspacoOut]:
+        """O que há para revisar em cada espaço, na ordem do Rafael."""
+        with transacao() as casos:
+            espacos = casos.consultar_revisao_dos_espacos().executar()
+        return [RevisaoDoEspacoOut.model_validate(e, from_attributes=True) for e in espacos]
+
+    @router.put("/espacos/{espaco_id}/meta", status_code=204)
+    def mudar_meta_do_espaco(espaco_id: UUID, pedido: MetaDoEspacoIn) -> None:
+        """Quantos cards novos por dia ele quer ver neste espaço; zero pausa os novos."""
+        with transacao() as casos:
+            casos.mudar_meta_do_espaco().executar(espaco_id=EspacoId(espaco_id), meta=pedido.meta)
 
     @router.post("/cards/{card_id}/resposta")
     def responder_card(card_id: UUID, resposta: RespostaIn) -> RespostaOut:
