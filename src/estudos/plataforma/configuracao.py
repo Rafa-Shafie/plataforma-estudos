@@ -30,6 +30,11 @@ VARIAVEL_DO_ENDERECO_DA_PWA = "ESTUDOS_ACCESS_PWA_ENDERECO"
 VARIAVEL_DO_AUD_DA_PWA = "ESTUDOS_ACCESS_PWA_AUD"
 VARIAVEL_DO_ENDERECO_DO_MCP = "ESTUDOS_ACCESS_MCP_ENDERECO"
 VARIAVEL_DO_AUD_DO_MCP = "ESTUDOS_ACCESS_MCP_AUD"
+# A porta das rotinas (ADR 0065): opcional, e à parte das cinco que valem juntas.
+VARIAVEL_DO_ENDERECO_DAS_ROTINAS = "ESTUDOS_ACCESS_ROTINAS_ENDERECO"
+VARIAVEL_DO_AUD_DAS_ROTINAS = "ESTUDOS_ACCESS_ROTINAS_AUD"
+# "sim" quando o servidor roda fora do notebook (ADR 0065).
+VARIAVEL_DA_NUVEM = "ESTUDOS_NUVEM"
 VARIAVEIS_DO_ACCESS = (
     VARIAVEL_DA_EQUIPE_DO_ACCESS,
     VARIAVEL_DO_ENDERECO_DA_PWA,
@@ -63,6 +68,7 @@ class ConfiguracaoDoAccess:
     equipe: str
     pwa: AplicacaoDoAccess
     mcp: AplicacaoDoAccess
+    rotinas: AplicacaoDoAccess | None = None
 
     @property
     def emissor(self) -> str:
@@ -83,6 +89,7 @@ class Configuracao:
     pasta_do_front: Path = PASTA_DO_FRONT_PADRAO
     access: ConfiguracaoDoAccess | None = None
     chave_do_lembrete: str | None = None
+    na_nuvem: bool = False
 
     @property
     def contato_do_lembrete(self) -> str | None:
@@ -105,6 +112,13 @@ class Configuracao:
                 f"Defina {VARIAVEL_DA_URL}, por exemplo "
                 "postgresql+psycopg://usuario:senha@host/banco."
             )
+        access = _access(env)
+        na_nuvem = _ler(env, VARIAVEL_DA_NUVEM, False, _sim_ou_nao)
+        if na_nuvem and access is None:
+            raise ConfiguracaoInvalida(
+                f"{VARIAVEL_DA_NUVEM}=sim precisa do login do Access: na nuvem não existe "
+                "pedido local, e sem o login ninguém entraria (ADR 0065)."
+            )
         return cls(
             banco_url=banco_url,
             meta_de_novos_por_dia=_ler(
@@ -114,8 +128,9 @@ class Configuracao:
             virada_do_dia=_ler(env, VARIAVEL_DA_VIRADA_DO_DIA, VIRADA_DO_DIA_PADRAO, _hora),
             retencao_desejada=_ler(env, VARIAVEL_DA_RETENCAO, RETENCAO_DESEJADA_PADRAO, _retencao),
             pasta_do_front=_ler(env, VARIAVEL_DA_PASTA_DO_FRONT, PASTA_DO_FRONT_PADRAO, Path),
-            access=_access(env),
+            access=access,
             chave_do_lembrete=env.get(VARIAVEL_DA_CHAVE_DO_LEMBRETE, "").strip() or None,
+            na_nuvem=na_nuvem,
         )
 
 
@@ -151,8 +166,36 @@ def _access(env: Mapping[str, str]) -> ConfiguracaoDoAccess | None:
             "A PWA e o MCP precisam de endereços e AUDs diferentes: com os mesmos, o login "
             "do ChatGPT e do Claude abriria a aprovação (ADR 0028)."
         )
+    rotinas = _rotinas(env)
+    if rotinas is not None and (
+        rotinas.endereco in (pwa.endereco, mcp.endereco) or rotinas.aud in (pwa.aud, mcp.aud)
+    ):
+        raise ConfiguracaoInvalida(
+            "As rotinas precisam de endereço e AUD só delas: com os da PWA, a credencial da "
+            "máquina abriria a aprovação (ADR 0065)."
+        )
     equipe = _ler(env, VARIAVEL_DA_EQUIPE_DO_ACCESS, "", _equipe_do_access)
-    return ConfiguracaoDoAccess(equipe=equipe, pwa=pwa, mcp=mcp)
+    return ConfiguracaoDoAccess(equipe=equipe, pwa=pwa, mcp=mcp, rotinas=rotinas)
+
+
+def _rotinas(env: Mapping[str, str]) -> AplicacaoDoAccess | None:
+    endereco = _ler(env, VARIAVEL_DO_ENDERECO_DAS_ROTINAS, "", _endereco_publico)
+    aud = env.get(VARIAVEL_DO_AUD_DAS_ROTINAS, "").strip()
+    if not endereco and not aud:
+        return None
+    if not endereco or not aud:
+        raise ConfiguracaoInvalida(
+            f"Porta das rotinas pela metade: defina {VARIAVEL_DO_ENDERECO_DAS_ROTINAS} e "
+            f"{VARIAVEL_DO_AUD_DAS_ROTINAS}."
+        )
+    return AplicacaoDoAccess(endereco=endereco, aud=aud)
+
+
+def _sim_ou_nao(texto: str) -> bool:
+    respostas = {"sim": True, "nao": False, "não": False}
+    if texto.lower() not in respostas:
+        raise ValueError("use sim ou nao.")
+    return respostas[texto.lower()]
 
 
 def _sem_https(texto: str) -> str:

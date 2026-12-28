@@ -8,6 +8,8 @@ O MCP roda no mesmo programa, em `/mcp`, e na frente de tudo fica o login (ADR 0
 from __future__ import annotations
 
 import json
+import logging
+import os
 import re
 from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import AbstractContextManager, asynccontextmanager
@@ -28,6 +30,11 @@ from estudos.conhecimento.adaptadores.entrada.rest import CasosDeUsoDeConhecimen
 from estudos.curriculo.adaptadores.entrada import rest as rest_de_curriculo
 from estudos.curriculo.adaptadores.entrada.rest import CasosDeUsoDeCurriculo
 from estudos.plataforma.acesso import Porteiro, SoEntraComLogin
+from estudos.plataforma.aviso import (
+    VARIAVEL_DO_AVISO_DO_SERVIDOR,
+    endereco_do_aviso,
+    enviar_sinal,
+)
 from estudos.plataforma.composicao import montar_aplicacao
 from estudos.plataforma.configuracao import Configuracao
 from estudos.plataforma.servidor_mcp import CasosDeUsoDoMcp, criar_servidor_mcp, rotas_do_mcp
@@ -61,6 +68,8 @@ class CasosDeUsoDaApi(
 
 Transacao = Callable[[], AbstractContextManager[CasosDeUsoDaApi]]
 
+_log = logging.getLogger("uvicorn.error")
+
 
 class ErroOut(BaseModel):
     """Corpo de toda resposta de erro: o nome da regra violada e o texto para o Rafael."""
@@ -78,6 +87,8 @@ def criar_app(
     *,
     pasta_do_front: Path | None = None,
     porteiro: Porteiro | None = None,
+    na_nuvem: bool = False,
+    ao_fim_do_lembrete: Callable[[], None] | None = None,
 ) -> FastAPI:
     """Monta a API sobre uma fonte de transações (o Postgres de verdade, ou fakes nos testes).
 
@@ -85,9 +96,12 @@ def criar_app(
     continuar com um processo só em produção (ADR 0017 e ADR 0024).
 
     Sem `porteiro`, só entra o que vem do próprio computador: o resto é recusado (ADR 0028).
+    `na_nuvem`, nem isso: todo pedido precisa do login (ADR 0065).
+
+    `ao_fim_do_lembrete` roda depois de cada rodada do lembrete que deu certo.
     """
     servidor_mcp = criar_servidor_mcp(transacao)
-    mcp = rotas_do_mcp(servidor_mcp)
+    mcp = rotas_do_mcp(servidor_mcp, sem_escuta=na_nuvem)
 
     @asynccontextmanager
     async def ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
@@ -106,14 +120,16 @@ def criar_app(
         },
     )
 
-    app.add_middleware(SoEntraComLogin, porteiro=porteiro)
+    app.add_middleware(SoEntraComLogin, porteiro=porteiro, na_nuvem=na_nuvem)
 
     api = APIRouter(prefix=PREFIXO)
     api.include_router(rest_de_conhecimento.criar_router(transacao))
     api.include_router(rest_de_pratica.criar_router(transacao))
     api.include_router(rest_de_duvidas.criar_router(transacao))
     api.include_router(rest_de_tentativas.criar_router(transacao))
-    api.include_router(rest_de_lembrete.criar_router(transacao))
+    api.include_router(
+        rest_de_lembrete.criar_router(transacao, ao_fim_da_rodada=ao_fim_do_lembrete)
+    )
     api.include_router(rest_de_avaliacao.criar_router(transacao))
     api.include_router(rest_de_curriculo.criar_router(transacao))
 
@@ -150,8 +166,28 @@ def criar_app_do_ambiente() -> FastAPI:
     aplicacao = montar_aplicacao(configuracao)
     porteiro = Porteiro(configuracao.access) if configuracao.access else None
     return criar_app(
-        aplicacao.transacao, pasta_do_front=configuracao.pasta_do_front, porteiro=porteiro
+        aplicacao.transacao,
+        pasta_do_front=configuracao.pasta_do_front,
+        porteiro=porteiro,
+        na_nuvem=configuracao.na_nuvem,
+        ao_fim_do_lembrete=_sinal_de_vida(os.environ) if configuracao.na_nuvem else None,
     )
+
+
+def _sinal_de_vida(ambiente: Mapping[str, str]) -> Callable[[], None] | None:
+    """Na nuvem, é a rodada do lembrete que avisa que está tudo de pé (ADR 0065).
+
+    No notebook quem avisa é `scripts/avisar.py`: aqui, os dois mandariam o mesmo sinal.
+    """
+    endereco = endereco_do_aviso(ambiente, VARIAVEL_DO_AVISO_DO_SERVIDOR)
+    if endereco is None:
+        return None
+
+    def avisar() -> None:
+        if not enviar_sinal(endereco):
+            _log.warning("o healthchecks.io não recebeu o sinal")
+
+    return avisar
 
 
 def esquema_openapi_em_texto() -> str:

@@ -22,6 +22,11 @@ from typing import Any, Protocol
 
 MODELO = "claude-opus-5-5"
 API_LOCAL = "http://127.0.0.1:8000"
+# A porta das rotinas na nuvem (ADR 0065). O id e o segredo são a credencial de máquina do
+# Access: nunca vão para o registro nem para mensagem de erro.
+VARIAVEL_DA_URL_DAS_ROTINAS = "ESTUDOS_ROTINAS_URL"
+VARIAVEL_DO_ID_DAS_ROTINAS = "ESTUDOS_ROTINAS_ID"
+VARIAVEL_DO_SEGREDO_DAS_ROTINAS = "ESTUDOS_ROTINAS_SEGREDO"
 ESPERA_PELO_MODELO_EM_SEGUNDOS = 600
 ESPERA_PELA_API_EM_SEGUNDOS = 60
 _SEM_JANELA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -229,13 +234,27 @@ def conferir(api: ApiDaConferencia, chamar: Callable[[str], str]) -> Balanco:
     return Balanco(enviados=len(cards), sem_parecer=len(esperando), **contagem)
 
 
-class ApiLocal:
-    """A API do próprio notebook, que não pede login a quem está nele (ADR 0028)."""
+class _SemDesvio(urllib.request.HTTPRedirectHandler):
+    """Login recusado vira desvio para a página de login; a credencial não pode ir junto."""
 
-    def __init__(self, base: str = API_LOCAL) -> None:
+    def redirect_request(self, *_: Any, **__: Any) -> None:
+        return None
+
+
+class ApiPorHttp:
+    """A API do Sabiá: no próprio notebook, sem login (ADR 0028), ou pela porta das rotinas."""
+
+    def __init__(
+        self, base: str = API_LOCAL, *, credencial: Mapping[str, str] | None = None
+    ) -> None:
         self._base = base.rstrip("/")
-        # Sem proxy: o pedido não pode sair do computador.
-        self._abridor = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self._cabecalhos = {
+            "Content-Type": "application/json",
+            "User-Agent": "sabia-rotinas",
+            **(credencial or {}),
+        }
+        # Sem proxy: o pedido vai direto ao servidor.
+        self._abridor = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SemDesvio())
 
     def pendentes(self) -> Sequence[Mapping[str, Any]]:
         pendentes: list[Mapping[str, Any]] = self._pedir("/api/conferencia")
@@ -248,7 +267,7 @@ class ApiLocal:
         pedido = urllib.request.Request(
             f"{self._base}{caminho}",
             data=None if corpo is None else json.dumps(corpo).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers=self._cabecalhos,
         )
         try:
             with self._abridor.open(pedido, timeout=ESPERA_PELA_API_EM_SEGUNDOS) as resposta:
@@ -256,4 +275,22 @@ class ApiLocal:
         except urllib.error.HTTPError as erro:
             raise ConferenciaFalhou(f"O servidor respondeu {erro.code}.") from erro
         except (urllib.error.URLError, TimeoutError, ValueError) as erro:
-            raise ConferenciaFalhou("Não consegui falar com o servidor local.") from erro
+            raise ConferenciaFalhou("Não consegui falar com o servidor.") from erro
+
+
+def api_das_rotinas(configuracao: Mapping[str, str]) -> ApiPorHttp | None:
+    """A API pela porta das rotinas, ou nada se ela não está configurada (ADR 0065)."""
+    nomes = (
+        VARIAVEL_DA_URL_DAS_ROTINAS,
+        VARIAVEL_DO_ID_DAS_ROTINAS,
+        VARIAVEL_DO_SEGREDO_DAS_ROTINAS,
+    )
+    url, identificador, segredo = (configuracao.get(nome, "").strip() for nome in nomes)
+    if not (url or identificador or segredo):
+        return None
+    if not (url and identificador and segredo):
+        raise ConferenciaFalhou(f"Porta das rotinas pela metade: defina {', '.join(nomes)}.")
+    if not url.startswith("https://"):
+        raise ConferenciaFalhou(f"{VARIAVEL_DA_URL_DAS_ROTINAS} precisa começar com https://.")
+    credencial = {"CF-Access-Client-Id": identificador, "CF-Access-Client-Secret": segredo}
+    return ApiPorHttp(url, credencial=credencial)

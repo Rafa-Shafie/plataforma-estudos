@@ -15,7 +15,9 @@ import anyio
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
-from starlette.routing import BaseRoute
+from starlette.responses import Response
+from starlette.routing import BaseRoute, Route
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from estudos.compartilhado.erros import ErroDeAplicacao, ErroDeDominio
 from estudos.conhecimento.adaptadores.entrada import mcp as mcp_de_conhecimento
@@ -98,9 +100,26 @@ def criar_servidor_mcp(transacao: Transacao) -> MCPServer[Any]:
     return servidor
 
 
-def rotas_do_mcp(servidor: MCPServer[Any]) -> Sequence[BaseRoute]:
+class _SemEscuta:
+    """Recusa o `GET` do MCP, que abre uma conexão só para esperar avisos do servidor.
+
+    O Sabiá nunca manda aviso por ela, e na nuvem uma conexão aberta gasta a cota gratuita
+    (ADR 0065). O protocolo prevê esta resposta: o assistente segue só com `POST`.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["method"] in {"GET", "HEAD"}:
+            await Response(status_code=405, headers={"Allow": "POST"})(scope, receive, send)
+            return
+        await self._app(scope, receive, send)
+
+
+def rotas_do_mcp(servidor: MCPServer[Any], *, sem_escuta: bool = False) -> Sequence[BaseRoute]:
     """A rota `/mcp` (Streamable HTTP). Quem a usa precisa rodar `servidor.session_manager`."""
-    return servidor.streamable_http_app(
+    rotas = servidor.streamable_http_app(
         streamable_http_path=CAMINHO_DO_MCP,
         # Sem sessão guardada no servidor: reiniciar o notebook não derruba o conector.
         stateless_http=True,
@@ -109,6 +128,12 @@ def rotas_do_mcp(servidor: MCPServer[Any]) -> Sequence[BaseRoute]:
         # A conferência do SDK só aceitaria o endereço local e recusaria o público.
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     ).routes
+    if not sem_escuta:
+        return rotas
+    return [
+        Route(rota.path, endpoint=_SemEscuta(rota.endpoint)) if isinstance(rota, Route) else rota
+        for rota in rotas
+    ]
 
 
 def esquema_mcp_em_texto() -> str:

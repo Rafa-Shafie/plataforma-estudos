@@ -82,3 +82,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_avis
 ```
 
 O que deu errado fica em `C:\Estudos\logs\aviso.log` (nunca o endereço).
+
+## Na nuvem (em preparo, ADR 0065)
+
+O Sabiá ainda roda no notebook, como descrito acima. Já existe, sem uso em produção:
+
+- **A imagem** (`Dockerfile`): `docker build -t sabia .` monta PWA, API e MCP. A mesma imagem faz a cópia diária e as migrações. Só entra nela o que `.dockerignore` libera; senha, nunca.
+- **O modo nuvem** (`ESTUDOS_NUVEM=sim`, sempre ligado na imagem): não existe pedido local, o login do Access é obrigatório e o endereço público vem do Worker, no cabeçalho `X-Sabia-Endereco`. O `GET` do MCP é recusado, para nenhuma conexão ficar aberta gastando a cota.
+- **A porta das rotinas:** `ESTUDOS_ACCESS_ROTINAS_ENDERECO` e `ESTUDOS_ACCESS_ROTINAS_AUD` no servidor. Só abre a conferência e o envio do lembrete.
+- **A conferência pela nuvem:** `scripts/conferir.py --ambiente <arquivo>`, com `ESTUDOS_ROTINAS_URL`, `ESTUDOS_ROTINAS_ID` e `ESTUDOS_ROTINAS_SEGREDO` no arquivo. Sem elas, continua falando com o servidor do notebook.
+- **O aviso de queda:** no modo nuvem, o próprio servidor manda o sinal ao fim de cada rodada do lembrete.

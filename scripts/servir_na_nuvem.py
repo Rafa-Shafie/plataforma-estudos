@@ -1,0 +1,54 @@
+"""Sobe o Sabiá dentro do contêiner, no Cloud Run (ADR 0065).
+
+O Cloud Run diz a porta em `PORT`. As senhas chegam como um arquivo `NOME=valor`, montado pelo
+cofre do Google e dado em `--ambiente`. Aqui o servidor escuta em todos os endereços do
+contêiner, e por isso liga sempre o modo nuvem: nenhum pedido entra sem o login do Access.
+
+No notebook use `scripts/servir.py`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+import uvicorn
+
+from estudos.plataforma.arquivo_de_ambiente import (
+    ArquivoDeAmbienteInvalido,
+    aplicar_arquivo_de_ambiente,
+)
+from estudos.plataforma.configuracao import VARIAVEL_DA_NUVEM
+
+PORTA_PADRAO = 8080
+
+
+def main(argumentos: Sequence[str]) -> int:
+    parser = argparse.ArgumentParser(description="Sobe o Sabiá no Cloud Run.")
+    parser.add_argument("--ambiente", type=Path, help="arquivo com as senhas")
+    opcoes = parser.parse_args(argumentos)
+    # Antes do arquivo, que não muda o que já está definido: nada desliga o modo nuvem.
+    os.environ[VARIAVEL_DA_NUVEM] = "sim"
+    if opcoes.ambiente is not None:
+        if not opcoes.ambiente.is_file():
+            parser.error(f"arquivo de configuração não encontrado: {opcoes.ambiente}")
+        try:
+            aplicar_arquivo_de_ambiente(opcoes.ambiente)
+        except ArquivoDeAmbienteInvalido as erro:
+            parser.error(str(erro))
+
+    uvicorn.run(
+        "estudos.plataforma.api:criar_app_do_ambiente",
+        factory=True,
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", PORTA_PADRAO)),
+        proxy_headers=False,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

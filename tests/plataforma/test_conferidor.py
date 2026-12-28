@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from threading import Thread
 from typing import Any
 
 import pytest
@@ -12,9 +14,11 @@ import pytest
 from estudos.plataforma.conferidor import (
     INSTRUCOES,
     MODELO,
+    ApiPorHttp,
     Balanco,
     ConferenciaFalhou,
     ambiente_sem_chave,
+    api_das_rotinas,
     comando_do_claude,
     conferir,
     ler_pareceres,
@@ -176,3 +180,63 @@ def test_a_tarefa_agendada_chama_o_programa_sem_guardar_senha() -> None:
     assert "scripts\\conferir.py" in script
     assert "-Password" not in script
     assert "ANTHROPIC" not in script
+
+
+# ------------------------------------------------------------------ pela nuvem (ADR 0065)
+
+ROTINAS = {
+    "ESTUDOS_ROTINAS_URL": "https://estudos-rotinas.exemplo.com",
+    "ESTUDOS_ROTINAS_ID": "id-de-teste",
+    "ESTUDOS_ROTINAS_SEGREDO": "segredo-de-teste",
+}
+
+
+def test_sem_a_porta_das_rotinas_continua_no_notebook() -> None:
+    assert api_das_rotinas({"ESTUDOS_FUSO": "UTC"}) is None
+
+
+@pytest.mark.parametrize(
+    "mudanca",
+    [
+        {"ESTUDOS_ROTINAS_ID": ""},
+        {"ESTUDOS_ROTINAS_SEGREDO": ""},
+        {"ESTUDOS_ROTINAS_URL": ""},
+        {"ESTUDOS_ROTINAS_URL": "http://estudos-rotinas.exemplo.com"},
+    ],
+)
+def test_porta_das_rotinas_mal_configurada_falha_sem_contar_o_segredo(
+    mudanca: dict[str, str],
+) -> None:
+    with pytest.raises(ConferenciaFalhou) as erro:
+        api_das_rotinas({**ROTINAS, **mudanca})
+
+    assert "segredo-de-teste" not in str(erro.value)
+
+
+def test_a_credencial_vai_no_pedido_e_nao_segue_para_a_pagina_de_login() -> None:
+    recebidos: list[tuple[str, str | None]] = []
+
+    class Servidor(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            recebidos.append((self.path, self.headers.get("CF-Access-Client-Secret")))
+            self.send_response(302 if self.path == "/api/conferencia" else 200)
+            self.send_header("Location", "/login")
+            self.end_headers()
+
+        def log_message(self, format: str, *args: object) -> None:
+            """Sem registro na saída dos testes."""
+
+    servidor = HTTPServer(("127.0.0.1", 0), Servidor)
+    Thread(target=servidor.serve_forever, daemon=True).start()
+    try:
+        api = ApiPorHttp(
+            f"http://127.0.0.1:{servidor.server_port}",
+            credencial={"CF-Access-Client-Secret": "segredo-de-teste"},
+        )
+        with pytest.raises(ConferenciaFalhou, match="302"):
+            api.pendentes()
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+
+    assert recebidos == [("/api/conferencia", "segredo-de-teste")]

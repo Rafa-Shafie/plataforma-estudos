@@ -72,7 +72,9 @@ class RodadaOut(BaseModel):
     cards: int
 
 
-def criar_router(transacao: Transacao) -> APIRouter:
+def criar_router(
+    transacao: Transacao, *, ao_fim_da_rodada: Callable[[], None] | None = None
+) -> APIRouter:
     router = APIRouter(tags=["Prática"])
 
     @router.get("/lembrete")
@@ -113,9 +115,11 @@ def criar_router(transacao: Transacao) -> APIRouter:
 
     @router.post("/lembrete/enviar")
     def enviar_lembrete() -> RodadaOut:
-        """Chamada de hora em hora pela tarefa agendada do notebook; no máximo um por dia."""
+        """Chamada de hora em hora pela tarefa agendada; no máximo um aviso por dia."""
         with transacao() as casos:
             rodada = casos.enviar_lembrete().executar()
+        if ao_fim_da_rodada is not None:
+            ao_fim_da_rodada()
         return RodadaOut(resultado=rodada.resultado, aparelhos=rodada.aparelhos, cards=rodada.cards)
 
     return router

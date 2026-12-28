@@ -1,0 +1,17 @@
+# Só entra na imagem o que está liberado aqui: um arquivo de senha esquecido na pasta não vai.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!src
+!migracoes
+!scripts/servir_na_nuvem.py
+!scripts/copiar.py
+!web
+web/node_modules
+web/dist
+web/dev-dist
+**/__pycache__
+**/.env*
+**/*.env

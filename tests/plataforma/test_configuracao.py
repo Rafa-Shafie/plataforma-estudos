@@ -142,3 +142,51 @@ def test_valor_do_access_sem_sentido_e_recusado(variavel: str, valor: str) -> No
 def test_a_pwa_e_o_mcp_nao_podem_dividir_o_mesmo_login(variavel: str, igual_a: str) -> None:
     with pytest.raises(ConfiguracaoInvalida, match="diferentes"):
         Configuracao.do_ambiente({**ACCESS, variavel: ACCESS[igual_a]})
+
+
+# ------------------------------------------------------------------ na nuvem (ADR 0065)
+
+ROTINAS = {
+    "ESTUDOS_ACCESS_ROTINAS_ENDERECO": "estudos-rotinas.exemplo.com",
+    "ESTUDOS_ACCESS_ROTINAS_AUD": "aud-das-rotinas",
+}
+
+
+def test_o_modo_nuvem_e_a_porta_das_rotinas_comecam_desligados() -> None:
+    configuracao = Configuracao.do_ambiente({"ESTUDOS_BANCO_URL": URL, **ACCESS})
+
+    assert configuracao.na_nuvem is False
+    assert configuracao.access is not None
+    assert configuracao.access.rotinas is None
+
+
+def test_na_nuvem_o_login_do_access_e_obrigatorio() -> None:
+    nuvem = {"ESTUDOS_BANCO_URL": URL, "ESTUDOS_NUVEM": "sim"}
+
+    with pytest.raises(ConfiguracaoInvalida, match="login do Access"):
+        Configuracao.do_ambiente(nuvem)
+    assert Configuracao.do_ambiente({**nuvem, **ACCESS}).na_nuvem is True
+
+
+def test_resposta_que_nao_e_sim_nem_nao_e_recusada() -> None:
+    with pytest.raises(ConfiguracaoInvalida, match="ESTUDOS_NUVEM"):
+        Configuracao.do_ambiente({"ESTUDOS_BANCO_URL": URL, **ACCESS, "ESTUDOS_NUVEM": "talvez"})
+
+
+@pytest.mark.parametrize("falta", list(ROTINAS))
+def test_porta_das_rotinas_pela_metade_e_recusada(falta: str) -> None:
+    ambiente = {"ESTUDOS_BANCO_URL": URL, **ACCESS, **ROTINAS}
+    del ambiente[falta]
+
+    with pytest.raises(ConfiguracaoInvalida, match="pela metade"):
+        Configuracao.do_ambiente(ambiente)
+
+
+@pytest.mark.parametrize("porta", ["PWA", "MCP"])
+@pytest.mark.parametrize("campo", ["ENDERECO", "AUD"])
+def test_as_rotinas_nao_dividem_login_com_ninguem(porta: str, campo: str) -> None:
+    ambiente = {"ESTUDOS_BANCO_URL": URL, **ACCESS, **ROTINAS}
+    ambiente[f"ESTUDOS_ACCESS_ROTINAS_{campo}"] = ambiente[f"ESTUDOS_ACCESS_{porta}_{campo}"]
+
+    with pytest.raises(ConfiguracaoInvalida, match="só delas"):
+        Configuracao.do_ambiente(ambiente)
