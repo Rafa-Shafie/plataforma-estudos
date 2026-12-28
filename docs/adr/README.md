@@ -74,3 +74,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0064](0064-espacos.md) | Espaços: estudos separados que não competem entre si | Aceita |
 | [0065](0065-sabia-no-cloud-run.md) | O Sabiá sai do notebook e vai para o Google Cloud Run | Aceita |
 | [0066](0066-contagem-por-dia-para-o-painel.md) | O Painel lê a contagem de revisões por dia | Aceita |
+| [0067](0067-demonstracao-com-um-comando.md) | Demonstração: testar o Sabiá com um comando | Proposta |
