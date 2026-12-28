@@ -65,6 +65,7 @@ def test_as_operacoes_tem_o_nome_da_funcao_e_o_esquema_cobre_as_rotas_da_f1() ->
         "editar_curso",
         "remover_curso",
         "restaurar_curso",
+        "dias_do_painel",
         "adicionar_modulo",
         "renomear_modulo",
         "remover_modulo",

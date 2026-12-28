@@ -141,6 +141,7 @@ from estudos.pratica.aplicacao.consultar_conceitos import ConsultarConceitos
 from estudos.pratica.aplicacao.consultar_historico import ConsultarHistorico
 from estudos.pratica.aplicacao.consultar_revisoes import ConsultarRevisoes
 from estudos.pratica.aplicacao.contar_cards_por_conceito import ContarCardsPorConceito
+from estudos.pratica.aplicacao.contar_revisoes_por_dia import ContarRevisoesPorDia
 from estudos.pratica.aplicacao.corrigir_aprovado import (
     CorrigirCard,
     ListarSuspensos,
@@ -669,6 +670,13 @@ class CasosDeUso:
             revisoes=self._portas.revisoes,
             conceitos=self._consulta_de_conceitos,
             filas=self._filas_dos_espacos(),
+            relogio=self._portas.relogio,
+            parametros=self._portas.parametros,
+        )
+
+    def contar_revisoes_por_dia(self) -> ContarRevisoesPorDia:
+        return ContarRevisoesPorDia(
+            revisoes=self._portas.revisoes,
             relogio=self._portas.relogio,
             parametros=self._portas.parametros,
         )

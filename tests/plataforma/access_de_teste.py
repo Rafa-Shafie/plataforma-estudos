@@ -15,8 +15,13 @@ from estudos.plataforma.configuracao import AplicacaoDoAccess, ConfiguracaoDoAcc
 PWA = AplicacaoDoAccess(endereco="estudos.exemplo.com", aud="aud-da-pwa")
 MCP = AplicacaoDoAccess(endereco="estudos-mcp.exemplo.com", aud="aud-do-mcp")
 ROTINAS = AplicacaoDoAccess(endereco="estudos-rotinas.exemplo.com", aud="aud-das-rotinas")
+PAINEL = AplicacaoDoAccess(endereco=PWA.endereco, aud="aud-do-painel")
 CONFIGURACAO = ConfiguracaoDoAccess(
-    equipe="equipe-de-teste.cloudflareaccess.com", pwa=PWA, mcp=MCP, rotinas=ROTINAS
+    equipe="equipe-de-teste.cloudflareaccess.com",
+    pwa=PWA,
+    mcp=MCP,
+    rotinas=ROTINAS,
+    painel=PAINEL,
 )
 KID = "chave-1"
 

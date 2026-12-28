@@ -83,6 +83,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_avis
 
 O que deu errado fica em `C:\Estudos\logs\aviso.log` (nunca o endereço).
 
+### Painel (ADR 0066)
+
+O app Painel lê só a contagem de revisões por dia, em `GET /api/integracoes/painel/dias`. A porta tem aplicação própria no Access; o AUD dela vai em `ESTUDOS_ACCESS_PAINEL_AUD` no `ambiente.env`. Sem a variável, o caminho recusa todo pedido de fora. O passo a passo está em [integracoes/painel.md](integracoes/painel.md).
+
 ## Na nuvem (em preparo, ADR 0065)
 
 A conta e o projeto no Google são criados pelo Rafael, com o [guia passo a passo](guia-google-cloud.md).

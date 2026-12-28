@@ -43,6 +43,7 @@ from estudos.pratica.adaptadores.entrada import (
     rest_de_duvidas,
     rest_de_lembrete,
     rest_de_tentativas,
+    rest_do_painel,
 )
 from estudos.pratica.adaptadores.entrada.rest import CasosDeUsoDePratica
 from estudos.pratica.adaptadores.entrada.rest_de_duvidas import CasosDeUsoDeDuvidas
@@ -61,6 +62,7 @@ class CasosDeUsoDaApi(
     CasosDeUsoDeAvaliacao,
     CasosDeUsoDeCurriculo,
     CasosDeUsoDoMcp,
+    rest_do_painel.CasosDeUsoDoPainel,
     Protocol,
 ):
     """Tudo o que as rotas REST e as ferramentas MCP chamam."""
@@ -132,6 +134,7 @@ def criar_app(
     )
     api.include_router(rest_de_avaliacao.criar_router(transacao))
     api.include_router(rest_de_curriculo.criar_router(transacao))
+    api.include_router(rest_do_painel.criar_router(transacao))
 
     @api.get("/saude", tags=["Plataforma"])
     def verificar_saude() -> SaudeOut:
@@ -145,6 +148,7 @@ def criar_app(
         **rest_de_conhecimento.ERROS_HTTP,
         **rest_de_pratica.ERROS_HTTP,
         **rest_de_curriculo.ERROS_HTTP,
+        **rest_do_painel.ERROS_HTTP,
     }
     for classe, status in erros_http.items():
         app.add_exception_handler(classe, _tratador_de_regra(status))
