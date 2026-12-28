@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Entrada } from "./Entrada";
 
@@ -14,6 +14,18 @@ const abrir = () =>
 describe("tela de início (ADR 0063)", () => {
   afterEach(() => {
     sessionStorage.clear();
+    vi.unstubAllEnvs();
+  });
+
+  it("na demonstração, convida a entrar sem login (ADR 0067)", async () => {
+    vi.stubEnv("VITE_DEMONSTRACAO", "sim");
+    const usuario = userEvent.setup();
+    abrir();
+
+    expect(screen.getByText(/dados inventados/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Entrar sem login" }));
+
+    expect(screen.getByText("o app")).toBeInTheDocument();
   });
 
   it("aparece antes do app, com um botão de entrar", () => {

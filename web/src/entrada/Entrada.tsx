@@ -1,5 +1,6 @@
 // A tela de início, depois do login do Cloudflare (ADR 0063). Não é login: quem confere a
 // identidade é o Access, antes de a página chegar.
+// Na demonstração (ADR 0067) não há login, e a tela diz isso a quem veio conhecer.
 import { useState, type ReactNode } from "react";
 
 // sessionStorage: a tela volta quando o app é aberto de novo, e não a cada recarga.
@@ -21,9 +22,24 @@ function guardarEntrada(): void {
   }
 }
 
+const CONVITE = {
+  titulo: "Bem-vindo de volta",
+  texto: "Os seus cards estão esperando.",
+  botao: "Entrar",
+};
+
+const CONVITE_DA_DEMONSTRACAO = {
+  titulo: "Conheça o Sabiá",
+  texto: "Demonstração com dados inventados. Não precisa de login, e nada fica guardado.",
+  botao: "Entrar sem login",
+};
+
 export function Entrada({ children }: { children: ReactNode }) {
   const [entrou, setEntrou] = useState(jaEntrou);
   if (entrou) return children;
+
+  // Só a receita da demonstração liga isto, na hora de compilar.
+  const convite = import.meta.env.VITE_DEMONSTRACAO === "sim" ? CONVITE_DA_DEMONSTRACAO : CONVITE;
 
   return (
     <div className="entrada">
@@ -34,8 +50,8 @@ export function Entrada({ children }: { children: ReactNode }) {
       </header>
       <main className="entrada-convite">
         <div>
-          <h2>Bem-vindo de volta</h2>
-          <p>Os seus cards estão esperando.</p>
+          <h2>{convite.titulo}</h2>
+          <p>{convite.texto}</p>
           <button
             type="button"
             onClick={() => {
@@ -43,7 +59,7 @@ export function Entrada({ children }: { children: ReactNode }) {
               setEntrou(true);
             }}
           >
-            Entrar
+            {convite.botao}
           </button>
         </div>
       </main>

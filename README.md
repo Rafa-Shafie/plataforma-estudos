@@ -2,6 +2,27 @@
 
 Plataforma pessoal de estudo por recuperação de memória: cards com repetição espaçada (FSRS), de uso individual, que mostram o que você sabe de verdade e o que falta estudar.
 
+## Experimente
+
+Só precisa do [Docker](https://docs.docker.com/get-started/get-docker/). Não pede conta nem senha.
+
+```
+git clone https://github.com/Rafa-Shafie/plataforma-estudos.git
+cd plataforma-estudos
+docker compose -f demonstracao.yml up --build
+```
+
+Quando aparecer "Demonstração no ar", abra **`http://127.0.0.1:8000`** e toque em **Entrar sem login**. Há cards de tecnologia e de inglês para revisar, propostas para aprovar e um pouco de histórico. A primeira vez leva alguns minutos para montar.
+
+Os dados são inventados e somem ao desligar (Ctrl+C). A porta só abre no seu computador ([ADR 0067](docs/adr/0067-demonstracao-com-um-comando.md)). Porta 8000 ocupada? Antes do último comando, `export PORTA=8010` (no PowerShell, `$env:PORTA=8010`) e abra a porta 8010.
+
+<p>
+  <img src="docs/imagens/demo-entrada.png" width="200" alt="Tela de início da demonstração, com o botão Entrar sem login">
+  <img src="docs/imagens/demo-revisar.png" width="200" alt="Um card esperando a resposta, com o grau de confiança">
+  <img src="docs/imagens/demo-resposta.png" width="200" alt="A resposta revelada e as notas">
+  <img src="docs/imagens/demo-progresso.png" width="200" alt="A aba Progresso">
+</p>
+
 ## Problema e motivação
 
 Estudar relendo dá a sensação de saber sem prova de que se sabe. O que a ciência da aprendizagem sustenta é outra coisa: **tentar lembrar antes de ver a resposta** (recuperação) e **voltar no momento certo** (espaçamento). A ideia do projeto é fazer isso sobre tudo o que se estuda ao longo da vida, medindo o conhecimento por **conceito**, não por tempo gasto.

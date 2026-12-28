@@ -1,0 +1,16 @@
+# Só entra na imagem da demonstração o que está liberado aqui: arquivo de senha não vai.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!src
+!migracoes
+!demonstracao
+!web
+web/node_modules
+web/dist
+web/dev-dist
+**/__pycache__
+**/.env*
+**/*.env
