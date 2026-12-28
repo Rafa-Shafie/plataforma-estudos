@@ -21,6 +21,18 @@ jobs:
       # --integracao: inclui os testes com Postgres real (o ubuntu-latest já traz o Docker).
       - run: uv run python scripts/ci.py --integracao
 
+  # A demonstração (ADR 0067): monta como quem clona e confere que há card para revisar.
+  demonstracao:
+    name: demonstração com um comando
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f demonstracao.yml up --build --detach
+      - run: python3 demonstracao/conferir.py
+      - if: failure()
+        run: docker compose -f demonstracao.yml logs
+
   # A PWA (ADR 0024): ESLint, tsc, Prettier, Vitest e o build, tudo em `npm run verificar`.
   front:
     name: front (eslint, tsc, prettier, vitest e build)

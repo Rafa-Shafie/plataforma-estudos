@@ -1,0 +1,40 @@
+# Experimente o Sabiá com dados inventados (ADR 0067). Só precisa do Docker:
+#
+#   docker compose -f demonstracao.yml up --build
+#
+# e abra http://127.0.0.1:8000. Para desligar, Ctrl+C: o banco é descartado junto.
+# Porta ocupada? Ponha PORTA=8010 no ambiente antes do comando.
+
+# Nome próprio, para não tocar no banco de desenvolvimento do `docker-compose.yml`.
+name: sabia-demonstracao
+
+services:
+  banco-demo:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: demo
+    # Sem porta publicada e sem volume: fica só na memória.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      # Pelo TCP: durante a preparação inicial o Postgres só atende por socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U demo -d demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  sabia:
+    build:
+      context: .
+      dockerfile: demonstracao/Dockerfile
+    environment:
+      ESTUDOS_BANCO_URL: postgresql+psycopg://demo:demo@banco-demo:5432/demo
+      DEMO_PORTA: ${PORTA:-8000}
+    # Só no próprio computador: é o que mantém a demonstração fora da rede.
+    ports:
+      - "127.0.0.1:${PORTA:-8000}:8080"
+    depends_on:
+      banco-demo:
+        condition: service_healthy

@@ -16,7 +16,9 @@ TABELAS = (
     "pratica.politica_de_aprovacao, "
     "curriculo.curso, curriculo.modulo, curriculo.material, curriculo.modulo_conceito, "
     "pratica.curso_em_foco, pratica.meta_do_espaco, conhecimento.area_do_espaco, "
-    "ingestao.despejo, ingestao.proposta_do_despejo, avaliacao.resposta, plataforma.outbox"
+    "ingestao.despejo, ingestao.proposta_do_despejo, avaliacao.resposta, plataforma.outbox, "
+    "conhecimento.item_da_fila, pratica.duvida, pratica.tentativa, avaliacao.resultado, "
+    "pratica.area_em_foco, pratica.lembrete, pratica.inscricao_de_aviso"
 )
 
 
