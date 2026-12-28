@@ -85,6 +85,8 @@ O que deu errado fica em `C:\Estudos\logs\aviso.log` (nunca o endereço).
 
 ## Na nuvem (em preparo, ADR 0065)
 
+A conta e o projeto no Google são criados pelo Rafael, com o [guia passo a passo](guia-google-cloud.md).
+
 O Sabiá ainda roda no notebook, como descrito acima. Já existe, sem uso em produção:
 
 - **A imagem** (`Dockerfile`): `docker build -t sabia .` monta PWA, API e MCP. A mesma imagem faz a cópia diária e as migrações. Só entra nela o que `.dockerignore` libera; senha, nunca.
