@@ -1,0 +1,93 @@
+# Publica o Sabiá no Cloud Run (ADR 0065, itens 14 e 15). Só à mão, a partir da main com CI verde.
+# Ordem: imagem, cópia do banco, migrações e só então a troca de versão.
+# O repositório e estes registros são públicos: identificadores do Google ficam em secrets e a
+# saída do gcloud não é mostrada. Se algo falhar, o motivo está nos registros do console do Google.
+name: Publicar na nuvem
+
+on:
+  workflow_dispatch:
+    inputs:
+      copiar:
+        description: "Fazer a cópia do banco antes (desmarque só no ambiente de teste)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar
+
+jobs:
+  publicar:
+    name: publicar no Cloud Run
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      PROJETO: ${{ secrets.GCP_PROJETO }}
+      REGIAO: southamerica-east1
+    steps:
+      - name: Conferir o CI deste commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verdes=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)
+          test "$verdes" -gt 0 || { echo "O CI deste commit não está verde."; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.GCP_PROVEDOR }}
+          service_account: ${{ secrets.GCP_CONTA_DE_PUBLICACAO }}
+
+      - name: Montar e guardar a imagem
+        run: |
+          imagem="$REGIAO-docker.pkg.dev/$PROJETO/sabia/sabia:$GITHUB_SHA"
+          echo "IMAGEM=$imagem" >> "$GITHUB_ENV"
+          gcloud auth configure-docker "$REGIAO-docker.pkg.dev" --quiet >/dev/null 2>&1
+          docker build --quiet -t "$imagem" . >/dev/null
+          docker push --quiet "$imagem" >/dev/null
+
+      - name: Copiar o banco
+        if: inputs.copiar
+        run: |
+          {
+            gcloud run jobs deploy sabia-copia --project="$PROJETO" --region="$REGIAO" \
+              --image="$IMAGEM" --service-account="sabia-copia@$PROJETO.iam.gserviceaccount.com" \
+              --command=python \
+              --args=scripts/copiar.py,fazer,--ambiente,/segredos/copia/ambiente.env \
+              --set-secrets=/segredos/copia/ambiente.env=sabia-copia:latest \
+              --max-retries=0 --task-timeout=10m
+            gcloud run jobs execute sabia-copia --project="$PROJETO" --region="$REGIAO" --wait
+          } >/dev/null 2>&1 || { echo "A cópia falhou. Nada mudou."; exit 1; }
+
+      - name: Aplicar as migrações
+        run: |
+          {
+            gcloud run jobs deploy sabia-migrar --project="$PROJETO" --region="$REGIAO" \
+              --image="$IMAGEM" --service-account="sabia-servidor@$PROJETO.iam.gserviceaccount.com" \
+              --command=python \
+              --args=scripts/servir_na_nuvem.py,--ambiente,/segredos/servidor/ambiente.env,--migrar \
+              --set-secrets=/segredos/servidor/ambiente.env=sabia-servidor:latest \
+              --max-retries=0 --task-timeout=10m
+            gcloud run jobs execute sabia-migrar --project="$PROJETO" --region="$REGIAO" --wait
+          } >/dev/null 2>&1 || { echo "As migrações falharam. A versão no ar não mudou."; exit 1; }
+
+      - name: Trocar a versão
+        run: |
+          {
+            gcloud run deploy sabia --project="$PROJETO" --region="$REGIAO" \
+              --image="$IMAGEM" --service-account="sabia-servidor@$PROJETO.iam.gserviceaccount.com" \
+              --command=python \
+              --args=scripts/servir_na_nuvem.py,--ambiente,/segredos/servidor/ambiente.env \
+              --set-secrets=/segredos/servidor/ambiente.env=sabia-servidor:latest \
+              --min-instances=0 --max-instances=1 --cpu=1 --memory=512Mi --cpu-throttling
+            # Depois de voltar uma versão à mão, o tráfego fica preso nela: isto solta.
+            gcloud run services update-traffic sabia --project="$PROJETO" --region="$REGIAO" \
+              --to-latest
+          } >/dev/null 2>&1 || { echo "A troca de versão falhou."; exit 1; }

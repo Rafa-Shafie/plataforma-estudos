@@ -4,6 +4,9 @@ O Cloud Run diz a porta em `PORT`. As senhas chegam como um arquivo `NOME=valor`
 cofre do Google e dado em `--ambiente`. Aqui o servidor escuta em todos os endereços do
 contêiner, e por isso liga sempre o modo nuvem: nenhum pedido entra sem o login do Access.
 
+Com `--migrar`, aplica as migrações do banco e sai, sem subir o servidor: é o passo da publicação
+que vem antes da troca de versão.
+
 No notebook use `scripts/servir.py`.
 """
 
@@ -16,6 +19,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 import uvicorn
+from alembic import command
+from alembic.config import Config
 
 from estudos.plataforma.arquivo_de_ambiente import (
     ArquivoDeAmbienteInvalido,
@@ -24,11 +29,13 @@ from estudos.plataforma.arquivo_de_ambiente import (
 from estudos.plataforma.configuracao import VARIAVEL_DA_NUVEM
 
 PORTA_PADRAO = 8080
+RAIZ = Path(__file__).resolve().parents[1]
 
 
 def main(argumentos: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description="Sobe o Sabiá no Cloud Run.")
     parser.add_argument("--ambiente", type=Path, help="arquivo com as senhas")
+    parser.add_argument("--migrar", action="store_true", help="só aplica as migrações")
     opcoes = parser.parse_args(argumentos)
     # Antes do arquivo, que não muda o que já está definido: nada desliga o modo nuvem.
     os.environ[VARIAVEL_DA_NUVEM] = "sim"
@@ -39,6 +46,12 @@ def main(argumentos: Sequence[str]) -> int:
             aplicar_arquivo_de_ambiente(opcoes.ambiente)
         except ArquivoDeAmbienteInvalido as erro:
             parser.error(str(erro))
+
+    if opcoes.migrar:
+        alembic = Config(str(RAIZ / "alembic.ini"))
+        alembic.set_main_option("script_location", str(RAIZ / "migracoes"))
+        command.upgrade(alembic, "head")
+        return 0
 
     uvicorn.run(
         "estudos.plataforma.api:criar_app_do_ambiente",

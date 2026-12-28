@@ -13,3 +13,8 @@ build/
 .claude/settings.local.json
 node_modules/
 dev-dist/
+# Arquivos com senha que o passo a passo da nuvem cria (docs/nuvem.md). O repositório é público.
+*.env
+porta.json
+gha-creds-*.json
+.wrangler/
