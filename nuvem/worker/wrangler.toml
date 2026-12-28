@@ -1,0 +1,8 @@
+# O Worker que fica na frente do Cloud Run (ADR 0065). Publicar: docs/nuvem.md.
+# Os endereços (rotas) são ligados no painel da Cloudflare e os valores entram como segredo:
+# este repositório é público.
+name = "sabia-porta"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false

@@ -89,7 +89,7 @@ O app Painel lê só a contagem de revisões por dia, em `GET /api/integracoes/p
 
 ## Na nuvem (em preparo, ADR 0065)
 
-A conta e o projeto no Google são criados pelo Rafael, com o [guia passo a passo](guia-google-cloud.md).
+A conta e o projeto no Google são criados pelo Rafael, com o [guia passo a passo](guia-google-cloud.md). O teste e a virada estão em [nuvem.md](nuvem.md).
 
 O Sabiá ainda roda no notebook, como descrito acima. Já existe, sem uso em produção:
 
