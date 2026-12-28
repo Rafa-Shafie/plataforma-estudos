@@ -72,3 +72,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0062](0062-primeiro-corte-do-grafo.md) | Primeiro corte do grafo: pré-requisitos, nível de evidência e aquecimento | Aceita |
 | [0063](0063-tela-de-inicio.md) | Tela de início depois do login | Aceita |
 | [0064](0064-espacos.md) | Espaços: estudos separados que não competem entre si | Aceita |
+| [0065](0065-sabia-no-cloud-run.md) | O Sabiá sai do notebook e vai para o Google Cloud Run | Proposta |
