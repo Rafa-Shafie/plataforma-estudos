@@ -1,6 +1,6 @@
 # 0065 — O Sabiá sai do notebook e vai para o Google Cloud Run
 
-- **Status:** Proposta · **Data:** 2026-12-27 · **Origem:** pedido do Rafael em 2026-12-27, depois de a internet de casa cair e levar o app junto; substitui a hospedagem da ADR 0016 (opção A) e, na ADR 0041, onde o servidor roda, como se atualiza e o aviso de queda; muda quem chama o servidor nas ADRs 0028, 0046 e 0055
+- **Status:** Aceita (2026-12-27) · **Data:** 2026-12-27 · **Origem:** pedido do Rafael em 2026-12-27, depois de a internet de casa cair e levar o app junto; substitui a hospedagem da ADR 0016 (opção A) e, na ADR 0041, onde o servidor roda, como se atualiza e o aviso de queda; muda quem chama o servidor nas ADRs 0028, 0046 e 0055
 
 ## Contexto
 O banco (Neon), as cópias (R2) e o login (Cloudflare Access) já estão na nuvem. O programa ainda roda no notebook: sem internet ou energia em casa, o app e o conector do assistente saem do ar.
