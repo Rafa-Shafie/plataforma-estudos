@@ -1,9 +1,9 @@
 # 0066 — O Painel lê a contagem de revisões por dia
 
-- **Status:** Aceita (2026-12-28) · **Data:** 2026-12-28 · **Origem:** pedido do Rafael em 2026-12-28; acrescenta uma porta às da ADR 0028 e da ADR 0065
+- **Status:** Aceita (2026-12-28) · **Data:** 2026-12-28 · **Origem:** pedido do Rafael em 2026-12-28; acrescenta uma porta às da ADR 0028 e da ADR 0065 · **Texto revisto** em 2026-12-28, com o ok do Rafael, para tirar endereço real e dado pessoal; a decisão não mudou
 
 ## Contexto
-O Rafael tem um app próprio, o Painel (um Cloudflare Worker em `painel.rafashafie.site`). A meta dele para 2027 é revisar em 240 dias, e o Painel precisa saber em quais dias houve revisão, para marcar o dia sozinho. Hoje o Sabiá só conta isso para quem entra na PWA ou usa o conector, e os dois acessos abrem muito mais do que uma contagem.
+O Rafael tem um app próprio, o Painel (um Cloudflare Worker), que precisa saber em quais dias houve revisão, para marcar o dia sozinho. Hoje o Sabiá só conta isso para quem entra na PWA ou usa o conector, e os dois acessos abrem muito mais do que uma contagem.
 
 ## Decisão
 
@@ -36,7 +36,7 @@ O Rafael tem um app próprio, o Painel (um Cloudflare Worker em `painel.rafashaf
 - **A contagem de um dia pode diminuir** quando uma resposta é desfeita. O Painel deve reler os últimos dias, e não gravar o dia de uma vez por todas.
 - **Sem resposta não é zero.** Com o Sabiá fora do ar ou o token vencido, o Painel recebe erro e deve deixar o dia como está.
 - **O Painel precisa da opção `global_fetch_strictly_public`.** Ele está na mesma zona do Sabiá, e sem ela o pedido vai direto à origem, sem passar pelo Access; o servidor recusaria.
-- **O token vence.** O padrão é um ano, o que cairia no fim de 2027, no meio da meta.
+- **O token tem prazo.** O padrão do Cloudflare é um ano: escolha na criação um prazo maior, ou sem validade.
 - Na nuvem (ADR 0065), o Worker da frente repassa este caminho como os outros, e a variável nova entra na configuração do servidor.
 
 ## Alternativas descartadas
