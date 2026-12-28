@@ -33,6 +33,8 @@ VARIAVEL_DO_AUD_DO_MCP = "ESTUDOS_ACCESS_MCP_AUD"
 # A porta das rotinas (ADR 0065): opcional, e à parte das cinco que valem juntas.
 VARIAVEL_DO_ENDERECO_DAS_ROTINAS = "ESTUDOS_ACCESS_ROTINAS_ENDERECO"
 VARIAVEL_DO_AUD_DAS_ROTINAS = "ESTUDOS_ACCESS_ROTINAS_AUD"
+# A porta do Painel (ADR 0066): opcional. O endereço é o da PWA; o AUD é só dela.
+VARIAVEL_DO_AUD_DO_PAINEL = "ESTUDOS_ACCESS_PAINEL_AUD"
 # "sim" quando o servidor roda fora do notebook (ADR 0065).
 VARIAVEL_DA_NUVEM = "ESTUDOS_NUVEM"
 VARIAVEIS_DO_ACCESS = (
@@ -69,6 +71,7 @@ class ConfiguracaoDoAccess:
     pwa: AplicacaoDoAccess
     mcp: AplicacaoDoAccess
     rotinas: AplicacaoDoAccess | None = None
+    painel: AplicacaoDoAccess | None = None
 
     @property
     def emissor(self) -> str:
@@ -174,8 +177,26 @@ def _access(env: Mapping[str, str]) -> ConfiguracaoDoAccess | None:
             "As rotinas precisam de endereço e AUD só delas: com os da PWA, a credencial da "
             "máquina abriria a aprovação (ADR 0065)."
         )
+    painel = _painel(env, pwa, mcp, rotinas)
     equipe = _ler(env, VARIAVEL_DA_EQUIPE_DO_ACCESS, "", _equipe_do_access)
-    return ConfiguracaoDoAccess(equipe=equipe, pwa=pwa, mcp=mcp, rotinas=rotinas)
+    return ConfiguracaoDoAccess(equipe=equipe, pwa=pwa, mcp=mcp, rotinas=rotinas, painel=painel)
+
+
+def _painel(
+    env: Mapping[str, str],
+    pwa: AplicacaoDoAccess,
+    mcp: AplicacaoDoAccess,
+    rotinas: AplicacaoDoAccess | None,
+) -> AplicacaoDoAccess | None:
+    aud = env.get(VARIAVEL_DO_AUD_DO_PAINEL, "").strip()
+    if not aud:
+        return None
+    if aud in (pwa.aud, mcp.aud) or (rotinas is not None and aud == rotinas.aud):
+        raise ConfiguracaoInvalida(
+            "O Painel precisa de um AUD só dele: com o de outra porta, a credencial dele "
+            "abriria mais do que a contagem (ADR 0066)."
+        )
+    return AplicacaoDoAccess(endereco=pwa.endereco, aud=aud)
 
 
 def _rotinas(env: Mapping[str, str]) -> AplicacaoDoAccess | None:

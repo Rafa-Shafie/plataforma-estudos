@@ -1134,6 +1134,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integracoes/painel/dias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dias Do Painel
+         * @description Revisões por dia de estudo (vira às 03:00), de `de` a `ate`, no máximo 62 dias.
+         */
+        get: operations["dias_do_painel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lembrete": {
         parameters: {
             query?: never;
@@ -2078,6 +2098,30 @@ export interface components {
             dia: string;
             /** Respostas */
             respostas: number;
+        };
+        /** DiaDoPainelOut */
+        DiaDoPainelOut: {
+            /**
+             * Dia
+             * Format: date
+             */
+            dia: string;
+            /** Revisoes */
+            revisoes: number;
+        };
+        /** DiasDoPainelOut */
+        DiasDoPainelOut: {
+            /** Dias */
+            dias: components["schemas"]["DiaDoPainelOut"][];
+            /** Fuso */
+            fuso: string;
+            /**
+             * Gerado Em
+             * Format: date-time
+             */
+            gerado_em: string;
+            /** Historico Desde */
+            historico_desde: string | null;
         };
         /** DuvidaNovaIn */
         DuvidaNovaIn: {
@@ -6080,6 +6124,56 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroOut"];
+                };
+            };
+        };
+    };
+    dias_do_painel: {
+        parameters: {
+            query: {
+                de: string;
+                ate: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiasDoPainelOut"];
+                };
             };
             /** @description Not Found */
             404: {

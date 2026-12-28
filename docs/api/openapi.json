@@ -1520,6 +1520,65 @@
         "title": "DiaDeRevisaoOut",
         "type": "object"
       },
+      "DiaDoPainelOut": {
+        "properties": {
+          "dia": {
+            "format": "date",
+            "title": "Dia",
+            "type": "string"
+          },
+          "revisoes": {
+            "title": "Revisoes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dia",
+          "revisoes"
+        ],
+        "title": "DiaDoPainelOut",
+        "type": "object"
+      },
+      "DiasDoPainelOut": {
+        "properties": {
+          "dias": {
+            "items": {
+              "$ref": "#/components/schemas/DiaDoPainelOut"
+            },
+            "title": "Dias",
+            "type": "array"
+          },
+          "fuso": {
+            "title": "Fuso",
+            "type": "string"
+          },
+          "gerado_em": {
+            "format": "date-time",
+            "title": "Gerado Em",
+            "type": "string"
+          },
+          "historico_desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Historico Desde"
+          }
+        },
+        "required": [
+          "fuso",
+          "gerado_em",
+          "historico_desde",
+          "dias"
+        ],
+        "title": "DiasDoPainelOut",
+        "type": "object"
+      },
       "DuvidaNovaIn": {
         "properties": {
           "conceito_id": {
@@ -7580,6 +7639,80 @@
         "summary": "Mudar Foco Do Curso",
         "tags": [
           "Prática"
+        ]
+      }
+    },
+    "/api/integracoes/painel/dias": {
+      "get": {
+        "description": "Revisões por dia de estudo (vira às 03:00), de `de` a `ate`, no máximo 62 dias.",
+        "operationId": "dias_do_painel",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "de",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "De",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Ate",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiasDoPainelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Dias Do Painel",
+        "tags": [
+          "Integrações"
         ]
       }
     },

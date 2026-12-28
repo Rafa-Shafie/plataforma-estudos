@@ -73,4 +73,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0063](0063-tela-de-inicio.md) | Tela de início depois do login | Aceita |
 | [0064](0064-espacos.md) | Espaços: estudos separados que não competem entre si | Aceita |
 | [0065](0065-sabia-no-cloud-run.md) | O Sabiá sai do notebook e vai para o Google Cloud Run | Aceita |
-| [0066](0066-contagem-por-dia-para-o-painel.md) | O Painel lê a contagem de revisões por dia | Proposta |
+| [0066](0066-contagem-por-dia-para-o-painel.md) | O Painel lê a contagem de revisões por dia | Aceita |

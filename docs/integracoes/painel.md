@@ -1,6 +1,6 @@
 # Painel: dias com revisão
 
-Para o Rafael e para quem programar o Painel. Segue a [ADR 0066](../adr/0066-contagem-por-dia-para-o-painel.md), **ainda proposta**: nada disto existe no servidor.
+Para o Rafael e para quem programar o Painel. Segue a [ADR 0066](../adr/0066-contagem-por-dia-para-o-painel.md).
 
 ## No Cloudflare (só o Rafael)
 O *Client Secret* é senha: vai direto do Cloudflare para o cofre do Painel, sem passar por chat, arquivo ou print.

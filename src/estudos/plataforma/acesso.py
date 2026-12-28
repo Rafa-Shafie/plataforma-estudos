@@ -6,8 +6,8 @@
   que página o pedido saiu (`Origin`), ela também precisa ser local: um site aberto no mesmo
   computador não usa o servidor sem login.
 - **Todo o resto é público** e precisa do comprovante (JWT) que o Access assina: o do MCP só
-  abre `/mcp`, no endereço do MCP; o das rotinas só abre as rotas delas, no endereço delas; o da
-  PWA abre o resto, no endereço da PWA.
+  abre `/mcp`, no endereço do MCP; o das rotinas só abre as rotas delas, no endereço delas; o do
+  Painel só lê a contagem por dia, no endereço da PWA (ADR 0066); o da PWA abre o resto, lá.
 - **Na nuvem não existe pedido local** (ADR 0065). Quem chega lá é o Worker do Cloudflare, que diz
   num cabeçalho qual endereço público a pessoa pediu. O cabeçalho não dá acesso a nada: cada
   porta continua exigindo o comprovante assinado para ela.
@@ -30,6 +30,8 @@ from estudos.plataforma.configuracao import AplicacaoDoAccess, ConfiguracaoDoAcc
 CABECALHO_DO_COMPROVANTE = "cf-access-jwt-assertion"
 CABECALHO_DO_ENDERECO = "x-sabia-endereco"
 CAMINHO_DO_MCP = "/mcp"
+# A contagem de revisões por dia: só a credencial do Painel abre, e ela não abre mais nada.
+CAMINHO_DO_PAINEL = "/api/integracoes/painel/dias"
 # Só o que a conferência e o lembrete usam: a credencial de uma máquina não aprova nem revisa.
 ROTAS_DAS_ROTINAS = frozenset(
     {
@@ -92,6 +94,11 @@ class Porteiro:
         rotinas = self._configuracao.rotinas
         if rotinas is not None and endereco == rotinas.endereco:
             return rotinas if (metodo, caminho) in ROTAS_DAS_ROTINAS else None
+        if caminho == CAMINHO_DO_PAINEL:
+            painel = self._configuracao.painel
+            if painel is None or metodo != "GET" or endereco != painel.endereco:
+                return None
+            return painel
         do_mcp = caminho == CAMINHO_DO_MCP or caminho.startswith(f"{CAMINHO_DO_MCP}/")
         aplicacao = self._configuracao.mcp if do_mcp else self._configuracao.pwa
         return aplicacao if endereco == aplicacao.endereco else None

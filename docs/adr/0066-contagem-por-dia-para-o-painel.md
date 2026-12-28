@@ -1,6 +1,6 @@
 # 0066 — O Painel lê a contagem de revisões por dia
 
-- **Status:** Proposta · **Data:** 2026-12-28 · **Origem:** pedido do Rafael em 2026-12-28; acrescenta uma porta às da ADR 0028 e da ADR 0065
+- **Status:** Aceita (2026-12-28) · **Data:** 2026-12-28 · **Origem:** pedido do Rafael em 2026-12-28; acrescenta uma porta às da ADR 0028 e da ADR 0065
 
 ## Contexto
 O Rafael tem um app próprio, o Painel (um Cloudflare Worker em `painel.rafashafie.site`). A meta dele para 2027 é revisar em 240 dias, e o Painel precisa saber em quais dias houve revisão, para marcar o dia sozinho. Hoje o Sabiá só conta isso para quem entra na PWA ou usa o conector, e os dois acessos abrem muito mais do que uma contagem.

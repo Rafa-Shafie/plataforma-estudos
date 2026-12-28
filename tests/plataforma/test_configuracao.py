@@ -190,3 +190,27 @@ def test_as_rotinas_nao_dividem_login_com_ninguem(porta: str, campo: str) -> Non
 
     with pytest.raises(ConfiguracaoInvalida, match="só delas"):
         Configuracao.do_ambiente(ambiente)
+
+
+def test_o_painel_e_opcional_e_usa_o_endereco_da_pwa() -> None:
+    sem = Configuracao.do_ambiente({"ESTUDOS_BANCO_URL": URL, **ACCESS})
+    com = Configuracao.do_ambiente(
+        {"ESTUDOS_BANCO_URL": URL, **ACCESS, "ESTUDOS_ACCESS_PAINEL_AUD": "aud-do-painel"}
+    )
+
+    assert sem.access is not None
+    assert sem.access.painel is None
+    assert com.access is not None
+    assert com.access.painel is not None
+    assert com.access.painel.aud == "aud-do-painel"
+    assert com.access.painel.endereco == com.access.pwa.endereco
+
+
+@pytest.mark.parametrize("porta", ["PWA", "MCP"])
+def test_o_painel_nao_divide_o_login_com_ninguem(porta: str) -> None:
+    repetido = ACCESS[f"ESTUDOS_ACCESS_{porta}_AUD"]
+
+    with pytest.raises(ConfiguracaoInvalida, match="AUD"):
+        Configuracao.do_ambiente(
+            {"ESTUDOS_BANCO_URL": URL, **ACCESS, "ESTUDOS_ACCESS_PAINEL_AUD": repetido}
+        )
