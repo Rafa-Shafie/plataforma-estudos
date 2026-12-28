@@ -1,6 +1,6 @@
 # 0067 — Demonstração: testar o Sabiá na própria máquina com um comando
 
-- **Status:** Proposta · **Data:** 2026-12-28 · **Origem:** pedido do Rafael em 2026-12-28; convive com a ADR 0001 (usuário único), a ADR 0023 (pedido local sem login) e a ADR 0028
+- **Status:** Aceita (2026-12-28) · **Data:** 2026-12-28 · **Origem:** pedido do Rafael em 2026-12-28; convive com a ADR 0001 (usuário único), a ADR 0023 (pedido local sem login) e a ADR 0028
 
 ## Contexto
 O repositório é público, mas o app no ar só abre para o Rafael. Quem clona para avaliar o projeto precisa do uv, do Node 24 e do Docker, roda vários comandos e encontra o app vazio: não chega a ver uma revisão.
