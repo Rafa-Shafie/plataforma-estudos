@@ -1214,7 +1214,7 @@ export interface paths {
         put?: never;
         /**
          * Enviar Lembrete
-         * @description Chamada de hora em hora pela tarefa agendada do notebook; no máximo um por dia.
+         * @description Chamada de hora em hora pela tarefa agendada; no máximo um aviso por dia.
          */
         post: operations["enviar_lembrete"];
         delete?: never;

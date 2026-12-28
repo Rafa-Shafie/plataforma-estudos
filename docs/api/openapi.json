@@ -7857,7 +7857,7 @@
     },
     "/api/lembrete/enviar": {
       "post": {
-        "description": "Chamada de hora em hora pela tarefa agendada do notebook; no máximo um por dia.",
+        "description": "Chamada de hora em hora pela tarefa agendada; no máximo um aviso por dia.",
         "operationId": "enviar_lembrete",
         "responses": {
           "200": {

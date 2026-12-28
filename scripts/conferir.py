@@ -1,6 +1,10 @@
 """Uma rodada da conferência dos cards por um segundo modelo (ADR 0046).
 
     python scripts/conferir.py [--log C:\\Estudos\\logs\\conferencia.log]
+    python scripts/conferir.py --ambiente C:\\Estudos\\config\\ambiente.env
+
+Com a porta das rotinas no arquivo de configuração, fala com o Sabiá na nuvem (ADR 0065). Sem
+ela, com o servidor do próprio notebook.
 
 Sem card esperando, não chama o modelo e não escreve nada. No registro vão só contagens.
 """
@@ -13,11 +17,16 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from estudos.plataforma.arquivo_de_ambiente import (
+    ArquivoDeAmbienteInvalido,
+    ler_arquivo_de_ambiente,
+)
 from estudos.plataforma.conferidor import (
     API_LOCAL,
     MODELO,
-    ApiLocal,
+    ApiPorHttp,
     ConferenciaFalhou,
+    api_das_rotinas,
     chamar_claude,
     conferir,
 )
@@ -40,13 +49,16 @@ def _configurar_registro(arquivo: Path | None) -> None:
 def main(argumentos: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(description="Confere os cards que esperam um segundo modelo.")
     parser.add_argument("--api", default=API_LOCAL, help="endereço local do servidor")
+    parser.add_argument("--ambiente", type=Path, help="arquivo de configuração")
     parser.add_argument("--log", type=Path, help="grava o que aconteceu neste arquivo")
     opcoes = parser.parse_args(argumentos)
     _configurar_registro(opcoes.log)
 
     try:
-        balanco = conferir(ApiLocal(opcoes.api), chamar_claude)
-    except ConferenciaFalhou as erro:
+        configuracao = {} if opcoes.ambiente is None else ler_arquivo_de_ambiente(opcoes.ambiente)
+        api = api_das_rotinas(configuracao) or ApiPorHttp(opcoes.api)
+        balanco = conferir(api, chamar_claude)
+    except (ArquivoDeAmbienteInvalido, ConferenciaFalhou) as erro:
         registro.error("%s", erro)
         return 1
     except Exception:

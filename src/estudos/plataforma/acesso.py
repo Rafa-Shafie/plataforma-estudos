@@ -6,7 +6,11 @@
   que página o pedido saiu (`Origin`), ela também precisa ser local: um site aberto no mesmo
   computador não usa o servidor sem login.
 - **Todo o resto é público** e precisa do comprovante (JWT) que o Access assina: o do MCP só
-  abre `/mcp`, no endereço do MCP; o da PWA abre o resto, no endereço da PWA.
+  abre `/mcp`, no endereço do MCP; o das rotinas só abre as rotas delas, no endereço delas; o da
+  PWA abre o resto, no endereço da PWA.
+- **Na nuvem não existe pedido local** (ADR 0065). Quem chega lá é o Worker do Cloudflare, que diz
+  num cabeçalho qual endereço público a pessoa pediu. O cabeçalho não dá acesso a nada: cada
+  porta continua exigindo o comprovante assinado para ela.
 - **Falha fechada:** sem configuração, sem as chaves da equipe ou na dúvida, recusa.
 """
 
@@ -21,10 +25,19 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from estudos.plataforma.configuracao import ConfiguracaoDoAccess
+from estudos.plataforma.configuracao import AplicacaoDoAccess, ConfiguracaoDoAccess
 
 CABECALHO_DO_COMPROVANTE = "cf-access-jwt-assertion"
+CABECALHO_DO_ENDERECO = "x-sabia-endereco"
 CAMINHO_DO_MCP = "/mcp"
+# Só o que a conferência e o lembrete usam: a credencial de uma máquina não aprova nem revisa.
+ROTAS_DAS_ROTINAS = frozenset(
+    {
+        ("GET", "/api/conferencia"),
+        ("POST", "/api/conferencia"),
+        ("POST", "/api/lembrete/enviar"),
+    }
+)
 # O relógio do notebook pode estar alguns segundos fora do relógio do Cloudflare.
 TOLERANCIA_DO_RELOGIO_EM_SEGUNDOS = 30
 ESPERA_PELAS_CHAVES_EM_SEGUNDOS = 10
@@ -50,11 +63,12 @@ class Porteiro:
             configuracao.url_das_chaves, timeout=ESPERA_PELAS_CHAVES_EM_SEGUNDOS
         )
 
-    def motivo_da_recusa(self, *, host: str, caminho: str, comprovante: str) -> str | None:
+    def motivo_da_recusa(
+        self, *, host: str, metodo: str, caminho: str, comprovante: str
+    ) -> str | None:
         """`None` deixa entrar. O texto devolvido é para o log, nunca para quem pediu."""
-        do_mcp = caminho == CAMINHO_DO_MCP or caminho.startswith(f"{CAMINHO_DO_MCP}/")
-        aplicacao = self._configuracao.mcp if do_mcp else self._configuracao.pwa
-        if host.lower().removesuffix(":443") != aplicacao.endereco:
+        aplicacao = self._porta(host.lower().removesuffix(":443"), metodo, caminho)
+        if aplicacao is None:
             return "este endereço não atende este caminho"
         if not comprovante:
             return "sem o comprovante do Access"
@@ -73,17 +87,27 @@ class Porteiro:
             return f"comprovante não aceito ({type(erro).__name__})"
         return None
 
+    def _porta(self, endereco: str, metodo: str, caminho: str) -> AplicacaoDoAccess | None:
+        """A aplicação do Access que guarda este caminho neste endereço."""
+        rotinas = self._configuracao.rotinas
+        if rotinas is not None and endereco == rotinas.endereco:
+            return rotinas if (metodo, caminho) in ROTAS_DAS_ROTINAS else None
+        do_mcp = caminho == CAMINHO_DO_MCP or caminho.startswith(f"{CAMINHO_DO_MCP}/")
+        aplicacao = self._configuracao.mcp if do_mcp else self._configuracao.pwa
+        return aplicacao if endereco == aplicacao.endereco else None
+
 
 class SoEntraComLogin:
     """Middleware ASGI: fica na frente de tudo (API, PWA e MCP)."""
 
-    def __init__(self, app: ASGIApp, porteiro: Porteiro | None) -> None:
+    def __init__(self, app: ASGIApp, porteiro: Porteiro | None, na_nuvem: bool = False) -> None:
         self.app = app
         self._porteiro = porteiro
+        self._na_nuvem = na_nuvem
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # `lifespan` é o aviso de liga e desliga do servidor, não um pedido.
-        if scope["type"] == "lifespan" or _e_local(scope):
+        if scope["type"] == "lifespan" or (not self._na_nuvem and _e_local(scope)):
             await self.app(scope, receive, send)
             return
 
@@ -95,7 +119,7 @@ class SoEntraComLogin:
 
         _log.warning(
             "Pedido de fora recusado (host %r, caminho %r): %s",
-            Headers(scope=scope).get("host", ""),
+            self._endereco_pedido(scope),
             scope["path"],
             motivo,
         )
@@ -112,10 +136,19 @@ class SoEntraComLogin:
             return "o login do Access não está configurado"
         cabecalhos = Headers(scope=scope)
         return self._porteiro.motivo_da_recusa(
-            host=cabecalhos.get("host", ""),
+            host=self._endereco_pedido(scope),
+            metodo=scope.get("method", ""),
             caminho=scope["path"],
             comprovante=cabecalhos.get(CABECALHO_DO_COMPROVANTE, ""),
         )
+
+    def _endereco_pedido(self, scope: Scope) -> str:
+        cabecalhos = Headers(scope=scope)
+        if not self._na_nuvem:
+            return cabecalhos.get("host", "")
+        # O `Host` lá é o endereço interno do Google. Repetido, o cabeçalho não vale.
+        enderecos = cabecalhos.getlist(CABECALHO_DO_ENDERECO)
+        return enderecos[0] if len(enderecos) == 1 else ""
 
 
 def _e_local(scope: Scope) -> bool:
