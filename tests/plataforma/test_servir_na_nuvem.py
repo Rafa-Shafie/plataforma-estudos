@@ -72,3 +72,26 @@ def test_a_imagem_nao_roda_como_administrador() -> None:
 
     assert "\nUSER sabia\n" in receita
     assert "ESTUDOS_NUVEM=sim" in receita
+
+
+def test_para_migrar_le_as_senhas_e_nao_sobe_o_servidor(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    servir = _carregar()
+    ambiente: dict[str, str] = {}
+    monkeypatch.setattr(os, "environ", ambiente)
+    subidas: list[int] = []
+    migracoes: list[tuple[str | None, str]] = []
+    monkeypatch.setattr(servir.uvicorn, "run", lambda *_, **__: subidas.append(1))
+    monkeypatch.setattr(
+        servir.command,
+        "upgrade",
+        lambda _, versao: migracoes.append((ambiente.get("ESTUDOS_BANCO_URL"), versao)),
+    )
+    senhas = tmp_path / "ambiente.env"
+    senhas.write_text("ESTUDOS_BANCO_URL=postgresql://inventado/banco\n", encoding="utf-8")
+
+    assert servir.main(["--ambiente", str(senhas), "--migrar"]) == 0
+
+    assert migracoes == [("postgresql://inventado/banco", "head")]
+    assert subidas == []
