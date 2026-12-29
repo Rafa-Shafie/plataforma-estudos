@@ -43,7 +43,7 @@ O instalador:
 - copia a configuração e a credencial do túnel para `config\tunel\`;
 - fecha `C:\Estudos` para outros usuários do computador; cada serviço lê só o que é dele;
 - recria as tarefas da cópia diária e do sinal de vida para rodarem mesmo sem ninguém logado;
-- ajusta a energia: na tomada, o notebook não suspende nem hiberna, nem ao fechar a tampa;
+- ajusta a energia: o notebook não suspende sozinho, nem na bateria (ADR 0068); fechar a tampa só o suspende na bateria;
 - confere se o servidor e o túnel responderam e guarda o registro em `logs\instalacao.log`.
 
 Rodar de novo não estraga nada, e é o que se faz quando os arquivos de `scripts\windows\servicos\` mudam. Para desfazer os serviços e a tarefa (as opções de energia ficam), rode `instalar_servicos.ps1 -Remover` num PowerShell de administrador. Parar e ligar não pede administrador: `Stop-Service estudos-api` e `Start-Service estudos-api`.

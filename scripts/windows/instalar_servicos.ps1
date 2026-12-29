@@ -127,10 +127,13 @@ try {
     & (Join-Path $app "scripts\windows\agendar_aviso.ps1") -Pasta $Pasta -SemLogin -Usuario $usuario
     & (Join-Path $app "scripts\windows\agendar_lembrete.ps1") -Pasta $Pasta -SemLogin -Usuario $usuario
 
-    Write-Output "5/6 Energia: na tomada, não suspender nem ao fechar a tampa"
+    Write-Output "5/6 Energia: não suspender sozinho; na tomada, nem ao fechar a tampa"
     Invoke-Programa "powercfg.exe" @("/change", "standby-timeout-ac", "0")
     Invoke-Programa "powercfg.exe" @("/change", "hibernate-timeout-ac", "0")
     Invoke-Programa "powercfg.exe" @("/setacvalueindex", "SCHEME_CURRENT", "SUB_BUTTONS", "LIDACTION", "0")
+    # Na bateria também (ADR 0068): com o carregador falhando, o Windows dormia e não voltava.
+    Invoke-Programa "powercfg.exe" @("/setdcvalueindex", "SCHEME_CURRENT", "SUB_SLEEP", "STANDBYIDLE", "0")
+    Invoke-Programa "powercfg.exe" @("/setdcvalueindex", "SCHEME_CURRENT", "SUB_NONE", "CONNECTIVITYINSTANDBY", "1")
     Invoke-Programa "powercfg.exe" @("/setactive", "SCHEME_CURRENT")
 
     Write-Output "6/6 Ligando e conferindo"
