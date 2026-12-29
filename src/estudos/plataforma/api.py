@@ -22,6 +22,8 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.responses import Response
+from starlette.types import Scope
 
 from estudos.avaliacao.adaptadores.entrada import rest as rest_de_avaliacao
 from estudos.avaliacao.adaptadores.entrada.rest import CasosDeUsoDeAvaliacao
@@ -159,9 +161,23 @@ def criar_app(
 
     # Por último: /api e /mcp já foram registrados e têm prioridade sobre os arquivos.
     if pasta_do_front is not None and (pasta_do_front / "index.html").is_file():
-        app.mount("/", StaticFiles(directory=pasta_do_front, html=True), name="pwa")
+        app.mount("/", _ArquivosDaPwa(directory=pasta_do_front, html=True), name="pwa")
 
     return app
+
+
+class _ArquivosDaPwa(StaticFiles):
+    """Só o que tem o hash no nome (`assets/`) pode ficar guardado no caminho.
+
+    O resto muda de conteúdo sem mudar de nome. Sem o cabeçalho, o Cloudflare guarda o `sw.js`
+    por 2 horas, e o navegador continua no app antigo depois de uma atualização.
+    """
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        resposta = await super().get_response(path, scope)
+        if Path(path).parts[:1] != ("assets",):
+            resposta.headers["Cache-Control"] = "private, no-cache"
+        return resposta
 
 
 def criar_app_do_ambiente() -> FastAPI:
