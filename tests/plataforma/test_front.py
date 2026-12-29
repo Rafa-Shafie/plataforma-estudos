@@ -33,6 +33,17 @@ def test_com_a_pwa_compilada_a_raiz_entrega_o_app(tmp_path: Path) -> None:
     assert "javascript" in script.headers["content-type"]
 
 
+def test_so_o_que_tem_hash_no_nome_pode_ficar_guardado(tmp_path: Path) -> None:
+    pasta = _pwa(tmp_path)
+    (pasta / "sw.js").write_text("// service worker", encoding="utf-8")
+    cliente = cliente_local(criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=pasta))
+
+    # Sem isto, o Cloudflare guarda o sw.js por 2 horas e o app antigo continua no navegador.
+    for caminho in ("/", "/index.html", "/sw.js"):
+        assert cliente.get(caminho).headers["cache-control"] == "private, no-cache", caminho
+    assert "cache-control" not in cliente.get("/assets/app.js").headers
+
+
 def test_a_api_continua_respondendo_com_a_pwa_montada(tmp_path: Path) -> None:
     cliente = cliente_local(
         criar_app(AplicacaoEmMemoria().transacao, pasta_do_front=_pwa(tmp_path))
