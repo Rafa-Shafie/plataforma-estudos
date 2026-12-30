@@ -173,11 +173,14 @@ def conferir_restauracao(
                 f"postgresql://postgres:{_SENHA_DESCARTAVEL}@127.0.0.1:{porta.strip()}/postgres"
             )
             _esperar(destino)
+            # O `pg_restore` é o de dentro do contêiner: quem roda o teste só precisa do Docker.
+            executar([docker, "cp", str(arquivo), f"{CONTEINER_DO_TESTE}:/tmp/copia.dump"], {})
             restaurar = [
-                *(achar_programa("pg_restore"), "--no-owner", "--no-privileges"),
-                *("--exit-on-error", "--dbname=postgres", str(arquivo)),
+                *(docker, "exec", CONTEINER_DO_TESTE, "pg_restore", "--username=postgres"),
+                *("--no-owner", "--no-privileges", "--exit-on-error", "--dbname=postgres"),
+                "/tmp/copia.dump",
             ]
-            executar(restaurar, ambiente_do_postgres(destino))
+            executar(restaurar, {})
             restaurado = contar_linhas(destino)
         finally:
             executar([docker, "stop", CONTEINER_DO_TESTE], {})

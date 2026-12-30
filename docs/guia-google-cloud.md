@@ -1,11 +1,11 @@
 # Guia: criar a conta e o projeto do Sabiá no Google Cloud
 
-Para o Rafael. É a parte da etapa 2 da [ADR 0065](adr/0065-sabia-no-cloud-run.md) que só ele pode fazer: criar a conta, pôr o cartão e criar o projeto. O Sabiá do dia a dia continua no notebook e nada aqui mexe nele.
+Para o Rafael. É a parte da etapa 2 da [ADR 0065](adr/0065-sabia-no-cloud-run.md) que só ele pode fazer: criar a conta, pôr o cartão e criar o projeto. O Sabiá do dia a dia continua como está e nada aqui mexe nele.
 
 Regras do Google consultadas em 2026-12-28. As telas mudam: os nomes dos botões estão em português, com o inglês da documentação entre parênteses, e o texto pode variar um pouco.
 
 ## Antes de começar
-- **Faça no computador**, com calma. São quatro passos.
+- **Faça pelo navegador**, com calma. Uma tela grande ajuda, e nada é instalado. São quatro passos.
 - **Escolha a conta Google** que vai ser a dona do Sabiá. Use uma que você não pretende abandonar.
 - **Ligue a verificação em duas etapas** nessa conta, em [myaccount.google.com/security](https://myaccount.google.com/security). O Google Cloud exige.
 - **Tenha um cartão de crédito físico.** Pré-pago não é aceito, e virtual pode ser recusado.
@@ -71,18 +71,19 @@ Se alguma opção não existir ou não aceitar o valor, deixe como o Google suge
 
 **Isto só avisa, não corta.** O corte automático é outra peça. Eu instalo e testo antes de subir o Sabiá.
 
-## Passo 4: me chamar
-Escreva no chat: **"conta e projeto criados"**, e o que saiu diferente do guia. Não precisa mandar o ID do projeto.
+## Passo 4: abrir o Cloud Shell e me chamar
+O Cloud Shell é um terminal do Google, dentro do navegador, já com o programa de comandos (`gcloud`) instalado e conectado à sua conta. Nada precisa ser instalado no seu computador.
 
-Então eu instalo neste computador o programa de comandos do Google (`gcloud`) e abro a tela de entrada. Você entra com a conta e clica em permitir.
+1. Abra [shell.cloud.google.com](https://shell.cloud.google.com) com a mesma conta e, se pedir, clique em *Authorize*.
+2. Escreva no chat: **"conta e projeto criados"**, e o que saiu diferente do guia. Não precisa mandar o ID do projeto.
 
-**O que essa permissão significa:** os comandos dados neste computador passam a mexer no Google Cloud com os seus poderes, inclusive o faturamento. Só uso no projeto `Sabia` e na conta de faturamento dele. Para tirar a permissão, basta pedir ou rodar `gcloud auth revoke`.
+Daí em diante os comandos rodam **no seu Cloud Shell**, com você colando um de cada vez, pelo [passo a passo da nuvem](nuvem.md). Eu não alcanço a sua conta: se algo der errado, cole no chat a mensagem de erro, sem senha nem identificador.
 
-## O que eu faço depois
+## O que fazemos depois
 1. Corte automático de gasto, testado.
 2. Cofre de senhas, prateleira da imagem e publicação pelo GitHub.
 3. Banco separado, com cards inventados, e um endereço de teste protegido pelo seu login.
-4. Medições. Você testa no iPhone, e os critérios da ADR 0065 dizem se o Sabiá muda ou fica no notebook.
+4. Medições. Você testa no iPhone, e os critérios da ADR 0065 dizem se o Sabiá muda.
 
 ## Lista rápida
 - [ ] Verificação em duas etapas ligada
@@ -93,6 +94,7 @@ Então eu instalo neste computador o programa de comandos do Google (`gcloud`) e
 - [ ] Avisei no chat
 
 ## Fontes
+- [Cloud Shell](https://docs.cloud.google.com/shell/docs/features)
 - [Teste grátis e cotas gratuitas](https://docs.cloud.google.com/free/docs/free-cloud-features)
 - [Formas de pagamento](https://docs.cloud.google.com/billing/docs/how-to/payment-methods)
 - [Verificação em duas etapas](https://docs.cloud.google.com/docs/authentication/mfa-requirement)

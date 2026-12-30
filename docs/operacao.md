@@ -58,7 +58,7 @@ Precisa das ferramentas de linha de comando do PostgreSQL 18 (`pg_dump` e `pg_re
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\agendar_copia.ps1
 ```
 
-`testar` baixa a cópia mais nova, restaura num Postgres descartável (precisa do Docker) e compara a contagem de cada tabela. O que a tarefa agendada fez fica em `C:\Estudos\logs\copia.log`. Ficam no R2 as 30 últimas cópias e a primeira de cada mês.
+`testar` baixa a cópia mais nova, restaura num Postgres descartável (só precisa do Docker) e compara a contagem de cada tabela. O que a tarefa agendada fez fica em `C:\Estudos\logs\copia.log`. Ficam no R2 as 30 últimas cópias e a primeira de cada mês.
 
 Para voltar a uma cópia: baixe o arquivo no painel do R2 e rode `pg_restore --no-owner --no-privileges --exit-on-error -d "<url de um banco vazio>" arquivo.dump`.
 
