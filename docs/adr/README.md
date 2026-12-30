@@ -75,3 +75,4 @@ Cada ADR registra **uma** decisão que afeta o código: contexto, decisão, cons
 | [0065](0065-sabia-no-cloud-run.md) | O Sabiá sai do notebook e vai para o Google Cloud Run | Aceita |
 | [0066](0066-contagem-por-dia-para-o-painel.md) | O Painel lê a contagem de revisões por dia | Aceita |
 | [0068](0068-nao-dormir-na-bateria.md) | O notebook não dorme sozinho nem na bateria | Proposta |
+| [0069](0069-conferencia-fora-do-notebook.md) | A conferência sai do notebook | Proposta |

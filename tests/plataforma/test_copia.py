@@ -208,3 +208,36 @@ def test_acha_o_programa_na_instalacao_mais_nova(
     )
     with pytest.raises(copiar.CopiaFalhou, match="pg_restore"):
         copiar.achar_programa("pg_restore", pasta=tmp_path)
+
+
+def test_o_teste_de_restauracao_so_precisa_do_docker(
+    copiar: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Roda no Cloud Shell, sem o PostgreSQL instalado (ADR 0065)."""
+    nome = "diaria/estudos-2026-01-02T120000Z.dump"
+    comandos: list[list[str]] = []
+    pedidos: list[str] = []
+
+    def executar(comando: list[str], _: object) -> str:
+        comandos.append(comando)
+        return "127.0.0.1:54321" if comando[1] == "port" else ""
+
+    def achar(programa: str) -> str:
+        pedidos.append(programa)
+        return programa
+
+    class Deposito(_DepositoDeMentira):
+        def baixar(self, nome: str, destino: Path) -> None:
+            destino.write_bytes(b"copia")
+
+    monkeypatch.setattr(copiar, "achar_programa", achar)
+    monkeypatch.setattr(copiar, "_esperar", lambda *_, **__: None)
+    monkeypatch.setattr(copiar, "contar_linhas", lambda _: {"a.b": 1})
+
+    copiar.conferir_restauracao({"ESTUDOS_BANCO_URL": URL}, Deposito([nome]), executar=executar)
+
+    assert set(pedidos) == {"docker"}
+    assert [comando[1] for comando in comandos] == ["run", "port", "cp", "exec", "stop"]
+    restaurar = comandos[3]
+    assert restaurar[2:4] == [copiar.CONTEINER_DO_TESTE, "pg_restore"]
+    assert "--exit-on-error" in restaurar
